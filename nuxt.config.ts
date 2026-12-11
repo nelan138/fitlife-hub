@@ -2,7 +2,9 @@
 export default defineNuxtConfig({
   modules: [
     '@nuxt/eslint',
-    '@nuxt/ui'
+    '@nuxt/ui',
+    '@pinia/nuxt',
+    'nuxt-auth-utils'
   ],
 
   devtools: {
@@ -19,10 +21,6 @@ export default defineNuxtConfig({
         'no-palette-colors': 'error'
       }
     }
-  },
-
-  routeRules: {
-    '/': { prerender: true }
   },
 
   compatibilityDate: '2026-06-30',
