@@ -1,5 +1,7 @@
 import type { MemberLookupQuery, MemberLookupResult, MemberProfile, MemberProfileInput } from '#shared/types/member'
 
+import type { MemberHistory } from '#shared/types/club'
+
 export const useMemberStore = defineStore('member', function () {
   const request = useRequestFetch()
 
@@ -19,5 +21,9 @@ export const useMemberStore = defineStore('member', function () {
     return request<MemberProfile>('/api/members/' + id, { method: 'PUT', body: input })
   }
 
-  return { lookup, profile, register, update }
+  function history(id: number) {
+    return request<MemberHistory>('/api/members/' + id + '/history')
+  }
+
+  return { lookup, profile, register, update, history }
 })

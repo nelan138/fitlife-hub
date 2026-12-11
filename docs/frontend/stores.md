@@ -18,6 +18,8 @@ methods:
 3. `register(input: MemberProfileInput): Promise<MemberProfile>` registers a member.
 4. `update(id: number, input: MemberProfileInput): Promise<MemberProfile>` saves the member’s profile.
 
+5. `history(id): Promise<MemberHistory>` loads club visits and PT sessions for the staff member-detail screen.
+
 ## useReportStore
 
 states: None. Each screen owns its current filters and results.

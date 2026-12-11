@@ -87,3 +87,11 @@
 **What** — The system-wide PT commission rate is 10%. Each viewer can enter a rate from 0% to 100%, so the same sessions can produce different commission totals.
 
 **Status** — **Resolved.** Both reporting endpoints enforce 10% and the staff reports apply it automatically.
+
+## Staff member records omitted training history
+
+**Where** — [Member detail](../app/pages/members/%5Bid%5D.vue), staff view.
+
+**What** — Reception and branch managers could find a member but could not open their visits or PT history.
+
+**Status** — **Resolved.** The staff record loads both lists from the existing member history API.

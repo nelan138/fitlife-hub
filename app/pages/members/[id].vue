@@ -101,6 +101,34 @@
     <p v-else>
       Member not found.
     </p>
+
+    <section v-if="member" class="space-y-5">
+      <UButton label="View training history" color="neutral" variant="outline" :loading="historyLoading" @click="loadHistory" />
+
+      <template v-if="history">
+        <ReportingTable title="Club visits" :columns="['Branch', 'Entry', 'Exit']" :empty="history.visits.length ? undefined : 'No visits recorded.'">
+          <tr v-for="visit in history.visits" :key="visit.MaCN + visit.ThoiGianVao">
+            <td>#{{ visit.MaCN }}</td>
+
+            <td>{{ visit.ThoiGianVao.slice(0, 16).replace('T', ' ') }}</td>
+
+            <td>{{ visit.ThoiGianRa?.slice(0, 16).replace('T', ' ') ?? 'Checked in' }}</td>
+          </tr>
+        </ReportingTable>
+
+        <ReportingTable title="PT bookings" :columns="['Start', 'Branch', 'Trainer', 'Status']" :empty="history.bookings.length ? undefined : 'No PT bookings recorded.'">
+          <tr v-for="booking in history.bookings" :key="booking.MaLH">
+            <td>{{ booking.NgayGioTap.slice(0, 16).replace('T', ' ') }}</td>
+
+            <td>#{{ booking.MaCN }}</td>
+
+            <td>#{{ booking.MaNV }}</td>
+
+            <td>{{ sessionStatus[booking.TrangThai] ?? booking.TrangThai }}</td>
+          </tr>
+        </ReportingTable>
+      </template>
+    </section>
   </StaffPortal>
 </template>
 
@@ -119,6 +147,7 @@ const { user } = useUserSession()
 const route = useRoute()
 const invoices = computed(() => route.query.tab === 'invoices')
 const store = useMemberStore()
+const { data: history, loading: historyLoading, load: loadHistory } = useReportRequest(() => store.history(Number(route.params.id)))
 const toast = useToast()
 const member = ref<MemberLookupResult | null>(null)
 const editable = ref<MemberProfile | null>(null)
