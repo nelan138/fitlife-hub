@@ -1,12 +1,12 @@
 <template>
-  <MemberPortal
-    v-slot="{ data }"
-    title="Member dashboard"
-    feature-heading
-  >
+  <div class="space-y-10 lg:space-y-16">
     <MemberNextSession :data="data" />
 
     <MemberDirectory :data="data" />
+
+    <MemberGatePass :data="data" />
+
+    <MemberBookings :data="data" />
 
     <section
       aria-labelledby="activity-title"
@@ -21,7 +21,7 @@
         </h2>
 
         <UButton
-          to="/bookings#history"
+          to="/dashboard#history"
           label="View history"
           variant="link"
           trailing-icon="i-lucide-arrow-right"
@@ -66,11 +66,13 @@
         No PT sessions or club visits to show yet.
       </p>
     </section>
-  </MemberPortal>
+  </div>
 </template>
 
 <script setup lang="ts">
 import type { MemberDashboardData } from '#shared/types/member-dashboard'
+
+defineProps<{ data: MemberDashboardData }>()
 
 function recentActivity({ history, visits }: MemberDashboardData) {
   const sessions = history.map(session => ({

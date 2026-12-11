@@ -1,128 +1,70 @@
 <template>
-  <MemberPortal
-    v-if="user?.role === 'member'"
-    v-slot="{ data }"
-    title="My schedule"
-    feature-heading
-  >
-    <MemberNextSession
-      :data="data"
-      schedule
-    />
-
-    <section
-      v-if="data.sessions.length > 1"
-      class="space-y-3"
-    >
-      <h2 class="font-headline text-3xl font-semibold">
-        Later sessions
-      </h2>
-
-      <ul class="divide-y divide-default">
-        <li
-          v-for="session in data.sessions.slice(1)"
-          :key="session.id"
-          class="py-3"
-        >
-          <strong>{{ session.starts }}</strong>
-
-          <p>{{ session.trainer }} · {{ session.branch }}</p>
-        </li>
-      </ul>
+  <StaffPortal title="Member bookings">
+    <section class="club-panel">
+      <ClubMemberPicker v-model="member" />
     </section>
 
-    <section
-      id="history"
-      class="grid items-start gap-6 md:grid-cols-2"
-    >
-      <section class="space-y-4 border-t border-default pt-5">
-        <h2 class="flex items-center gap-3 pb-2 font-headline text-2xl font-semibold">
-          <UIcon
-            name="i-lucide-calendar-check"
-            class="size-6 shrink-0 text-primary"
-          />
-
-          Recent PT sessions
+    <template v-if="memberId">
+      <section class="space-y-4">
+        <h2 class="font-headline text-2xl">
+          Upcoming sessions at this branch
         </h2>
 
         <p
-          v-if="!data.history.length"
-          class="text-muted"
+          v-if="status === 'pending'"
+          role="status"
         >
-          No past sessions on record.
+          Loading bookings…
         </p>
 
-        <ul
+        <UAlert
+          v-else-if="error"
+          color="error"
+          variant="subtle"
+          icon="i-lucide-circle-alert"
+          :title="commerceFailure(error)"
+          :actions="[{ label: 'Try again', onClick: () => refresh() }]"
+        />
+
+        <TrainingReservations
           v-else
-          class="divide-y divide-default"
-        >
-          <li
-            v-for="session in data.history"
-            :key="session.id"
-            class="space-y-1 py-3"
-          >
-            <strong>{{ session.starts }}</strong>
-
-            <p>{{ session.trainer }} · {{ session.branch }}</p>
-
-            <p class="text-muted">
-              {{ statusLabels[session.status] ?? session.status }}
-            </p>
-          </li>
-        </ul>
+          :key="memberId"
+          :sessions="bookings ?? []"
+          :member-id="memberId"
+          @changed="afterCancellation"
+        />
       </section>
 
-      <section class="space-y-4 border-t border-default pt-5">
-        <h2 class="flex items-center gap-3 pb-2 font-headline text-2xl font-semibold">
-          <UIcon
-            name="i-lucide-scan-line"
-            class="size-6 shrink-0 text-primary"
-          />
-
-          Recent club visits
-        </h2>
-
-        <p
-          v-if="!data.visits.length"
-          class="text-muted"
-        >
-          No visits on record.
-        </p>
-
-        <ul
-          v-else
-          class="divide-y divide-default"
-        >
-          <li
-            v-for="visit in data.visits"
-            :key="visit.entered + visit.branch"
-            class="space-y-1 py-3"
-          >
-            <strong>{{ visit.branch }}</strong>
-
-            <p>Entry · {{ visit.entered }}</p>
-
-            <p>{{ visit.exited ? 'Exit · ' + visit.exited : 'Checked in' }}</p>
-          </li>
-        </ul>
-      </section>
-    </section>
-  </MemberPortal>
-
-  <StaffWorkspace
-    v-else
-    title="Bookings"
-    to="/dashboard"
-    action="Back to dashboard"
-  />
+      <TrainingBookingForm
+        :key="memberId"
+        :member-id="memberId"
+        @booked="refresh()"
+      />
+    </template>
+  </StaffPortal>
 </template>
 
 <script setup lang="ts">
-const { user } = useUserSession()
+import type { MemberMatch } from '#shared/types/member-record'
+import type { TrainingBooking } from '#shared/types/training'
+import { commerceFailure } from '~/utils/commerce'
 
-const statusLabels: Record<string, string> = {
-  'Đã đặt': 'Booked',
-  'Đã hoàn thành': 'Completed',
-  'Hủy': 'Cancelled'
+const { user } = useUserSession()
+const member = ref<MemberMatch | null>(null)
+const memberId = computed(() => member.value?.id ?? null)
+const request = useRequestFetch()
+const { data: bookings, error, status, refresh } = await useAsyncData(
+  'reception-bookings-' + user.value?.profileId,
+  (_, { signal }): Promise<TrainingBooking[]> => memberId.value
+    ? request('/api/training/bookings', { query: { memberId: memberId.value }, signal })
+    : Promise.resolve([]),
+  { watch: [memberId] }
+)
+
+async function afterCancellation() {
+  await Promise.all([
+    refresh(),
+    refreshNuxtData('training-availability-reception-' + user.value?.profileId + '-' + memberId.value)
+  ])
 }
 </script>

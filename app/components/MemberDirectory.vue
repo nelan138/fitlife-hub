@@ -138,10 +138,11 @@ const categories = [
 const results = computed(() => {
   const { member, sessions, plans } = props.data
   const pages = [
-    { category: 'Training', label: 'My schedule', detail: `${sessions.length} upcoming ${sessions.length === 1 ? 'session' : 'sessions'}`, to: '/bookings', icon: 'i-lucide-calendar-days', image: '/images/running.webp' },
+    { category: 'Training', label: 'My schedule', detail: `${sessions.length} upcoming ${sessions.length === 1 ? 'session' : 'sessions'}`, to: '/dashboard#bookings', icon: 'i-lucide-calendar-days', image: '/images/running.webp' },
     { category: 'Membership', label: 'My profile', detail: `${member.tier ?? 'Unranked'} · ${member.points} loyalty points`, to: '/members/' + member.id, icon: 'i-lucide-contact', image: '' },
-    { category: 'Membership', label: 'Gate pass', detail: plans.length ? 'Show member QR code' : 'QR code · No active plan', to: '/gate', icon: 'i-lucide-qr-code', image: '/images/club-floor.webp' },
-    { category: 'Training', label: 'Training and visit history', detail: 'Past PT sessions and club visits', to: '/bookings#history', icon: 'i-lucide-history', image: '/images/barbell.webp' }
+    { category: 'Membership', label: 'Gate pass', detail: plans.length ? 'Scan to enter or leave your club' : 'QR code · No active plan', to: '/dashboard#gate', icon: 'i-lucide-qr-code', image: '/images/club-floor.webp' },
+    { category: 'Training', label: 'Training and visit history', detail: 'Past PT sessions and club visits', to: '/dashboard#history', icon: 'i-lucide-history', image: '/images/barbell.webp' },
+    { category: 'Membership', label: 'Branches and plans', detail: 'Locations, opening hours and prices', to: '/branches', icon: 'i-lucide-map-pin', image: '/images/club-floor.webp' }
   ]
   return pages.filter(page => (filter.value === 'All pages' || page.category === filter.value)
     && [page.label, page.detail, page.category].join(' ').toLowerCase().includes(query.value.toLowerCase()))

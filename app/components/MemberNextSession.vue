@@ -5,7 +5,6 @@
   >
     <div class="flex flex-col items-start gap-6">
       <div
-        v-if="!schedule"
         class="portal-switch"
         aria-label="Overview options"
         role="group"
@@ -53,8 +52,8 @@
       </ul>
 
       <UButton
-        :to="active === 'Membership' ? '/members/' + data.member.id : schedule ? '#history' : '/bookings'"
-        :label="active === 'Membership' ? 'Open my profile' : schedule ? 'View session history' : 'View my schedule'"
+        :to="active === 'Membership' ? '/members/' + data.member.id : '/dashboard#bookings'"
+        :label="active === 'Membership' ? 'Open my profile' : next ? 'View my bookings' : 'Book a PT session'"
         :icon="active === 'Membership' ? 'i-lucide-user-round' : 'i-lucide-calendar-days'"
         class="min-h-12 justify-center rounded-full bg-ink px-6 font-semibold text-white hover:bg-ink/85"
       />
@@ -75,7 +74,7 @@
 <script setup lang="ts">
 import type { MemberDashboardData } from '#shared/types/member-dashboard'
 
-const props = defineProps<{ data: MemberDashboardData, schedule?: boolean }>()
+const props = defineProps<{ data: MemberDashboardData }>()
 const tabs = ['Training', 'Membership'] as const
 const active = ref<typeof tabs[number]>('Training')
 const next = computed(() => props.data.sessions[0])
@@ -83,7 +82,7 @@ const next = computed(() => props.data.sessions[0])
 const memberIcons = ['i-lucide-user-round', 'i-lucide-ticket', 'i-lucide-award']
 const trainingIcons = computed(() => next.value
   ? ['i-lucide-user-round', 'i-lucide-map-pin']
-  : ['i-lucide-calendar-days', 'i-lucide-message-circle'])
+  : ['i-lucide-calendar-days', 'i-lucide-clock'])
 
 const details = computed(() => {
   const { member, plans } = props.data
@@ -91,6 +90,6 @@ const details = computed(() => {
     return [member.name, plans[0]?.name ?? 'No active plan on record', `${member.tier ?? 'Unranked'} · ${member.points} loyalty points`]
   }
   if (next.value) return [next.value.trainer, next.value.branch]
-  return ['No upcoming PT sessions', 'Contact reception to book or change a session.']
+  return ['No upcoming PT sessions', 'Choose a branch and an available hour below.']
 })
 </script>
