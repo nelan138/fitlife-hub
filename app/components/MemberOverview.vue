@@ -1,11 +1,17 @@
 <template>
   <div class="space-y-10 lg:space-y-16">
-    <MemberNextSession :data="data" />
+    <MemberNextSession
+      :next="data.sessions[0]"
+      :profile-path="'/members/' + memberId"
+      :membership-details="membershipDetails"
+    />
 
-    <MemberDirectory :data="data" />
+    <MemberDirectory :pages="shortcuts" />
 
     <MemberGatePass
-      :data="data"
+      :member-id="memberId"
+      :member-name="data.member.name"
+      :visit="openVisit"
       :branches="context?.branches ?? []"
       :branch-error="Boolean(error)"
       :scanning="scanning"
@@ -16,7 +22,12 @@
       @retry="refresh()"
     />
 
-    <MemberBookings :data="data" />
+    <MemberBookings
+      :member-id="memberId"
+      :sessions="data.sessions"
+      :history="data.history"
+      :visits="data.visits"
+    />
 
     <section
       aria-labelledby="activity-title"
@@ -43,7 +54,7 @@
         class="divide-y divide-default border-y border-default"
       >
         <li
-          v-for="item in recentActivity(data)"
+          v-for="item in recentActivity"
           :key="item.key"
           class="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-1 py-3 sm:grid-cols-[auto_1fr_auto]"
         >
@@ -90,6 +101,22 @@ const { data: context, error, refresh } = await usePageData('training-branches-m
 const scanResult = ref('')
 const scanning = ref(false)
 
+const openVisit = computed(() => props.data.visits.find(visit => !visit.exited))
+const membershipDetails = computed(() => {
+  const { member, plans } = props.data
+  return [member.name, plans[0]?.name ?? 'No active plan on record', `${member.tier ?? 'Unranked'} · ${member.points} loyalty points`]
+})
+const shortcuts = computed(() => {
+  const { member, sessions, plans } = props.data
+  return [
+    { category: 'Training', label: 'My schedule', detail: `${sessions.length} upcoming ${sessions.length === 1 ? 'session' : 'sessions'}`, to: '/dashboard#bookings', icon: 'i-lucide-calendar-days', image: '/images/club-bag.webp' },
+    { category: 'Membership', label: 'My profile', card: { id: member.id, name: member.name }, detail: `${member.tier ?? 'Unranked'} · ${member.points} loyalty points`, to: '/members/' + member.id, icon: 'i-lucide-contact', image: '' },
+    { category: 'Membership', label: 'Gate pass', detail: plans.length ? 'Scan to enter or leave your club' : 'QR code · No active plan', to: '/dashboard#gate', icon: 'i-lucide-qr-code', image: '' },
+    { category: 'Training', label: 'Training and visit history', detail: 'Past PT sessions and club visits', to: '/dashboard#history', icon: 'i-lucide-history', image: '' },
+    { category: 'Membership', label: 'Branches and plans', detail: 'Locations, opening hours and prices', to: '/branches', icon: 'i-lucide-map-pin', image: '/images/club-floor.webp' }
+  ]
+})
+
 function scanDenied(message: string) {
   scanResult.value = ''
   toast.add({ title: 'Scan denied', description: message, color: 'error' })
@@ -111,7 +138,8 @@ async function scan(direction: 'entry' | 'exit', branch: number, gate: string) {
   }
 }
 
-function recentActivity({ history, visits }: MemberDashboardData) {
+const recentActivity = computed(() => {
+  const { history, visits } = props.data
   const sessions = history.map(session => ({
     key: 'pt-' + session.id,
     icon: 'i-lucide-calendar-days',
@@ -129,5 +157,5 @@ function recentActivity({ history, visits }: MemberDashboardData) {
   }))
 
   return [...sessions, ...checkIns].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 4)
-}
+})
 </script>

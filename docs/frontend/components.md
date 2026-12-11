@@ -9,7 +9,7 @@ emit: signOut when the user selects Sign out
 
 ## MemberBookings
 
-props: data (member dashboard bookings and visit history)
+props: memberId, sessions, history, visits
 
 slots: none
 
@@ -57,7 +57,7 @@ emit: update:modelValue (numeric branch ID)
 
 ## MemberGatePass
 
-props: data (member overview), branches, branchError, scanning, result
+props: memberId, memberName, visit (open visit if any), branches, branchError, scanning, result
 
 slots: none
 
@@ -111,12 +111,12 @@ slots: none.
 emit: run when the staff member requests maintenance.
 
 ## MemberNextSession
-props: data (member dashboard).
+props: next (upcoming session), membershipDetails, profilePath.
 slots: none.
 emit: none.
 
 ## MemberDirectory
-props: data (member dashboard).
+props: pages (prepared member shortcuts).
 slots: none.
 emit: none.
 
@@ -134,7 +134,7 @@ emit: none
 
 ## MemberMembership
 
-props: data (member overview)
+props: member, plans
 slots: none
 emit: none
 

@@ -31,7 +31,8 @@
 
       <MemberMembership
         v-else
-        :data="data"
+        :member="data.member"
+        :plans="data.plans"
       />
     </div>
   </NuxtLayout>

@@ -75,14 +75,14 @@
           />
 
           <div
-            v-else-if="page.label === 'My profile'"
+            v-else-if="page.card"
             class="member-card-art"
           >
             <span class="font-display text-2xl font-extrabold uppercase italic">FitLife Hub</span>
 
-            <span class="font-headline text-2xl font-semibold wrap-anywhere">{{ data.member.name }}</span>
+            <span class="font-headline text-2xl font-semibold wrap-anywhere">{{ page.card.name }}</span>
 
-            <span class="text-xs font-medium">Member ID {{ data.member.id }}</span>
+            <span class="text-xs font-medium">Member ID {{ page.card.id }}</span>
           </div>
 
           <div
@@ -135,9 +135,17 @@
 </template>
 
 <script setup lang="ts">
-import type { MemberDashboardData } from '#shared/types/member-dashboard'
+interface Shortcut {
+  card?: { id: number, name: string }
+  category: string
+  label: string
+  detail: string
+  to: string
+  icon: string
+  image: string
+}
 
-const props = defineProps<{ data: MemberDashboardData }>()
+const props = defineProps<{ pages: Shortcut[] }>()
 const query = ref('')
 const filter = ref('All pages')
 const categories = [
@@ -147,15 +155,7 @@ const categories = [
 ]
 
 const results = computed(() => {
-  const { member, sessions, plans } = props.data
-  const pages = [
-    { category: 'Training', label: 'My schedule', detail: `${sessions.length} upcoming ${sessions.length === 1 ? 'session' : 'sessions'}`, to: '/dashboard#bookings', icon: 'i-lucide-calendar-days', image: '/images/club-bag.webp' },
-    { category: 'Membership', label: 'My profile', detail: `${member.tier ?? 'Unranked'} · ${member.points} loyalty points`, to: '/members/' + member.id, icon: 'i-lucide-contact', image: '' },
-    { category: 'Membership', label: 'Gate pass', detail: plans.length ? 'Scan to enter or leave your club' : 'QR code · No active plan', to: '/dashboard#gate', icon: 'i-lucide-qr-code', image: '' },
-    { category: 'Training', label: 'Training and visit history', detail: 'Past PT sessions and club visits', to: '/dashboard#history', icon: 'i-lucide-history', image: '' },
-    { category: 'Membership', label: 'Branches and plans', detail: 'Locations, opening hours and prices', to: '/branches', icon: 'i-lucide-map-pin', image: '/images/club-floor.webp' }
-  ]
-  return pages.filter(page => (filter.value === 'All pages' || page.category === filter.value)
+  return props.pages.filter(page => (filter.value === 'All pages' || page.category === filter.value)
     && [page.label, page.detail, page.category].join(' ').toLowerCase().includes(query.value.toLowerCase()))
 })
 

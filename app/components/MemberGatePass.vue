@@ -140,7 +140,7 @@
       >
 
       <p class="text-center font-medium">
-        {{ data.member.name }} · Member ID {{ data.member.id }}
+        {{ memberName }} · Member ID {{ memberId }}
       </p>
     </div>
   </section>
@@ -153,7 +153,9 @@ import { renderSVG } from 'uqr'
 import type { TrainingBranch } from '#shared/types/training'
 
 const props = defineProps<{
-  data: MemberDashboardData
+  memberId: number
+  memberName: string
+  visit?: MemberDashboardData['visits'][number]
   branches: TrainingBranch[]
   branchError: boolean
   scanning: boolean
@@ -165,11 +167,10 @@ const emit = defineEmits<{
   change: []
   retry: []
 }>()
-const qr = computed(() => 'data:image/svg+xml,' + encodeURIComponent(renderSVG(String(props.data.member.id), { border: 4 })))
-const visit = computed(() => props.data.visits.find(item => !item.exited))
+const qr = computed(() => 'data:image/svg+xml,' + encodeURIComponent(renderSVG(String(props.memberId), { border: 4 })))
 const selectedBranch = ref<number>()
 const branchId = computed({
-  get: () => selectedBranch.value ?? visit.value?.branchId ?? props.branches[0]?.id,
+  get: () => selectedBranch.value ?? props.visit?.branchId ?? props.branches[0]?.id,
   set(value: number | undefined) {
     selectedBranch.value = value
   }
@@ -177,7 +178,7 @@ const branchId = computed({
 const branch = computed(() => props.branches.find(item => item.id === branchId.value))
 const selectedDirection = ref<'entry' | 'exit'>()
 const direction = computed({
-  get: () => selectedDirection.value ?? (visit.value ? 'exit' : 'entry'),
+  get: () => selectedDirection.value ?? (props.visit ? 'exit' : 'entry'),
   set(value: 'entry' | 'exit') {
     selectedDirection.value = value
   }
@@ -187,7 +188,7 @@ const cardId = ref('')
 
 function scan() {
   if (props.scanning || !branch.value || !gate.value) return
-  if (Number(cardId.value) !== props.data.member.id) return emit('invalid', 'Scan your own member pass.')
+  if (Number(cardId.value) !== props.memberId) return emit('invalid', 'Scan your own member pass.')
   const result = gateEntry.safeParse({ branchId: branch.value.id, device: gate.value })
   if (!result.success) return emit('invalid', 'Enter a gate code of up to 10 printable ASCII characters.')
   emit('scan', direction.value, result.data.branchId, result.data.device)

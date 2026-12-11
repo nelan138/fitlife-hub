@@ -21,7 +21,7 @@
       </div>
 
       <TrainingReservations
-        :sessions="data.sessions"
+        :sessions="sessions"
         :busy="busy"
         @cancel="cancel"
       />
@@ -48,7 +48,7 @@
         </h2>
 
         <p
-          v-if="!data.history.length"
+          v-if="!history.length"
           class="text-muted"
         >
           No past sessions on record.
@@ -59,7 +59,7 @@
           class="divide-y divide-default"
         >
           <li
-            v-for="session in data.history"
+            v-for="session in history"
             :key="session.id"
             class="space-y-1 py-3"
           >
@@ -92,7 +92,7 @@
         </h2>
 
         <p
-          v-if="!data.visits.length"
+          v-if="!visits.length"
           class="text-muted"
         >
           No visits on record.
@@ -103,7 +103,7 @@
           class="divide-y divide-default"
         >
           <li
-            v-for="visit in data.visits"
+            v-for="visit in visits"
             :key="visit.entered + visit.branchId"
             class="space-y-1 py-3"
           >
@@ -122,24 +122,29 @@
 <script setup lang="ts">
 import type { MemberDashboardData } from '#shared/types/member-dashboard'
 
-const props = defineProps<{ data: MemberDashboardData }>()
+const props = defineProps<{
+  memberId: number
+  sessions: MemberDashboardData['sessions']
+  history: MemberDashboardData['history']
+  visits: MemberDashboardData['visits']
+}>()
 const training = useTrainingStore()
 const { busy, run } = useClubAction()
 const bookingOpen = ref(false)
 
 function refreshDashboard() {
-  return refreshNuxtData('member-dashboard-' + props.data.member.id)
+  return refreshNuxtData('member-dashboard-' + props.memberId)
 }
 
 function refreshBookings() {
   return refreshNuxtData([
-    'member-dashboard-' + props.data.member.id,
-    'training-availability-member-' + props.data.member.id + '-own'
+    'member-dashboard-' + props.memberId,
+    'training-availability-member-' + props.memberId + '-own'
   ])
 }
 
 async function cancel(id: number) {
-  const member = props.data.member.id
+  const member = props.memberId
   if (!member) return
   await run(async function () {
     await training.cancel(member, id)
@@ -149,7 +154,7 @@ async function cancel(id: number) {
 
 async function rate(id: number, score: number) {
   await run(async function () {
-    await training.rate(props.data.member.id, id, score)
+    await training.rate(props.memberId, id, score)
     await refreshDashboard()
   }, 'Rating saved.')
 }

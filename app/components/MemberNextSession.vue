@@ -52,7 +52,7 @@
       </ul>
 
       <UButton
-        :to="active === 'Membership' ? '/members/' + data.member.id : '/dashboard#bookings'"
+        :to="active === 'Membership' ? profilePath : '/dashboard#bookings'"
         :label="active === 'Membership' ? 'Open my profile' : next ? 'View my bookings' : 'Book a PT session'"
         :icon="active === 'Membership' ? 'i-lucide-user-round' : 'i-lucide-calendar-days'"
         class="min-h-12 justify-center rounded-full bg-ink px-6 font-semibold text-white hover:bg-ink/85"
@@ -72,24 +72,20 @@
 </template>
 
 <script setup lang="ts">
-import type { MemberDashboardData } from '#shared/types/member-dashboard'
+import type { UpcomingBooking } from '#shared/types/training'
 
-const props = defineProps<{ data: MemberDashboardData }>()
+const props = defineProps<{ next?: UpcomingBooking, membershipDetails: string[], profilePath: string }>()
 const tabs = ['Training', 'Membership'] as const
 const active = ref<typeof tabs[number]>('Training')
-const next = computed(() => props.data.sessions[0])
 
 const memberIcons = ['i-lucide-user-round', 'i-lucide-ticket', 'i-lucide-award']
-const trainingIcons = computed(() => next.value
+const trainingIcons = computed(() => props.next
   ? ['i-lucide-user-round', 'i-lucide-map-pin']
   : ['i-lucide-calendar-days', 'i-lucide-clock'])
 
 const details = computed(() => {
-  const { member, plans } = props.data
-  if (active.value === 'Membership') {
-    return [member.name, plans[0]?.name ?? 'No active plan on record', `${member.tier ?? 'Unranked'} · ${member.points} loyalty points`]
-  }
-  if (next.value) return [next.value.trainer, next.value.branch]
+  if (active.value === 'Membership') return props.membershipDetails
+  if (props.next) return [props.next.trainer, props.next.branch]
   return ['No upcoming PT sessions', 'Choose a branch and an available hour below.']
 })
 </script>
