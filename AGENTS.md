@@ -41,10 +41,19 @@ Consult the [test-data generator references](.agents/context/db-generator.md) be
 - Read the [backend API pattern](.agents/patterns/backend/api.md) before changing routes or endpoint documentation. It defines route naming and hierarchy and the template for documenting each endpoint in `docs/backend/api.md`.
 - Follow the [shared API type pattern](.agents/patterns/shared-types.md) when changing backend or frontend code. Check `docs/shared-types.md` and update any affected entries.
 
+## Frontend Patterns
+
+- Follow the [frontend page pattern](.agents/patterns/frontend/pages.md) when changing page structure, authentication, route access, loading states, or form validation.
+- Follow the [frontend component pattern](.agents/patterns/frontend/components.md) when creating or changing components, pages, and layouts.
+- Check the [allowed Vue APIs](.agents/patterns/frontend/components.md#allowed-vue-apis) when writing frontend state or lifecycle code, including in stores.
+- Follow the [Pinia store pattern](.agents/patterns/frontend/stores.md) when creating or updating stores or connecting the frontend to an API.
+- Follow the [frontend style guide](.agents/patterns/frontend/styles.md) when styling pages, layouts, components, or animations. Consult the [Dribbble style reference](.agents/context/dribbble-style.md) when changing shared visual rules.
+
 ## Code Style
 
 - Prefer straightforward code that does the job and can be followed by a beginner or someone new to the language. Prioritize readability over performance optimizations and avoid unnecessary complexity.
-- Keep small, one-off logic at its call site. Extract a helper when the logic grows large enough or becomes hard to follow inline.
+- In both frontend and backend code, keep small, one-off logic at its call site. Extract a helper when the logic grows large enough or becomes hard to follow inline.
+- Prefer named `function` declarations. Use arrow functions only when their behavior is needed.
 - Prefer a brace-free `if` for a single short statement when it stays clear, as in `if (!item) return`. Use braces for multiple statements or when they make the control flow easier to read.
 - Rely on Nuxt auto-imports where they are available. Use explicit imports only for symbols that Nuxt does not auto-import in the current context.
 - Do not add comments to code.

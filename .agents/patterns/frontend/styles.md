@@ -1,46 +1,81 @@
-# FitLife Hub style guide
+# FitLife Hub Style Guide
 
-## Design reference
+Use a white canvas, deep ink headings, generous separation between sections, and one visually dominant action for the current task. FitLife uses Dribbble’s hierarchy, shared controls, and card rhythm as design references. Keep FitLife branding, language, and gym workflows recognizable. [Dribbble style reference](../../context/dribbble-style.md)
 
-Use Dribbble’s homepage as the reference for visual hierarchy. The homepage groups a prominent headline with a primary action, places short category links together, and gives each item in the work gallery a consistent image and caption. [Dribbble homepage](https://dribbble.com/)
+## Theme and implementation
 
-### Observed desktop styling
+- Reuse the semantic colors and font families in the [project theme](../../../app/assets/css/main.css). Use role-based utilities such as `bg-default`, `bg-elevated`, `text-highlighted`, `text-muted`, and `border-default` for common surfaces and text. Use the FitLife accent tokens where this guide calls for them.
+- Start with an existing project or Nuxt UI component. Choose its `size`, `color`, and `variant` props before adjusting slots. Set defaults shared across the app in [`app/app.config.ts`](../../../app/app.config.ts). Use `class` for a local root adjustment and `ui` for a local slot adjustment. [Component pattern](components.md#components-and-layouts) · [Nuxt UI theming](https://ui.nuxt.com/docs/getting-started/theme/components)
+- Keep one-off layout classes in the page or layout that owns them. Use the same theme values across pages for repeated visual decisions. Follow the [page composition pattern](pages.md#page-composition) for layout and section reuse.
 
-At a 1440 px viewport the homepage uses a white canvas and deep ink text (`#0D0C22`). The hero headline’s computed style is **Mona Sans, expanded, weight 600, 52 px with a 62.4 px line height**. One phrase carries a pink accent. The headline and dark pill action sit on the left, with a separate rounded image panel on the right. Below the hero, compact pill controls sit above the gallery. [Reference homepage](https://dribbble.com/)
+## Visual foundations
 
-## Applying the reference to FitLife
+### Typography
 
-| Homepage pattern | Member portal treatment |
-|---|---|
-| One prominent action near the headline | Give the next PT session the most space. Keep the appointment time, trainer, branch, and schedule action together. |
-| Short category links | Group real destinations in a searchable gallery. Show four previews in a wide layout, two on a tablet, and one on a phone. Place the caption and destination link below each preview. |
-| Repeated items with consistent captions | Give each recent activity row the same reading order, starting with the session or visit, followed by the trainer or branch and the date and time. |
+Use Mona Sans Expanded Semibold through `font-headline` for headings, Inter through `font-sans` for reading and controls, and Barlow Condensed through `font-display` for the wordmark. The existing theme provides fallbacks. Use sentence case for headings, labels, and actions. Allow headings, member names, and branch names to wrap. Use a single-line ellipsis for secondary captions where the full value is available in the detail view.
 
-Keep the overview’s navigation close to the wordmark, with account actions on the opposite edge. Use the slim blush band for current membership status. In the main feature, Training and Membership switch the headline, supporting details, photograph, and destination together. On phones, collapse header links into a menu and omit the large feature photograph so actions stay within reach.
+| Role | Starting size and line height |
+| --- | --- |
+| Featured heading | 32/40 px on mobile, up to 48/60 px on a wide screen. Use it for the main overview feature or sign-in heading. |
+| Page title | 30/36 px in the page heading area. |
+| Section title | 24/32 px for prominent sections and 20/28 px for compact panels. |
+| Body and inputs | 16/24 px. Keep body weight regular and use semibold for the key value or action in a group. |
+| Control and table text | 14/20 px for buttons, labels, and table cells. |
+| Caption and column heading | 12/16 px for supporting metadata and table headings. |
 
-The website spec defines the member tasks. FitLife uses the reference’s ink, white space, headline shape, and pill actions. Rose marks the hero accent. Violet and lavender remain available for FitLife icons and the gate pass. [Member website spec](../context/website_spec.md) · [Project theme](../../app/assets/css/main.css)
+Use tight tracking only on large headings. Check Vietnamese diacritics and long names at narrow widths before adjusting line height. Retain a larger kiosk heading when it needs to be read at a distance, starting at 64 px for the gate prompt.
 
-## Color, type and layout
+### Color and surfaces
 
-| Element | FitLife treatment |
-|---|---|
-| Gate canvas | Ink navy `#0F142B` with a white instruction. Use pale lavender for the scan target outline so it stays visible against navy. |
-| Portal canvas | White with ink text. Use blush for selected navigation and ink with white text for the primary action. |
-| Status | Reserve green for a successful scan or confirmed booking and red for a denied scan or failed action. Pair each color with a plain-language result and a recognizable icon. Violet identifies actions and selection. |
-| Typography | Use **Mona Sans Expanded Semibold** for page and feature headings, **Inter** for names, controls and tables, and **Barlow Condensed** for the FitLife wordmark. Start the gate prompt at 64 px on a kiosk and body text at 16 px on a phone. Test Vietnamese diacritics with labels such as “Quét thẻ” and “Đã ghi nhận giờ vào” before fixing the line height. |
-| Spacing and shape | Start with 16 px mobile gutters, 24 px between groups and pill-shaped primary actions. Give one prominent block to the next appointment. Keep history and staff records in aligned rows with consistent date and time columns. |
+| Purpose | FitLife treatment |
+| --- | --- |
+| Page and reading surfaces | White canvas with deep ink `#0D0C22` headings. Use a muted text role for supporting copy and a neutral elevated surface for controls or subtle grouping. |
+| Primary action | Ink pill with white text for the main action. Use a quieter neutral outline, ghost button, or link for secondary actions according to emphasis. |
+| Brand and selection | Use violet `#5831F1` for interactive accents and focus. Use blush `#FBF2F8` for selected navigation or membership highlights. Save rose accents for brief editorial emphasis. |
+| Gate | Use an ink navy `#0F142B` canvas, white instruction, and pale lavender `#D9DFF4` for the scan target. Treat the gate as a distinct inverse surface. |
+| Status | Use the Nuxt UI semantic success, warning, error, and info colors. Pair each state with a text label or message and use an icon when it helps recognition. |
 
-## Apply it to the first screens
+Use flat surfaces for the main workspace and reserve decorative gradients for branded elements such as membership art. Use a single 1 px neutral border on panels and a muted 1 px divider between table rows when separation is needed. Reserve soft shadows for menus, overlays, or an interactive card that needs visible elevation. Let Nuxt UI manage overlay stacking above sticky navigation and use its backdrop for blocking dialogs.
 
-- **Sign-in · `/login`** — Center the form in the left column and place registration guidance in a curved welcome panel on the right. Below 48rem, stack the form above the panel.
-- **Gate · `/dashboard#gate`** — Put the branch and gate name at the top, a large scan icon and “Scan to enter” in the center, and the card or QR instruction directly below. On a scan, replace the central prompt in place with a check and “Entry recorded”, or an error icon, the reason and the next step. Give “Exit recorded” its own wording. Keep photos off this screen so the message is legible from the queue.
-- **Schedule · `/dashboard#bookings`** — Lead with the next session’s date and time, then trainer and branch. If there is no session, give that space to “Book a PT session”. In the booking flow, keep branch and date above the time slots. On a phone, stack the filters and let time buttons wrap. A selected slot should remain identifiable in grayscale.
-- **Member profile · `/members/[id]`** — Put the member’s name, plan and expiry date together. Place tier and loyalty points underneath. Let long names and branch labels wrap. Keep the bold display face for the page title and use body type for personal details.
+### Spacing, sizing, and shape
 
-For Nuxt UI, map the proposed palette to the semantic primary, neutral and status colors. Use the existing Lucide collection for scan, check and error icons. A useful first review is to read the gate result at the intended viewing distance, then complete a booking on a narrow phone with a long Vietnamese trainer name.
+| Pattern | FitLife default |
+| --- | --- |
+| Internal spacing | Use 4–8 px between closely related elements, 12–16 px between controls, and 24 px between content groups. Use 40–64 px between major overview sections. |
+| Containers | Start with 16 px page gutters on phones, 32 px from `sm` where the layout has space, and 40 px or the existing portal gutter on wide screens. Align sections to the shared layout’s edges. |
+| Panels | Start at 20 px padding on narrow screens and 28 px where space allows. Use the existing `rounded-3xl` panel radius (24 px) and `rounded-xl` media radius (12 px) where applicable. |
+| Controls | Use a 44 px baseline for buttons and inputs, with 48 px for prominent actions. Use a 24–32 px visual height for chips or badges, with more space around interactive controls on touch screens. Pill rounding identifies standalone actions and chips. Use `rounded-xl` for text fields and circular treatment for avatars. |
+| Icons and imagery | Use the project’s Lucide icons, sized 16 px inline, 20 px in controls, or 24 px for standalone actions. Use FitLife or intentionally sourced imagery. Keep preview frames the same ratio within a grid, normally 4:3, with a neutral fallback and centered crop. |
 
-## Staff workspaces
+## Page composition and responsive behavior
 
-Use the member portal’s wordmark, ink pill actions, blush navigation and expanded headings across the operational screens. Keep the current employee and sign-out action in the header. The staff menu runs down the left on desktop and opens from a labelled button on smaller screens.
+- Share the header, main content area, sidebar, and section structure across similar routes. Reuse `UHeader`, `UMain`, `UContainer`, and existing layouts where they fit. Give each page a predictable title, optional supporting text, primary action, and content order. Keep navigation close to the wordmark and account controls at the opposite end of the header. Put page-specific filters next to the results they affect.
+- Group member destinations in a searchable gallery. Use one column on phones, two at tablet widths, and four where the desktop layout supports them. Keep captions and destination links below each preview. Let real content wrap or stack on narrower screens. Collapse staff navigation into a labelled menu below the desktop sidebar breakpoint and let wide tables scroll inside their own container.
+- Keep navigation and filters recognizable at each width. Show the current destination or selected filter with a surface and text treatment. Use a dropdown for short choices and a drawer or dialog when several fields need room. Keep the action to apply filters in the same place across similar views.
 
-Place branch and date filters beside the figures they affect. A receipt should show its line items, discount and paid total together. Keep wide tables inside a horizontally scrollable container and make empty results, pending saves and rejected actions visible next to the controls.
+## Components, states, and data
+
+| Pattern | FitLife treatment |
+| --- | --- |
+| Buttons and navigation | Reserve filled emphasis for the primary task and use the error color for destructive actions. Preserve the component’s hover, focus, and pressed styles. Use its loading state to preserve button size during a request. Disabled controls should look inactive. |
+| Forms | Keep labels above fields and use consistent field heights. Stack fields on narrow screens and group related inputs when there is room. Keep submit and cancel together. Follow the [form validation](pages.md#form-validation) and [error feedback](components.md#error-feedback) patterns. |
+| Cards and lists | Keep the same reading order across repeated items. Lead with the title or key value, place short metadata beside or beneath it, and keep actions in predictable locations. Keep controls available on touch screens when there is no hover. |
+| Loading and empty states | Choose a skeleton when the content layout is known. Use a page-level indicator when the whole page is waiting. Put an empty message in the affected region and offer the relevant next action, such as clearing filters. Show failed actions with `useToast()`. |
+| Tables and reports | Use quiet row dividers, left-aligned labels, and right-aligned tabular figures for comparable counts and amounts. Reuse the existing date and VND formatters. Use a dash for missing optional values and `0` for a measured zero. Identify chart units and series in labels or a legend when charts are needed. |
+| Menus, dialogs, and drawers | Use a menu for a short action list, a dialog for focused confirmation, and a drawer for longer controls on a small screen. Use the chosen component’s existing focus, dismissal, and overlay behavior. |
+
+## Apply it to FitLife screens
+
+- **Sign-in.** Center the form on the left and place registration guidance in a curved welcome panel on the right. Below 48rem, stack the form above the panel.
+- **Member overview.** Give the next PT session the most space. Keep the time, trainer, branch, and schedule action together. Training and Membership change the headline, details, photograph, and destination together. Keep the slim blush membership-status band. On phones, collapse header links into a menu and omit the large feature photograph. Order recent activity as session or visit, then trainer or branch, then date and time.
+- **Gate.** Put the branch, gate name, scan icon, and prompt in that reading order. Place the card or QR instruction directly below. On success, show whether entry or exit was recorded. On denial, use `useToast()` for the reason and next action. Keep the scan surface clear of photography.
+- **Schedule and profile.** Lead with the next session or an action to book one. Put branch and date above booking slots. Let time buttons wrap on phones and give selected slots a recognizable state in grayscale. Group the member’s name, plan, and expiry date before tier and loyalty details.
+- **Staff workspaces.** Use the same wordmark, ink actions, active navigation, and heading treatment as the member portal. Keep the current employee and sign-out in the header. Place branch and date filters near their figures. Keep receipt line items, discount, and paid total together.
+
+## Animation
+
+Use Nuxt modules for frontend animations. Do not write custom CSS for animations. Prefer the existing component transitions for hover, menus, and overlays. Keep the module’s standard duration and easing for shared components. Use its reduced-motion behavior and preserve immediate feedback for the action. [Nuxt UI motion guidance](https://ui.nuxt.com/docs/getting-started/theme/design-system#motion)
+
+## Review
+
+Review new or revised screens at narrow, tablet, and desktop widths. Check the primary action, text wrapping, navigation, focus, loading and empty states, and toasts for failed actions. Compare pages that share a layout or component to verify that the same treatment is applied consistently.
