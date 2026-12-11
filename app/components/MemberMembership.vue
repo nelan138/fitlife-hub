@@ -54,10 +54,7 @@
       </dl>
     </div>
 
-    <section
-      v-if="details"
-      class="py-4 sm:px-6"
-    >
+    <section class="py-4 sm:px-6">
       <h3 class="font-headline text-3xl font-semibold">
         Personal details
       </h3>
@@ -73,24 +70,33 @@
 
         <dd>{{ data.member.phone }}</dd>
 
+        <dt>Date of birth</dt>
+
+        <dd>{{ data.member.birthDate }}</dd>
+
+        <dt>National ID</dt>
+
+        <dd>{{ data.member.nationalId }}</dd>
+
+        <dt>Gender</dt>
+
+        <dd>{{ ({ Nam: 'Male', Nữ: 'Female', Khác: 'Other' } as Record<string, string>)[data.member.gender] ?? data.member.gender }}</dd>
+
+        <dt>12-month spend</dt>
+
+        <dd>{{ commerceMoney(data.member.spend) }}</dd>
+
         <dt>Joined</dt>
 
         <dd>{{ data.member.joined }}</dd>
       </dl>
     </section>
-
-    <UButton
-      v-else
-      :to="'/members/' + data.member.id"
-      label="View my profile"
-      variant="link"
-      trailing-icon="i-lucide-arrow-right"
-    />
   </section>
 </template>
 
 <script setup lang="ts">
 import type { MemberDashboardData } from '#shared/types/member-dashboard'
+import { commerceMoney } from '~/utils/commerce'
 
-defineProps<{ data: MemberDashboardData, details?: boolean }>()
+defineProps<{ data: MemberDashboardData }>()
 </script>
