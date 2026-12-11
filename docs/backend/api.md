@@ -358,7 +358,7 @@ method: GET
 
 input: Trainer session and own trainer ID, optional date.
 
-output: TeachingSession[]
+output: TeachingSession[] with the member rating when available.
 
 error on: 400 for invalid parameters, 401 for a missing session, 403 for insufficient access, 500 for database failures.
 

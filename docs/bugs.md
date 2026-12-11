@@ -95,3 +95,11 @@
 **What** — Reception and branch managers could find a member but could not open their visits or PT history.
 
 **Status** — **Resolved.** The staff record loads both lists from the existing member history API.
+
+## Trainers could not read individual session ratings
+
+**Where** — [Teaching schedule](../app/pages/teaching.vue), session list.
+
+**What** — Trainers could view aggregates but could not see the rating for a completed session.
+
+**Status** — **Resolved.** Selecting a teaching date displays member ratings for the trainer’s own sessions.

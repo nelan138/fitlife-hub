@@ -37,6 +37,7 @@ export type TeachingSession = {
   member: string
   branch: string
   status: string
+  rating: number | null
   canComplete: boolean
 }
 

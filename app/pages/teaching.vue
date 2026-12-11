@@ -78,6 +78,8 @@
 
             <th>Status</th>
 
+            <th>Member rating</th>
+
             <th><span class="sr-only">Session actions</span></th>
           </tr>
         </thead>
@@ -94,6 +96,8 @@
             <td>{{ session.branch }}</td>
 
             <td>{{ sessionStatus[session.status] }}</td>
+
+            <td>{{ session.rating !== null ? session.rating + ' / 5' : session.status === 'Đã hoàn thành' ? 'Awaiting rating' : '—' }}</td>
 
             <td>
               <UButton

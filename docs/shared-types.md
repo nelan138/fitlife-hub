@@ -387,7 +387,7 @@ Used by: member bookings and overview APIs, TrainingReservations.
 
 ## TeachingSession
 Tables involved: LichHenPT, HoaDon, HoiVien, ChiNhanh
-Properties: id, starts, member, branch, status, canComplete
+Properties: id, starts, member, branch, status, rating (nullable), canComplete
 Used by: trainer sessions API, useTrainingStore.schedule(), teaching page.
 
 ## CommerceItem
