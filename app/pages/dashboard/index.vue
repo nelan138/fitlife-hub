@@ -12,13 +12,6 @@
 <script setup lang="ts">
 import { landingPage } from '#shared/access'
 
-definePageMeta({
-  alias: [
-    '/reports/branch',
-    '/reports/company'
-  ]
-})
-
 const titles: Record<string, string> = {
   '/dashboard': 'Dashboard',
   '/members': 'Members',

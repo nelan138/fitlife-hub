@@ -1,0 +1,45 @@
+const clubDate = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit'
+})
+const displayDate = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'UTC', year: 'numeric', month: 'short', day: 'numeric'
+})
+const vnd = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })
+const titles: Record<string, string> = {
+  'HLV': 'Trainer',
+  'Lễ tân': 'Reception',
+  'Nhân viên bán hàng': 'Sales',
+  'Quản lý chi nhánh': 'Branch manager',
+  'Ban giám đốc': 'Executive'
+}
+
+export function reportingToday() {
+  return clubDate.format(new Date())
+}
+
+export function reportingDateLabel(date: string) {
+  return displayDate.format(new Date(date + 'T00:00:00Z'))
+}
+
+export function reportingRange(start: string, end: string) {
+  return start === end ? reportingDateLabel(start) : reportingDateLabel(start) + ' – ' + reportingDateLabel(end)
+}
+
+export function reportingMoney(value: number) {
+  return vnd.format(value)
+}
+
+export function reportingJob(title: string) {
+  return titles[title] ?? title
+}
+
+export function reportingFailure(error: unknown) {
+  const failure = error as { data?: { statusMessage?: string }, statusMessage?: string } | null
+  return failure?.data?.statusMessage ?? failure?.statusMessage ?? 'Could not reach FitLife. Please try again.'
+}
+
+export function reportingMonthLabel(month: string) {
+  return new Intl.DateTimeFormat('en-GB', {
+    month: 'long', year: 'numeric', timeZone: 'UTC'
+  }).format(new Date(month + '-01T00:00:00Z'))
+}
