@@ -151,7 +151,7 @@ import { commerceFailure } from '~/utils/commerce'
 
 const training = useTrainingStore()
 const props = defineProps<{ data: MemberDashboardData }>()
-const { data: context, error: branchError, refresh: reloadBranches } = await useAsyncData('training-branches-member-' + props.data.member.id, training.branches)
+const { data: context, error: branchError, refresh: reloadBranches } = await usePageData('training-branches-member-' + props.data.member.id, training.branches)
 const toast = useToast()
 const qr = computed(() => 'data:image/svg+xml,' + encodeURIComponent(renderSVG(String(props.data.member.id), { border: 4 })))
 const visit = computed(() => props.data.visits.find(item => !item.exited))

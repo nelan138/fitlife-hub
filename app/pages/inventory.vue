@@ -9,7 +9,7 @@
       </select>
     </label>
 
-    <p v-if="branchError">Couldn’t load branches. <button type="button" @click="reloadBranches()">Try again</button></p>
+    <UButton v-if="branchError" label="Reload branches" variant="outline" @click="reloadBranches()" />
 
     <p v-else-if="!branch">No current branch assignment.</p>
 
@@ -79,20 +79,9 @@
           {{ notification }}
         </p>
 
-        <p
-          v-if="error"
-          class="text-error"
-          role="alert"
-        >
-          {{ commerceFailure(error) }}
-        </p>
+        <UButton v-if="error" label="Try again" variant="outline" @click="refresh()" />
 
-        <p
-          v-else-if="status === 'pending'"
-          role="status"
-        >
-          Loading inventory…
-        </p>
+        <USkeleton v-else-if="status === 'pending'" class="h-32 rounded-2xl" />
 
         <p
           v-else-if="!products.length"
@@ -219,14 +208,6 @@
             Projected stock <strong>{{ (selected.stock ?? 0) + Number(quantity) }} units</strong>
           </p>
 
-          <p
-            v-if="failure"
-            class="text-sm text-error"
-            role="alert"
-          >
-            {{ failure }}
-          </p>
-
           <div class="flex flex-wrap gap-2">
             <button
               type="submit"
@@ -259,16 +240,17 @@ definePageMeta({
   staffLink: { label: 'Inventory', icon: 'i-lucide-package' }
 })
 
+const toast = useToast()
 const { user } = useUserSession()
 const canManage = computed(() => user.value?.role === 'manager')
 const scope = ref('branch')
 const store = useCommerceStore()
 const training = useTrainingStore()
 const actorKey = user.value?.role + '-' + user.value?.profileId
-const { data: context, error: branchError, refresh: reloadBranches } = await useAsyncData('counter-branches-' + actorKey, training.branches)
+const { data: context, error: branchError, refresh: reloadBranches } = await usePageData('counter-branches-' + actorKey, training.branches)
 const selectedBranch = ref(context.value?.branches[0]?.id)
 const branch = computed(() => context.value?.branches.find(item => item.id === selectedBranch.value) ?? context.value?.branches[0])
-const { data: catalog, status, error, refresh } = await useAsyncData('inventory-' + actorKey, async () => {
+const { data: catalog, status, error, refresh } = await usePageData('inventory-' + actorKey, async () => {
   const current = branch.value
   if (!current) return { branch: { id: 0, name: '' }, items: [] }
   const items = canManage.value ? await store.inventory(current.id, scope.value === 'all') : await store.products(current.id)
@@ -279,9 +261,8 @@ const selectedId = ref<number | null>(null)
 const operation = ref<'receive' | 'adjust'>('receive')
 const quantity = ref<number | string | null>(null)
 const notification = ref('')
-const failure = ref('')
 const busy = ref(false)
-const managementPanel = useTemplateRef('managementPanel')
+const managementPanel = ref<HTMLElement | null>(null)
 
 const products = computed(() => filterCommerceItems(catalog.value?.items ?? [], query.value))
 const selected = computed(() => catalog.value?.items.find(item => item.id === selectedId.value))
@@ -292,20 +273,17 @@ const validChange = computed(() => {
   return stock >= 0 && stock <= 2147483647 && (operation.value === 'adjust' || delta > 0)
 })
 
-async function choose(item: CommerceItem) {
+function choose(item: CommerceItem) {
   selectedId.value = item.id
   operation.value = 'receive'
   quantity.value = null
   notification.value = ''
-  failure.value = ''
-  await nextTick()
-  managementPanel.value?.focus()
+  requestAnimationFrame(() => managementPanel.value?.focus())
 }
 
 function closeForm() {
   selectedId.value = null
   quantity.value = null
-  failure.value = ''
 }
 
 async function confirmChange() {
@@ -317,7 +295,7 @@ async function confirmChange() {
     await store.adjust(branch.value.id, item.id, Number(quantity.value))
     notification.value = item.name + ' stock updated.'
   } catch (error) {
-    notification.value = commerceRejected(error) ? commerceFailure(error) : 'Stock change status unknown. Check the refreshed balance before adjusting again.'
+    toast.add({ title: commerceRejected(error) ? commerceFailure(error) : 'Stock change status unknown. Check the refreshed balance before adjusting again.', color: 'error' })
   } finally {
     closeForm()
     await refresh()

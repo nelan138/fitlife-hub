@@ -1,18 +1,8 @@
 <template>
   <NuxtLayout name="member" title="Branches and plans">
-    <p
-      v-if="error"
-      role="alert"
-    >
-      Couldn’t load the branch directory.
-      <button
-        class="club-secondary"
-        type="button"
-        @click="refresh()"
-      >
-        Try again
-      </button>
-    </p>
+    <UButton v-if="error" label="Try again" variant="outline" @click="refresh()" />
+
+    <USkeleton v-else-if="pending && !catalog" class="h-40 rounded-2xl" />
 
     <div
       v-else-if="catalog"
@@ -125,7 +115,7 @@ definePageMeta({
 })
 
 const store = useCatalogStore()
-const { data: catalog, error, refresh } = await useAsyncData('branches-catalog', store.read)
+const { data: catalog, error, pending, refresh } = await usePageData('branches-catalog', store.read)
 const query = ref('')
 const selected = ref<number | null>(null)
 const serviceId = ref(0)

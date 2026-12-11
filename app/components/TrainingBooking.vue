@@ -29,9 +29,9 @@ const training = useTrainingStore()
 const actor = user.value!.role + '-' + user.value!.profileId
 const subject = computed(() => props.memberId ?? user.value!.profileId)
 const { busy, run } = useClubAction()
-const { data: context, error, refresh } = await useAsyncData('training-branches-' + actor, training.branches)
+const { data: context, error, refresh } = await usePageData('training-branches-' + actor, training.branches)
 const filter = ref<{ id: number, date: string }>()
-const { data: availability, error: slotError, status, refresh: loadSlots } = await useAsyncData(
+const { data: availability, error: slotError, status, refresh: loadSlots } = await usePageData(
   'training-availability-' + actor + '-' + (props.memberId ?? 'own'),
   async (_, { signal }) => {
     const branch = filter.value ? context.value?.branches.find(item => item.id === filter.value!.id) : context.value?.branches[0]

@@ -37,27 +37,16 @@
 
     <UAlert
       v-if="notice"
-      :color="failed ? 'error' : 'success'"
+      color="success"
       variant="subtle"
-      :icon="failed ? 'i-lucide-circle-alert' : 'i-lucide-circle-check'"
+      icon="i-lucide-circle-check"
       :title="notice"
       role="status"
     />
 
-    <UAlert
-      v-if="error"
-      color="error"
-      variant="subtle"
-      icon="i-lucide-circle-alert"
-      :title="commerceFailure(error)"
-    />
+    <UButton v-if="error" label="Try again" variant="outline" @click="refresh()" />
 
-    <p
-      v-else-if="pending"
-      role="status"
-    >
-      Loading your schedule…
-    </p>
+    <USkeleton v-else-if="pending" class="h-32 rounded-2xl" />
 
     <ReportingTable
       v-else
@@ -109,8 +98,8 @@ const training = useTrainingStore()
 const day = ref('')
 const busyId = ref<number | null>(null)
 const notice = ref('')
-const failed = ref(false)
-const { data: sessions, error, pending, refresh } = await useAsyncData('trainer-schedule-' + user.value?.profileId,
+const toast = useToast()
+const { data: sessions, error, pending, refresh } = await usePageData('trainer-schedule-' + user.value?.profileId,
   () => training.schedule(user.value!.profileId, day.value || undefined), { watch: [day] })
 
 async function complete(id: number) {
@@ -119,11 +108,9 @@ async function complete(id: number) {
   notice.value = ''
   try {
     await training.complete(id)
-    failed.value = false
     notice.value = 'Session marked complete.'
   } catch (error) {
-    failed.value = true
-    notice.value = commerceFailure(error)
+    toast.add({ title: commerceFailure(error), color: 'error' })
   } finally {
     await refresh()
     busyId.value = null

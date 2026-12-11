@@ -1,10 +1,8 @@
 <template>
   <NuxtLayout name="staff" title="Staff directory">
-    <ReportingError
-      v-if="error"
-      :error="error"
-      @retry="refresh()"
-    />
+    <UButton v-if="error" label="Try again" variant="outline" @click="refresh()" />
+
+    <USkeleton v-else-if="pending && !data" class="h-40 rounded-2xl" />
 
     <div
       v-else-if="data"
@@ -217,7 +215,7 @@ const employmentStatus = ref('active')
 const directoryColumns = computed(() => executive.value
   ? ['Employee', 'Role', 'Current branch', 'Phone', 'Status']
   : ['Employee', 'Role', 'Current branch', 'Phone'])
-const { data, error, refresh, status } = await useAsyncData('staff-directory-' + user.value?.profileId,
+const { data, error, pending, refresh, status } = await usePageData('staff-directory-' + user.value?.profileId,
   () => store.directory(month.value, executive.value), { watch: [month] })
 const monthLabel = computed(() => reportingMonthLabel(month.value))
 const trainerTotals = computed(() => {

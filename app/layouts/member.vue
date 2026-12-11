@@ -26,14 +26,9 @@
         {{ title }}
       </h1>
 
-      <UAlert
-        v-if="error"
-        role="alert"
-        color="error"
-        variant="subtle"
-        title="We couldn’t load your membership details."
-        :actions="[{ label: 'Try again', onClick: () => refresh() }]"
-      />
+      <UButton v-if="error" label="Try again" variant="outline" @click="refresh()" />
+
+      <USkeleton v-else-if="pending && !data" class="h-40 rounded-2xl" />
 
       <slot
         v-else-if="data"
@@ -53,7 +48,7 @@ useHead(() => ({ title: props.title + ' · FitLife Hub' }))
 const { user } = useUserSession()
 const training = useTrainingStore()
 const dataKey = `member-dashboard-${user.value?.profileId}`
-const { data, error, refresh } = await useAsyncData(dataKey, () => training.overview(user.value!.profileId))
+const { data, error, pending, refresh } = await usePageData(dataKey, () => training.overview(user.value!.profileId))
 
 const route = useRoute()
 const mounted = ref(false)

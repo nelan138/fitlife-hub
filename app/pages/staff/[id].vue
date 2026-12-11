@@ -10,11 +10,9 @@
       Staff directory
     </NuxtLink>
 
-    <ReportingError
-      v-if="error"
-      :error="error"
-      @retry="refresh()"
-    />
+    <UButton v-if="error" label="Try again" variant="outline" @click="refresh()" />
+
+    <USkeleton v-else-if="pending && !data" class="h-40 rounded-2xl" />
 
     <div
       v-else-if="data"
@@ -207,7 +205,7 @@ const month = ref(typeof monthParam === 'string' && /^(?!0000|9999)\d{4}-(0[1-9]
 const selectedMonth = ref(month.value)
 const store = useStaffStore()
 const employeeId = computed(() => String(route.params.id))
-const { data, error, refresh, status } = await useAsyncData(computed(() => 'staff-profile-' + user.value?.profileId + '-' + employeeId.value),
+const { data, error, pending, refresh, status } = await usePageData(computed(() => 'staff-profile-' + user.value?.profileId + '-' + employeeId.value),
   () => store.profile(Number(employeeId.value), month.value, user.value?.role !== 'manager', user.value?.role === 'executive'),
   { watch: [month] })
 const contact = computed(() => {

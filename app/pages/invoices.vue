@@ -66,20 +66,9 @@
           </button>
         </form>
 
-        <p
-          v-if="error"
-          class="text-error"
-          role="alert"
-        >
-          {{ commerceFailure(error) }}
-        </p>
+        <UButton v-if="error" label="Try again" variant="outline" @click="refresh()" />
 
-        <p
-          v-else-if="status === 'pending'"
-          role="status"
-        >
-          Loading invoices…
-        </p>
+        <USkeleton v-else-if="status === 'pending'" class="h-32 rounded-2xl" />
 
         <p
           v-else-if="!list?.items.length"
@@ -228,17 +217,18 @@ definePageMeta({
   staffLink: { label: 'Invoices', icon: 'i-lucide-receipt-text' }
 })
 
+const toast = useToast()
 const kind = ref<CommerceKind>('plan')
 const page = ref(1)
 const draftQuery = ref('')
 const query = ref('')
 const store = useCommerceStore()
 const { user } = useUserSession()
-const { data: list, status, error } = await useAsyncData('invoice-register-' + user.value?.profileId,
+const { data: list, status, error, refresh } = await usePageData('invoice-register-' + user.value?.profileId,
   () => store.invoices(page.value, kind.value, query.value), { watch: [page, kind, query] })
 const receipt = ref<Receipt | null>(null)
 const receiptStatus = ref('')
-const detail = useTemplateRef('detail')
+const detail = ref<HTMLElement | null>(null)
 let request = 0
 
 function closeReceipt() {
@@ -269,15 +259,16 @@ async function openReceipt(id: number) {
   const current = ++request
   receipt.value = null
   receiptStatus.value = 'Loading receipt…'
-  await nextTick()
-  detail.value?.focus()
+  requestAnimationFrame(() => detail.value?.focus())
   try {
     const result = await store.receipt(id)
     if (request !== current) return
     receipt.value = result
     receiptStatus.value = ''
   } catch (err) {
-    if (request === current) receiptStatus.value = commerceFailure(err)
+    if (request !== current) return
+    receiptStatus.value = ''
+    toast.add({ title: commerceFailure(err), color: 'error' })
   }
 }
 </script>

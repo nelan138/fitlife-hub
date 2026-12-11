@@ -10,21 +10,9 @@
           Upcoming sessions at this branch
         </h2>
 
-        <p
-          v-if="status === 'pending'"
-          role="status"
-        >
-          Loading bookings…
-        </p>
+        <USkeleton v-if="status === 'pending'" class="h-32 rounded-2xl" />
 
-        <UAlert
-          v-else-if="error"
-          color="error"
-          variant="subtle"
-          icon="i-lucide-circle-alert"
-          :title="commerceFailure(error)"
-          :actions="[{ label: 'Try again', onClick: () => refresh() }]"
-        />
+        <UButton v-else-if="error" label="Try again" variant="outline" @click="refresh()" />
 
         <TrainingReservations
           v-else
@@ -46,7 +34,6 @@
 
 <script setup lang="ts">
 import type { UpcomingBooking } from '#shared/types/training'
-import { commerceFailure } from '~/utils/commerce'
 
 definePageMeta({
   middleware: 'authorization',
@@ -57,7 +44,7 @@ definePageMeta({
 const { user } = useUserSession()
 const training = useTrainingStore()
 const memberId = ref<number | null>(null)
-const { data: bookings, error, status, refresh } = await useAsyncData(
+const { data: bookings, error, status, refresh } = await usePageData(
   'reception-bookings-' + user.value?.profileId,
   (_, { signal }): Promise<UpcomingBooking[]> => memberId.value
     ? training.bookings(memberId.value, signal)

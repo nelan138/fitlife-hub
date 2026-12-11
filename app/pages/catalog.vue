@@ -16,19 +16,9 @@
       </button>
     </nav>
 
-    <p
-      v-if="error"
-      role="alert"
-    >
-      Couldn’t load the catalog.
-      <button
-        type="button"
-        class="club-secondary"
-        @click="refresh()"
-      >
-        Try again
-      </button>
-    </p>
+    <UButton v-if="error" label="Try again" variant="outline" @click="refresh()" />
+
+    <USkeleton v-else-if="pending && !catalog" class="h-40 rounded-2xl" />
 
     <section
       v-else-if="catalog"
@@ -289,7 +279,7 @@
           <p
             v-if="message"
             role="status"
-            :class="failed ? 'text-error' : 'text-success'"
+            class="text-success"
           >
             {{ message }}
           </p>
@@ -311,7 +301,7 @@ definePageMeta({
 })
 
 const store = useCatalogStore()
-const { data: catalog, error, refresh } = await useAsyncData('catalog-catalog', store.read)
+const { data: catalog, error, pending, refresh } = await usePageData('catalog-catalog', store.read)
 const sections: { key: CatalogSection, label: string, item: string }[] = [
   { key: 'branches', label: 'Branches', item: 'Branch' },
   { key: 'services', label: 'Services', item: 'Service' },
@@ -324,7 +314,7 @@ const selected = ref('')
 const browseBranch = ref(catalog.value?.branches[0]?.id ?? 0)
 const busy = ref(false)
 const message = ref('')
-const failed = ref(false)
+const toast = useToast()
 const current = computed(() => sections.find(item => item.key === section.value)!)
 const heading = computed(() => current.value.label)
 const singular = computed(() => current.value.item)
@@ -372,11 +362,9 @@ async function save() {
     await refresh()
     if (section.value === 'plans' && form.value.branchId) browseBranch.value = form.value.branchId
     choose(String(result.id ?? result.name))
-    failed.value = false
     message.value = singular.value + ' saved.'
   } catch (error) {
-    failed.value = true
-    message.value = commerceFailure(error)
+    toast.add({ title: commerceFailure(error), color: 'error' })
   } finally {
     busy.value = false
   }

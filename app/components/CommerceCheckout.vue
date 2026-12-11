@@ -27,8 +27,6 @@
     <section v-else-if="createdId" class="club-panel space-y-4">
       <p>Payment recorded on invoice #{{ createdId }}.</p>
 
-      <p v-if="failure">{{ failure }}</p>
-
       <button type="button" class="club-secondary" :disabled="busy" @click="loadReceipt">View receipt</button>
     </section>
 
@@ -42,7 +40,7 @@
       </select>
     </label>
 
-    <p v-if="branchError">Couldn’t load branches. <button type="button" @click="reloadBranches()">Try again</button></p>
+    <UButton v-if="branchError" label="Reload branches" variant="outline" @click="reloadBranches()" />
 
     <p v-else-if="!branch">No current branch assignment.</p>
     </div>
@@ -116,13 +114,7 @@
             >
           </label>
 
-          <p
-            v-if="catalogError"
-            class="text-error"
-            role="alert"
-          >
-            {{ commerceFailure(catalogError) }}
-          </p>
+          <UButton v-if="catalogError" label="Reload catalog" variant="outline" @click="refresh()" />
 
           <p
             v-else-if="loading"
@@ -344,14 +336,6 @@
           </dd>
         </dl>
 
-        <p
-          v-if="failure"
-          class="text-sm text-error"
-          role="alert"
-        >
-          {{ failure }}
-        </p>
-
         <button
           class="club-button"
           type="submit"
@@ -382,10 +366,10 @@ const toast = useToast()
 const store = useCommerceStore()
 const training = useTrainingStore()
 const actorKey = user.value?.role + '-' + user.value?.profileId
-const { data: context, error: branchError, refresh: reloadBranches } = await useAsyncData('counter-branches-' + actorKey, training.branches)
+const { data: context, error: branchError, refresh: reloadBranches } = await usePageData('counter-branches-' + actorKey, training.branches)
 const selectedBranch = ref(context.value?.branches[0]?.id)
 const branch = computed(() => context.value?.branches.find(item => item.id === selectedBranch.value) ?? context.value?.branches[0])
-const { data: catalog, status, error: catalogError, refresh } = await useAsyncData(
+const { data: catalog, status, error: catalogError, refresh } = await usePageData(
   'checkout-' + actorKey + '-' + props.kind, async () => {
     if (!branch.value || !context.value) return { branch: { id: 0, name: '', today: '' }, items: [] }
     const items = isPlan.value ? await store.plans(branch.value.id, memberId.value ?? undefined) : await store.products(branch.value.id)
@@ -398,7 +382,6 @@ const cart = ref<CartLine[]>([])
 const discount = ref<number | string>(0)
 const payment = ref<PaymentMethod>('cash')
 const receipt = ref<CommerceReceipt | null>(null)
-const failure = ref('')
 const busy = ref(false)
 const createdId = ref<number | null>(null)
 
@@ -441,19 +424,16 @@ function itemDetails(item: CommerceItem) {
 function add(item: CommerceItem) {
   if (!catalog.value || inCart(item.id)) return
   cart.value.push({ item, quantity: 1, starts: item.renewFrom ?? catalog.value.branch.today })
-  failure.value = ''
 }
 
 function remove(id: number) {
   cart.value = cart.value.filter(line => line.item.id !== id)
-  failure.value = ''
 }
 
 async function confirmPayment() {
   if (!canPay.value || !memberId.value || busy.value) return
   if (!branch.value || catalog.value?.branch.id !== branch.value.id) return
   busy.value = true
-  failure.value = ''
   const header = { memberId: memberId.value, branchId: branch.value.id, discount: Number(discount.value),
     paymentMethod: ({ cash: 'Tiền mặt', card: 'Thẻ', vnpay: 'VNPay' } as const)[payment.value] }
   try {
@@ -464,7 +444,7 @@ async function confirmPayment() {
     await loadReceipt()
   } catch (error) {
     if (!commerceRejected(error)) cart.value = []
-    failure.value = commerceRejected(error) ? commerceFailure(error) : 'Payment status unknown. Check the invoice register before starting another sale.'
+    toast.add({ title: commerceRejected(error) ? commerceFailure(error) : 'Payment status unknown. Check the invoice register before starting another sale.', color: 'error' })
     await refresh()
   } finally {
     busy.value = false
@@ -476,7 +456,7 @@ async function loadReceipt() {
   try {
     receipt.value = await store.receipt(createdId.value)
   } catch (error) {
-    failure.value = commerceFailure(error)
+    toast.add({ title: commerceFailure(error), color: 'error' })
   }
 }
 
@@ -488,7 +468,6 @@ async function newInvoice() {
   payment.value = 'cash'
   discount.value = 0
   receipt.value = null
-  failure.value = ''
   await refresh()
 }
 </script>

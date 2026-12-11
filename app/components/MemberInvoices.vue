@@ -19,17 +19,9 @@
     </div>
 
     <template v-else>
-      <p
-        v-if="error"
-        role="alert"
-      >
-        Couldn’t load invoices. <button
-          class="club-secondary"
-          @click="refresh()"
-        >
-          Try again
-        </button>
-      </p>
+      <UButton v-if="error" label="Try again" variant="outline" @click="refresh()" />
+
+      <USkeleton v-else-if="pending" class="h-32 rounded-2xl" />
 
       <p
         v-else-if="!data?.items?.length"
@@ -103,12 +95,13 @@
 import type { CommerceReceipt } from '#shared/types/commerce'
 import { commerceFailure, commerceMoney } from '~/utils/commerce'
 
+const toast = useToast()
 const page = ref(1)
 const receipt = ref<CommerceReceipt | null>(null)
 const message = ref('')
 const store = useCommerceStore()
 const { user } = useUserSession()
-const { data, error, refresh } = await useAsyncData('member-invoices-' + user.value?.profileId,
+const { data, pending, error, refresh } = await usePageData('member-invoices-' + user.value?.profileId,
   () => store.invoices(page.value), { watch: [page] })
 let request = 0
 
@@ -122,7 +115,9 @@ async function open(id: number) {
       receipt.value = result
     }
   } catch (error) {
-    if (current === request) message.value = commerceFailure(error)
+    if (current !== request) return
+    message.value = ''
+    toast.add({ title: commerceFailure(error), color: 'error' })
   }
 }
 </script>
