@@ -24,36 +24,31 @@
       </button>
     </template>
 
-    <section
-      v-else-if="pendingPayment"
-      class="club-panel max-w-2xl space-y-4"
-      aria-live="polite"
-    >
-      <h2 class="font-headline text-xl font-semibold">
-        {{ busy ? 'Recording payment…' : 'Confirm payment status' }}
-      </h2>
+    <section v-else-if="createdId" class="club-panel space-y-4">
+      <p>Payment recorded on invoice #{{ createdId }}.</p>
 
-      <p>Member #{{ pendingPayment.memberId }} · {{ commerceMoney(pendingTotal) }}</p>
+      <p v-if="failure">{{ failure }}</p>
 
-      <p
-        v-if="failure"
-        role="alert"
-      >
-        {{ failure }}
-      </p>
-
-      <button
-        type="button"
-        class="club-button"
-        :disabled="busy"
-        @click="recordPayment"
-      >
-        {{ busy ? 'Please wait…' : 'Check this payment' }}
-      </button>
+      <button type="button" class="club-secondary" :disabled="busy" @click="loadReceipt">View receipt</button>
     </section>
 
+    <div v-else>
+      <label class="club-field">
+      Branch
+      <select v-model="selectedBranch" :disabled="busy" @change="cart = []">
+        <option v-for="option in context?.branches" :key="option.id" :value="option.id">
+          {{ option.name }}
+        </option>
+      </select>
+    </label>
+
+    <p v-if="branchError">Couldn’t load branches. <button type="button" @click="reloadBranches()">Try again</button></p>
+
+    <p v-else-if="!branch">No current branch assignment.</p>
+    </div>
+
     <div
-      v-show="!receipt && !pendingPayment"
+      v-if="branch && !createdId && !receipt"
       class="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(22rem,0.85fr)]"
     >
       <div class="min-w-0 space-y-6">
@@ -375,7 +370,7 @@
 </template>
 
 <script setup lang="ts">
-import type { CommerceCatalog, CommerceCheckoutRequest, CommerceItem, CommerceKind, CommerceReceipt, PaymentMethod } from '#shared/types/commerce'
+import type { CommerceItem, CommerceKind, CommerceReceipt, PaymentMethod } from '#shared/types/commerce'
 
 interface CartLine { item: CommerceItem, quantity: number | string, starts: string }
 
@@ -384,11 +379,19 @@ const { user } = useUserSession()
 const isPlan = computed(() => props.kind === 'plan')
 const memberId = ref<number | null>(null)
 const toast = useToast()
-const catalogQuery = computed(() => ({ kind: props.kind, memberId: isPlan.value ? memberId.value ?? undefined : undefined }))
-const { data: catalog, status, error: catalogError, refresh } = await useFetch<CommerceCatalog>('/api/commerce/catalog', {
-  key: 'checkout-catalog-' + props.kind,
-  query: catalogQuery
-})
+const store = useCommerceStore()
+const training = useTrainingStore()
+const actorKey = user.value?.role + '-' + user.value?.profileId
+const { data: context, error: branchError, refresh: reloadBranches } = await useAsyncData('counter-branches-' + actorKey, training.branches)
+const selectedBranch = ref(context.value?.branches[0]?.id)
+const branch = computed(() => context.value?.branches.find(item => item.id === selectedBranch.value) ?? context.value?.branches[0])
+const { data: catalog, status, error: catalogError, refresh } = await useAsyncData(
+  'checkout-' + actorKey + '-' + props.kind, async () => {
+    if (!branch.value || !context.value) return { branch: { id: 0, name: '', today: '' }, items: [] }
+    const items = isPlan.value ? await store.plans(branch.value.id, memberId.value ?? undefined) : await store.products(branch.value.id)
+    return { branch: { ...branch.value, today: context.value.today }, items }
+  }, { watch: [branch, memberId] }
+)
 
 const query = ref('')
 const cart = ref<CartLine[]>([])
@@ -397,7 +400,7 @@ const payment = ref<PaymentMethod>('cash')
 const receipt = ref<CommerceReceipt | null>(null)
 const failure = ref('')
 const busy = ref(false)
-const { pending: pendingPayment, remember } = usePendingCommerceRequest<CommerceCheckoutRequest>('checkout:' + user.value?.profileId + ':' + props.kind)
+const createdId = ref<number | null>(null)
 
 const matches = computed(() => filterCommerceItems(catalog.value?.items ?? [], query.value))
 const available = computed(() => new Map(catalog.value?.items.map(item => [item.id, item]) ?? []))
@@ -412,10 +415,6 @@ const canPay = computed(() => {
     ? Boolean(line.starts && line.starts >= today)
     : typeof line.quantity === 'number' && Number.isInteger(line.quantity) && line.quantity >= 1 && line.quantity <= Math.min(stockFor(line), 32767)))
 })
-const pendingTotal = computed(() => pendingPayment.value
-  ? pendingPayment.value.lines.reduce((sum, line) => sum + line.quantity * line.quotedPrice, 0) - pendingPayment.value.discount
-  : 0)
-
 function selectMember(id: number | null) {
   if (memberId.value !== id && isPlan.value) cart.value = []
   memberId.value = id
@@ -452,36 +451,37 @@ function remove(id: number) {
 
 async function confirmPayment() {
   if (!canPay.value || !memberId.value || busy.value) return
-  remember({
-    kind: props.kind,
-    memberId: memberId.value,
-    payment: payment.value,
-    discount: Number(discount.value),
-    requestId: crypto.randomUUID(),
-    lines: cart.value.map(line => ({ id: line.item.id, quantity: Number(line.quantity), starts: isPlan.value ? line.starts : null, quotedPrice: priceFor(line) }))
-  })
-  await recordPayment()
-}
-
-async function recordPayment() {
-  if (!pendingPayment.value || busy.value) return
+  if (!branch.value || catalog.value?.branch.id !== branch.value.id) return
   busy.value = true
   failure.value = ''
+  const header = { memberId: memberId.value, branchId: branch.value.id, discount: Number(discount.value),
+    paymentMethod: ({ cash: 'Tiền mặt', card: 'Thẻ', vnpay: 'VNPay' } as const)[payment.value] }
   try {
-    receipt.value = await $fetch<CommerceReceipt>('/api/commerce/checkout', { method: 'POST', body: pendingPayment.value })
-    remember(null)
+    const result = await store.create(isPlan.value
+      ? { ...header, kind: 'Gói dịch vụ', items: cart.value.map(line => ({ planId: line.item.id, startDate: line.starts })) }
+      : { ...header, kind: 'Sản phẩm', items: cart.value.map(line => ({ productId: line.item.id, quantity: Number(line.quantity) })) })
+    createdId.value = result.MaHD
+    await loadReceipt()
   } catch (error) {
-    failure.value = commerceFailure(error)
-    if (commerceRejected(error)) {
-      remember(null)
-      await refresh()
-    }
+    if (!commerceRejected(error)) cart.value = []
+    failure.value = commerceRejected(error) ? commerceFailure(error) : 'Payment status unknown. Check the invoice register before starting another sale.'
+    await refresh()
   } finally {
     busy.value = false
   }
 }
 
+async function loadReceipt() {
+  if (!createdId.value) return
+  try {
+    receipt.value = await store.receipt(createdId.value)
+  } catch (error) {
+    failure.value = commerceFailure(error)
+  }
+}
+
 async function newInvoice() {
+  createdId.value = null
   selectMember(null)
   cart.value = []
   query.value = ''

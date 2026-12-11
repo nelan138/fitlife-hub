@@ -389,3 +389,33 @@ Used by: member bookings and overview APIs, TrainingReservations.
 Tables involved: LichHenPT, HoaDon, HoiVien, ChiNhanh
 Properties: id, starts, member, branch, status, canComplete
 Used by: trainer sessions API, useTrainingStore.schedule(), teaching page.
+
+## CommerceItem
+Tables involved: HoaDon, ChiTietHD_GDV, ChiTietHD_SP, GoiDichVu, SanPham, TonKho and associated branch, member and staff records.
+Properties: id, name, category, price, optional stock, months, sessions and renewFrom.
+Used by: the commerce store, invoice, inventory and checkout screens.
+
+## CommerceKind
+Tables involved: HoaDon, ChiTietHD_GDV, ChiTietHD_SP, GoiDichVu, SanPham, TonKho and associated branch, member and staff records.
+Properties: plan or retail.
+Used by: the commerce store, invoice, inventory and checkout screens.
+
+## PaymentMethod
+Tables involved: HoaDon, ChiTietHD_GDV, ChiTietHD_SP, GoiDichVu, SanPham, TonKho and associated branch, member and staff records.
+Properties: cash, card or vnpay.
+Used by: the commerce store, invoice, inventory and checkout screens.
+
+## CommerceReceipt
+Tables involved: HoaDon, ChiTietHD_GDV, ChiTietHD_SP, GoiDichVu, SanPham, TonKho and associated branch, member and staff records.
+Properties: invoice summary, kind, branch, memberId, discount, subtotal, points and lines.
+Used by: the commerce store, invoice, inventory and checkout screens.
+
+## CommerceInvoiceSummary
+Tables involved: HoaDon, ChiTietHD_GDV, ChiTietHD_SP, GoiDichVu, SanPham, TonKho and associated branch, member and staff records.
+Properties: id, issued, memberName, staffName, payment and total.
+Used by: the commerce store, invoice, inventory and checkout screens.
+
+## InvoicePage
+Tables involved: HoaDon, ChiTietHD_GDV, ChiTietHD_SP, GoiDichVu, SanPham, TonKho and associated branch, member and staff records.
+Properties: items and hasMore.
+Used by: the commerce store, invoice, inventory and checkout screens.

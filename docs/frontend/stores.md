@@ -42,3 +42,15 @@ methods:
 5. `schedule(id, date?)` returns the trainer’s sessions.
 6. `book(BookingRequest)`, `cancel(memberId, bookingId)`, `rate(memberId, bookingId, score)`, and `complete(id)` resolve after the booking change.
 7. `enter(memberId, branchId, device)` and `leave(memberId)` resolve after the gate records the visit.
+
+## commerce
+states: none
+
+methods:
+1. plans(branchId, memberId?): branch plans with optional renewal dates.
+2. products(branchId): priced branch stock.
+3. inventory(branchId, includeUnstocked): stock with catalog prices.
+4. adjust(branchId, productId, quantity): updates stock.
+5. create(body): created invoice ID.
+6. invoices(page, kind?, q?): paginated visible invoices.
+7. receipt(id): invoice and line items.

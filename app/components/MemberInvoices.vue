@@ -32,7 +32,7 @@
       </p>
 
       <p
-        v-else-if="!data?.rows?.length"
+        v-else-if="!data?.items?.length"
         class="text-muted"
       >
         No invoices yet.
@@ -43,7 +43,7 @@
         class="divide-y divide-default border-y border-default"
       >
         <li
-          v-for="row in data?.rows ?? []"
+          v-for="row in data?.items ?? []"
           :key="row.id"
         >
           <button
@@ -72,7 +72,7 @@
       </p>
 
       <div
-        v-if="page > 1 || data?.more"
+        v-if="page > 1 || data?.hasMore"
         class="flex items-center gap-3"
       >
         <button
@@ -89,7 +89,7 @@
         <button
           class="club-secondary"
           type="button"
-          :disabled="!data?.more"
+          :disabled="!data?.hasMore"
           @click="page++"
         >
           Next
@@ -106,18 +106,17 @@ import { commerceFailure, commerceMoney } from '~/utils/commerce'
 const page = ref(1)
 const receipt = ref<CommerceReceipt | null>(null)
 const message = ref('')
-interface InvoicePage {
-  rows: { id: number, issued: string, branch: string, kind: string, total: number }[]
-  more: boolean
-}
-const { data, error, refresh } = await useFetch<InvoicePage>('/api/catalog/invoices', { query: { page } })
+const store = useCommerceStore()
+const { user } = useUserSession()
+const { data, error, refresh } = await useAsyncData('member-invoices-' + user.value?.profileId,
+  () => store.invoices(page.value), { watch: [page] })
 let request = 0
 
 async function open(id: number) {
   const current = ++request
   message.value = 'Loading invoice…'
   try {
-    const result = await $fetch<CommerceReceipt>('/api/commerce/invoices/' + id)
+    const result = await store.receipt(id)
     if (current === request) {
       message.value = ''
       receipt.value = result

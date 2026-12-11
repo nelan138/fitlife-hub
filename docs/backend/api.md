@@ -361,3 +361,43 @@ input: Trainer session and own trainer ID, optional date.
 output: TeachingSession[]
 
 error on: 400 for invalid parameters, 401 for a missing session, 403 for insufficient access, 500 for database failures.
+
+## /api/branches/:branchId/plans
+
+method: GET
+
+input: Optional memberId for renewals
+
+output: CommerceItem[]
+
+error on: Missing session, invalid input, or insufficient access. An inaccessible invoice detail returns 404.
+
+## /api/products
+
+method: GET
+
+input: none
+
+output: CommerceItem[]
+
+error on: Missing session, invalid input, or insufficient access. An inaccessible invoice detail returns 404.
+
+## /api/invoices
+
+method: GET
+
+input: Optional page, kind and q
+
+output: InvoicePage
+
+error on: Missing session, invalid input, or insufficient access. An inaccessible invoice detail returns 404.
+
+## /api/invoices/:invoiceId
+
+method: GET
+
+input: invoiceId
+
+output: CommerceReceipt
+
+error on: Missing session, invalid input, or insufficient access. An inaccessible invoice detail returns 404.

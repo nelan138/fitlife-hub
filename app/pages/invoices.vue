@@ -5,7 +5,7 @@
         <div class="flex flex-wrap items-start justify-between gap-4">
           <div class="space-y-2">
             <h2 class="font-headline text-xl font-semibold">
-              {{ list?.branch ?? 'Invoice register' }}
+              Invoice register
             </h2>
 
             <div
@@ -220,7 +220,7 @@
 </template>
 
 <script setup lang="ts">
-import type { CommerceKind, CommerceInvoiceSummary, CommerceReceipt as Receipt } from '#shared/types/commerce'
+import type { CommerceKind, CommerceReceipt as Receipt } from '#shared/types/commerce'
 
 definePageMeta({
   middleware: 'authorization',
@@ -232,9 +232,10 @@ const kind = ref<CommerceKind>('plan')
 const page = ref(1)
 const draftQuery = ref('')
 const query = ref('')
-const { data: list, status, error } = await useFetch<{ branch: string, items: CommerceInvoiceSummary[], hasMore: boolean }>('/api/commerce/invoices', {
-  query: computed(() => ({ kind: kind.value, page: page.value, q: query.value }))
-})
+const store = useCommerceStore()
+const { user } = useUserSession()
+const { data: list, status, error } = await useAsyncData('invoice-register-' + user.value?.profileId,
+  () => store.invoices(page.value, kind.value, query.value), { watch: [page, kind, query] })
 const receipt = ref<Receipt | null>(null)
 const receiptStatus = ref('')
 const detail = useTemplateRef('detail')
@@ -271,7 +272,7 @@ async function openReceipt(id: number) {
   await nextTick()
   detail.value?.focus()
   try {
-    const result = await $fetch<Receipt>('/api/commerce/invoices/' + id)
+    const result = await store.receipt(id)
     if (request !== current) return
     receipt.value = result
     receiptStatus.value = ''

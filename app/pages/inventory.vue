@@ -1,6 +1,20 @@
 <template>
   <StaffPortal title="Branch inventory">
+    <label class="club-field">
+      Branch
+      <select v-model="selectedBranch" :disabled="busy" @change="closeForm">
+        <option v-for="option in context?.branches" :key="option.id" :value="option.id">
+          {{ option.name }}
+        </option>
+      </select>
+    </label>
+
+    <p v-if="branchError">Couldn’t load branches. <button type="button" @click="reloadBranches()">Try again</button></p>
+
+    <p v-else-if="!branch">No current branch assignment.</p>
+
     <div
+      v-if="branch"
       class="grid items-start gap-6"
       :class="{ 'xl:grid-cols-[minmax(0,1fr)_minmax(20rem,0.55fr)]': selected }"
     >
@@ -141,7 +155,7 @@
                   <button
                     type="button"
                     class="club-secondary"
-                    :disabled="busy || !!pendingChange"
+                    :disabled="busy"
                     :aria-label="'Manage ' + item.name"
                     @click="choose(item)"
                   >
@@ -155,38 +169,12 @@
       </section>
 
       <section
-        v-if="canManage && (selected || pendingChange)"
+        v-if="canManage && selected"
         ref="managementPanel"
         class="club-panel space-y-5"
         tabindex="-1"
       >
-        <template v-if="pendingChange">
-          <h2 class="font-headline text-xl font-semibold">
-            {{ busy ? 'Updating stock…' : 'Confirm stock change' }}
-          </h2>
-
-          <p>Product #{{ pendingChange.productId }} · {{ pendingChange.delta > 0 ? '+' : '' }}{{ pendingChange.delta }} units</p>
-
-          <p
-            v-if="failure"
-            class="text-error"
-            role="alert"
-          >
-            {{ failure }}
-          </p>
-
-          <button
-            type="button"
-            class="club-button"
-            :disabled="busy"
-            @click="save"
-          >
-            {{ busy ? 'Please wait…' : 'Check this change' }}
-          </button>
-        </template>
-
         <form
-          v-else-if="selected"
           class="space-y-4"
           @submit.prevent="confirmChange"
         >
@@ -263,7 +251,7 @@
 </template>
 
 <script setup lang="ts">
-import type { CommerceCatalog, CommerceItem } from '#shared/types/commerce'
+import type { CommerceItem } from '#shared/types/commerce'
 
 definePageMeta({
   middleware: 'authorization',
@@ -271,14 +259,21 @@ definePageMeta({
   staffLink: { label: 'Inventory', icon: 'i-lucide-package' }
 })
 
-interface StockChange { productId: number, kind: 'receive' | 'adjust', delta: number, requestId: string }
-
 const { user } = useUserSession()
 const canManage = computed(() => user.value?.role === 'manager')
 const scope = ref('branch')
-const { data: catalog, status, error, refresh } = await useFetch<CommerceCatalog>('/api/commerce/inventory', {
-  query: computed(() => ({ includeUnstocked: canManage.value && scope.value === 'all' }))
-})
+const store = useCommerceStore()
+const training = useTrainingStore()
+const actorKey = user.value?.role + '-' + user.value?.profileId
+const { data: context, error: branchError, refresh: reloadBranches } = await useAsyncData('counter-branches-' + actorKey, training.branches)
+const selectedBranch = ref(context.value?.branches[0]?.id)
+const branch = computed(() => context.value?.branches.find(item => item.id === selectedBranch.value) ?? context.value?.branches[0])
+const { data: catalog, status, error, refresh } = await useAsyncData('inventory-' + actorKey, async () => {
+  const current = branch.value
+  if (!current) return { branch: { id: 0, name: '' }, items: [] }
+  const items = canManage.value ? await store.inventory(current.id, scope.value === 'all') : await store.products(current.id)
+  return { branch: current, items }
+}, { watch: [branch, scope] })
 const query = ref('')
 const selectedId = ref<number | null>(null)
 const operation = ref<'receive' | 'adjust'>('receive')
@@ -287,7 +282,6 @@ const notification = ref('')
 const failure = ref('')
 const busy = ref(false)
 const managementPanel = useTemplateRef('managementPanel')
-const { pending: pendingChange, remember } = usePendingCommerceRequest<StockChange>('stock:' + user.value?.profileId)
 
 const products = computed(() => filterCommerceItems(catalog.value?.items ?? [], query.value))
 const selected = computed(() => catalog.value?.items.find(item => item.id === selectedId.value))
@@ -316,31 +310,17 @@ function closeForm() {
 
 async function confirmChange() {
   if (!selected.value || !validChange.value || busy.value) return
-  remember({ productId: selected.value.id, kind: operation.value, delta: Number(quantity.value), requestId: crypto.randomUUID() })
-  await save()
-}
-
-async function save() {
-  if (!pendingChange.value || busy.value) return
+  if (!branch.value || catalog.value?.branch.id !== branch.value.id || status.value !== 'success') return
   busy.value = true
-  failure.value = ''
+  const item = selected.value
   try {
-    const change = pendingChange.value
-    const result = await $fetch<{ id: number, stock: number }>('/api/commerce/inventory', { method: 'POST', body: change })
-    const name = catalog.value?.items.find(item => item.id === change.productId)?.name ?? 'Product #' + change.productId
-    notification.value = name + ' updated to ' + result.stock + ' units.'
-    remember(null)
+    await store.adjust(branch.value.id, item.id, Number(quantity.value))
+    notification.value = item.name + ' stock updated.'
+  } catch (error) {
+    notification.value = commerceRejected(error) ? commerceFailure(error) : 'Stock change status unknown. Check the refreshed balance before adjusting again.'
+  } finally {
     closeForm()
     await refresh()
-  } catch (err) {
-    failure.value = commerceFailure(err)
-    if (commerceRejected(err)) {
-      const id = pendingChange.value?.productId
-      remember(null)
-      await refresh()
-      if (id) selectedId.value = id
-    }
-  } finally {
     busy.value = false
   }
 }

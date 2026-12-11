@@ -55,3 +55,11 @@
 **What** — The portal could not load member data, reserve a PT hour, record visits, or update booking status.
 
 **Status** — **Resolved.** Scoped overview and schedule reads supply the screens. Booking, cancellation, rating, completion, and gate controls now submit the documented methods and payloads.
+
+## Checkout, inventory and invoice history called retired routes
+
+**Where** — [CommerceCheckout](../app/components/CommerceCheckout.vue), [inventory](../app/pages/inventory.vue) and the member and manager invoice lists.
+
+**What** — Checkout and stock updates submitted obsolete payloads. Invoice lists and receipts had no available read endpoint.
+
+**Status** — **Resolved.** Checkout and inventory use the documented write APIs. Scoped invoice list and detail reads provide history and receipts. Retrying a receipt read does not charge again.
