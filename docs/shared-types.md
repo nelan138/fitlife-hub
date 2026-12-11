@@ -68,7 +68,7 @@ Tables involved: HoaDon, ChiTietHD_GDV, GoiDichVu, LichHenPT
 
 Properties: memberId, invoiceId, planId, trainerId, branchId (positive integers), startsAt (local YYYY-MM-DDTHH:00:00)
 
-Used by: `POST /api/bookings`
+Used by: `POST /api/bookings`. TrainingBookingForm emits this request to TrainingBooking, which submits it through the training store.
 
 ## BookingRating
 
@@ -100,7 +100,7 @@ Tables involved: HoaDon, ChiTietHD_GDV, ChiTietHD_SP, TonKho
 
 Properties: memberId, branchId, discount (nonnegative integer), paymentMethod (Tiền mặt, VNPay, or Thẻ), kind and nonempty items. Gói dịch vụ items contain planId and startDate. Sản phẩm items contain productId and quantity (1–32767).
 
-Used by: `POST /api/invoices`
+Used by: `POST /api/invoices`. CommerceInvoiceForm validates the request and emits it to CommerceCheckout for submission.
 
 ## MemberEligibility
 
@@ -308,7 +308,7 @@ Tables involved: HoaDon
 
 Properties: `MaHD: number`
 
-Used by: `POST /api/invoices`
+Used by: `POST /api/invoices`. CommerceInvoiceForm validates the request and emits it to CommerceCheckout for submission.
 
 ## LoginRequest
 
@@ -353,7 +353,7 @@ Used by: `POST /api/members`, `GET /api/members/:memberId`, `PUT /api/members/:m
 ## MemberDashboardData
 Tables involved: HoiVien, HoaDon, ChiTietHD_GDV, GoiDichVu, NhanVien, ChiNhanh, LichHenPT, CheckIn
 Properties: member profile, active plans, upcoming sessions, past bookings and visits
-Used by: member overview API, useTrainingStore.overview(), member portal and dashboard components.
+Used by: member overview API, useTrainingStore.overview(), the member layout, and MemberOverview. Dashboard sections receive the fields they display.
 
 ## TrainingContext
 Tables involved: ChiNhanh, CongTac
@@ -378,7 +378,7 @@ Used by: booking-options API, useTrainingStore.availability().
 ## TrainingAvailability
 Tables involved: ChiNhanh, CongTac, LichHenPT, HoaDon, ChiTietHD_GDV, GoiDichVu
 Properties: plans, slots (trainerId, trainer, slotHour)
-Used by: useTrainingStore.availability(), TrainingBookingForm.
+Used by: useTrainingStore.availability(), TrainingBooking and TrainingBookingForm.
 
 ## UpcomingBooking
 Tables involved: LichHenPT, HoaDon, NhanVien, ChiNhanh
@@ -423,12 +423,12 @@ Used by: the commerce store, invoice, inventory and checkout screens.
 ## ClubCatalog
 Tables involved: ChiNhanh, DichVu, GoiDichVu, ChiTietHD_GDV, SanPham, HangHoiVien.
 Properties: branches, services, plans, products and tiers.
-Used by: GET /api/catalog and useCatalogStore.read().
+Used by: GET /api/catalog, useCatalogStore.read(), and CatalogEntryForm.
 
 ## CatalogInput
 Tables involved: ChiNhanh, DichVu, GoiDichVu, SanPham and HangHoiVien.
 Properties: section and the fields accepted for its catalog entry.
-Used by: POST /api/catalog/:section and useCatalogStore.save().
+Used by: POST /api/catalog/:section, useCatalogStore.save(), CatalogEntryForm and the catalog page.
 
 ## CatalogSection
 Tables involved: the five catalog tables above.
@@ -453,12 +453,12 @@ Used by: staff profile API, staff store and profile page.
 ## StaffContactInput
 Tables involved: NhanVien, CongTac, ChiNhanh, LichHenPT.
 Properties: name, phone, email and optional password.
-Used by: staff update API and employment form.
+Used by: the staff update API, StaffEmploymentForm and the staff profile page.
 
 ## StaffHireInput
 Tables involved: NhanVien, CongTac, ChiNhanh, LichHenPT.
 Properties: contact data, job, salary and branchId.
-Used by: staff creation API and employment form.
+Used by: the staff creation API, StaffEmploymentForm and the staff directory page.
 
 ## MaintenanceResult
 Tables involved: CheckIn, HoiVien.
