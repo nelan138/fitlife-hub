@@ -32,8 +32,15 @@ The website spec defines the member tasks. FitLife uses the reference’s ink, w
 
 ## Apply it to the first screens
 
-- **Gate · `/gate`** — Put the branch and gate name at the top, a large scan icon and “Scan to enter” in the center, and the card or QR instruction directly below. On a scan, replace the central prompt in place with a check and “Entry recorded”, or an error icon, the reason and the next step. Give “Exit recorded” its own wording. Keep photos off this screen so the message is legible from the queue.
-- **Schedule · `/bookings`** — Lead with the next session’s date and time, then trainer and branch. If there is no session, give that space to “Book a PT session”. In the booking flow, keep branch and date above the time slots. On a phone, stack the filters and let time buttons wrap. A selected slot should remain identifiable in grayscale.
+- **Sign-in · `/login`** — Center the form in the left column and place registration guidance in a curved welcome panel on the right. Below 48rem, stack the form above the panel.
+- **Gate · `/dashboard#gate`** — Put the branch and gate name at the top, a large scan icon and “Scan to enter” in the center, and the card or QR instruction directly below. On a scan, replace the central prompt in place with a check and “Entry recorded”, or an error icon, the reason and the next step. Give “Exit recorded” its own wording. Keep photos off this screen so the message is legible from the queue.
+- **Schedule · `/dashboard#bookings`** — Lead with the next session’s date and time, then trainer and branch. If there is no session, give that space to “Book a PT session”. In the booking flow, keep branch and date above the time slots. On a phone, stack the filters and let time buttons wrap. A selected slot should remain identifiable in grayscale.
 - **Member profile · `/members/[id]`** — Put the member’s name, plan and expiry date together. Place tier and loyalty points underneath. Let long names and branch labels wrap. Keep the bold display face for the page title and use body type for personal details.
 
 For Nuxt UI, map the proposed palette to the semantic primary, neutral and status colors. Use the existing Lucide collection for scan, check and error icons. A useful first review is to read the gate result at the intended viewing distance, then complete a booking on a narrow phone with a long Vietnamese trainer name.
+
+## Staff workspaces
+
+Use the member portal’s wordmark, ink pill actions, blush navigation and expanded headings across the operational screens. Keep the current employee and sign-out action in the header. The staff menu runs down the left on desktop and opens from a labelled button on smaller screens.
+
+Place branch and date filters beside the figures they affect. A receipt should show its line items, discount and paid total together. Keep wide tables inside a horizontally scrollable container and make empty results, pending saves and rejected actions visible next to the controls.
