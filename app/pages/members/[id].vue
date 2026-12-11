@@ -37,92 +37,104 @@
 
   <StaffPortal
     v-else
-    :title="record?.member.name ?? 'Member record'"
+    :title="member?.HoTen ?? 'Member record'"
   >
-    <div
-      v-if="error"
-      role="alert"
-      class="space-y-3"
+    <NuxtLink
+      to="/members"
+      class="text-sm font-semibold text-primary"
+    >Back to members</NuxtLink>
+
+    <USkeleton
+      v-if="loading"
+      class="h-36 w-full rounded-3xl"
+    />
+
+    <section
+      v-else-if="member"
+      class="club-panel space-y-5"
     >
-      <p>{{ error.statusCode === 404 ? 'Member not found.' : 'Couldn’t load this member.' }}</p>
+      <h2 class="font-headline text-xl font-semibold">
+        Member #{{ member.MaHV }}
+      </h2>
 
-      <NuxtLink
-        to="/members"
-        class="club-secondary"
-      >Back to members</NuxtLink>
-    </div>
-
-    <template v-else-if="record">
-      <div class="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-blush p-5 text-ink">
-        <p class="font-semibold">
-          Member #{{ record.member.id }} · {{ record.member.tier ?? 'Unranked' }} · {{ record.member.points }} loyalty points
-        </p>
-
-        <span class="text-sm">Joined {{ record.member.joined }}</span>
-      </div>
-
-      <section
-        v-if="user?.role === 'reception'"
-        class="club-panel"
-      >
-        <h2 class="font-headline text-2xl font-semibold">
-          Contact and identity
-        </h2>
-
-        <ReceptionMemberForm
-          :member="record.member"
-          @saved="refresh()"
-        />
-      </section>
-
-      <section class="club-panel">
-        <h2 class="font-headline text-2xl font-semibold">
-          Purchased plans
-        </h2>
-
-        <ul
-          v-if="record.plans.length"
-          class="divide-y divide-default"
+      <dl class="grid gap-5 sm:grid-cols-2">
+        <div
+          v-for="item in details"
+          :key="item.label"
         >
-          <li
-            v-for="(plan, index) in record.plans"
-            :key="index"
-            class="flex flex-wrap justify-between gap-3 py-3"
-          >
-            <strong>{{ plan.name }} · {{ plan.branch }}</strong>
+          <dt class="text-sm text-muted">
+            {{ item.label }}
+          </dt>
 
-            <span>{{ plan.starts }} – {{ plan.expires }}</span>
-          </li>
-        </ul>
+          <dd class="font-semibold text-highlighted">
+            {{ item.value }}
+          </dd>
+        </div>
+      </dl>
+    </section>
 
-        <p
-          v-else
-          class="text-muted"
-        >
-          No plan purchases yet.
-        </p>
-      </section>
-    </template>
+    <UButton
+      v-else-if="failed"
+      label="Retry lookup"
+      color="neutral"
+      variant="outline"
+      class="w-fit"
+      @click="loadMember"
+    />
+
+    <p v-else>
+      Member not found.
+    </p>
   </StaffPortal>
 </template>
 
 <script setup lang="ts">
-import type { ReceptionRecord } from '#shared/types/member-record'
+import type { MemberLookupResult } from '#shared/types/member'
 
 definePageMeta({
   middleware: 'authorization',
   roles: ['member', 'reception', 'manager'],
   ownProfileRoles: ['member'],
-  validate: route => /^\d+$/.test(String(route.params.id)),
+  validate: route => /^\d+$/.test(String(route.params.id)) && Number(route.params.id) >= 1 && Number(route.params.id) <= 2147483647,
   key: route => route.path
 })
 
 const { user } = useUserSession()
 const route = useRoute()
 const invoices = computed(() => route.query.tab === 'invoices')
-const api = useRequestFetch()
-const { data: record, error, refresh } = await useAsyncData('record-' + route.params.id, async () => {
-  if (user.value?.role === 'member') return null
-  return api<ReceptionRecord>('/api/members/' + route.params.id)
+const store = useMemberStore()
+const toast = useToast()
+const member = ref<MemberLookupResult | null>(null)
+const loading = ref(true)
+const failed = ref(false)
+
+const details = computed(() => {
+  if (!member.value) return []
+
+  return [
+    { label: 'Phone number', value: member.value.SDT },
+    { label: 'Citizen ID (CCCD)', value: member.value.CCCD },
+    { label: 'Membership tier', value: member.value.TenHang ?? '—' },
+    { label: 'Loyalty points', value: member.value.DiemLoyalty },
+    { label: 'Spending in the past 12 months', value: commerceMoney(member.value.TongChiTieu12T) }
+  ]
 })
+
+async function loadMember() {
+  if (user.value?.role !== 'reception' && user.value?.role !== 'manager') return
+
+  loading.value = true
+  failed.value = false
+  try {
+    const matches = await store.lookup({ memberId: String(route.params.id) })
+    member.value = matches[0] ?? null
+  } catch {
+    failed.value = true
+    toast.add({ title: 'Couldn’t load this member. Please try again.', color: 'error' })
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(loadMember)
 </script>

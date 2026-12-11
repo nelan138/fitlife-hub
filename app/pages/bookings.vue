@@ -1,7 +1,7 @@
 <template>
   <StaffPortal title="Member bookings">
     <section class="club-panel">
-      <ClubMemberPicker v-model="member" />
+      <ClubMemberPicker @select="memberId = $event" />
     </section>
 
     <template v-if="memberId">
@@ -45,7 +45,6 @@
 </template>
 
 <script setup lang="ts">
-import type { MemberMatch } from '#shared/types/member-record'
 import type { TrainingBooking } from '#shared/types/training'
 import { commerceFailure } from '~/utils/commerce'
 
@@ -56,8 +55,7 @@ definePageMeta({
 })
 
 const { user } = useUserSession()
-const member = ref<MemberMatch | null>(null)
-const memberId = computed(() => member.value?.id ?? null)
+const memberId = ref<number | null>(null)
 const request = useRequestFetch()
 const { data: bookings, error, status, refresh } = await useAsyncData(
   'reception-bookings-' + user.value?.profileId,

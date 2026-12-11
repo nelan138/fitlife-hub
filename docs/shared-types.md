@@ -4,7 +4,7 @@ Tables involved: `HoiVien`
 
 Properties: Exactly one string field. `memberId` matches `MaHV`, `phone` matches `SDT`, and `citizenId` matches `CCCD`. Phone and citizen ID preserve leading zeros.
 
-Used by: `GET /api/members`
+Used by: `GET /api/members`, `MemberLookupForm`, `ClubMemberPicker`, and `useMemberStore().lookup()`.
 
 ## MemberLookupResult
 
@@ -12,7 +12,7 @@ Tables involved: `HoiVien`
 
 Properties: `MaHV` (numeric member ID), `HoTen` (full name), `SDT` (phone), `CCCD` (citizen ID), `TenHang` (tier name or null), `DiemLoyalty` (points), and `TongChiTieu12T` (spending in the past 12 months).
 
-Used by: `GET /api/members` returns an array of this type.
+Used by: `GET /api/members` and `useMemberStore().lookup()` return an array of this type. `ClubMemberPicker` and the staff view of `/members/:id` display a match.
 
 ## DateQuery
 

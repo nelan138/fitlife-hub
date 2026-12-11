@@ -21,3 +21,27 @@ props: data (member dashboard bookings and visit history)
 slots: none
 
 emit: none
+
+## MemberLookupForm
+
+props: idOnly (enter a known member ID), loading (request in progress)
+
+slots: none
+
+emit: search (validated MemberLookupQuery), change (input or field changed), invalid (validation message)
+
+## ClubMemberPicker
+
+props: none
+
+slots: default (receives the matching member for an optional action)
+
+emit: select (matching numeric member ID, or null when cleared)
+
+## CommerceCheckout
+
+props: kind (plan or retail)
+
+slots: none
+
+emit: none

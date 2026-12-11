@@ -58,14 +58,25 @@
     >
       <div class="min-w-0 space-y-6">
         <section
+          v-if="!receipt"
           class="club-panel space-y-4"
-          aria-label="Invoice member"
         >
           <h2 class="font-headline text-xl font-semibold">
             Member
           </h2>
 
-          <ClubMemberPicker v-model="member" />
+          <MemberLookupForm
+            v-if="user?.role === 'sales'"
+            id-only
+            @search="selectMember(Number($event.memberId))"
+            @change="selectMember(null)"
+            @invalid="toast.add({ title: $event, color: 'error' })"
+          />
+
+          <ClubMemberPicker
+            v-else
+            @select="selectMember"
+          />
         </section>
 
         <section
@@ -365,15 +376,14 @@
 
 <script setup lang="ts">
 import type { CommerceCatalog, CommerceCheckoutRequest, CommerceItem, CommerceKind, CommerceReceipt, PaymentMethod } from '#shared/types/commerce'
-import type { MemberMatch } from '#shared/types/member-record'
 
 interface CartLine { item: CommerceItem, quantity: number | string, starts: string }
 
 const props = defineProps<{ kind: CommerceKind }>()
 const { user } = useUserSession()
 const isPlan = computed(() => props.kind === 'plan')
-const member = ref<MemberMatch | null>(null)
-const memberId = computed(() => member.value?.id ?? null)
+const memberId = ref<number | null>(null)
+const toast = useToast()
 const catalogQuery = computed(() => ({ kind: props.kind, memberId: isPlan.value ? memberId.value ?? undefined : undefined }))
 const { data: catalog, status, error: catalogError, refresh } = await useFetch<CommerceCatalog>('/api/commerce/catalog', {
   key: 'checkout-catalog-' + props.kind,
@@ -406,9 +416,10 @@ const pendingTotal = computed(() => pendingPayment.value
   ? pendingPayment.value.lines.reduce((sum, line) => sum + line.quantity * line.quotedPrice, 0) - pendingPayment.value.discount
   : 0)
 
-watch(memberId, () => {
-  if (isPlan.value) cart.value = []
-})
+function selectMember(id: number | null) {
+  if (memberId.value !== id && isPlan.value) cart.value = []
+  memberId.value = id
+}
 
 function inCart(id: number) {
   return cart.value.some(line => line.item.id === id)
@@ -471,7 +482,7 @@ async function recordPayment() {
 }
 
 async function newInvoice() {
-  member.value = null
+  selectMember(null)
   cart.value = []
   query.value = ''
   payment.value = 'cash'

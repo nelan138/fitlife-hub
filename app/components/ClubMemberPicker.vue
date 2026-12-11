@@ -1,58 +1,82 @@
 <template>
-  <UFormField
-    label="Find a member"
-    :help="member ? 'Member #' + member.id : undefined"
-  >
-    <USelectMenu
-      v-model.nullable="member"
-      :search-term="searchTerm"
-      :search-input="{ placeholder: 'Member ID, phone, national ID or name', maxlength: 100, autocomplete: 'off' }"
-      :items="status === 'success' ? matches : []"
-      :loading="Boolean(query) && status === 'pending'"
-      label-key="name"
-      by="id"
-      placeholder="Choose a member"
-      size="lg"
-      class="w-full"
-      ignore-filter
-      clear
-      @update:search-term="search"
+  <div class="space-y-4">
+    <MemberLookupForm
+      :loading="loading"
+      @search="find"
+      @change="reset"
+      @invalid="showError"
+    />
+
+    <div
+      v-if="member"
+      class="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-elevated p-4"
     >
-      <template #item-description="{ item }">
-        #{{ item.id }} · {{ item.phone }}
-      </template>
+      <div>
+        <p class="font-semibold text-highlighted">
+          {{ member.HoTen }}
+        </p>
 
-      <template #empty>
-        <span v-if="status === 'pending'">Searching…</span>
+        <p class="text-sm text-muted">
+          Member #{{ member.MaHV }} · {{ member.SDT }}
+        </p>
+      </div>
 
-        <span
-          v-else-if="error"
-          role="alert"
-        >Member search failed. Try again.</span>
+      <slot :member="member" />
+    </div>
 
-        <span v-else>{{ searchTerm.trim() ? 'No matching members.' : 'Type to find a member.' }}</span>
-      </template>
-    </USelectMenu>
-  </UFormField>
+    <p
+      v-else-if="empty"
+      role="status"
+      class="text-sm text-muted"
+    >
+      No member matches that value.
+    </p>
+  </div>
 </template>
 
 <script setup lang="ts">
-import type { MemberMatch } from '#shared/types/member-record'
+import type { MemberLookupQuery, MemberLookupResult } from '#shared/types/member'
 
-const member = defineModel<MemberMatch | null>({ required: true })
-const searchTerm = ref('')
-const query = computed(() => searchTerm.value.trim())
+const emit = defineEmits<{ select: [id: number | null] }>()
+const store = useMemberStore()
+const toast = useToast()
+const { user } = useUserSession()
 
-const { data: matches, status, error } = useAsyncData(
-  'member-search-' + useId(),
-  (_, { signal }): Promise<MemberMatch[]> => query.value
-    ? $fetch('/api/members', { query: { q: query.value }, signal })
-    : Promise.resolve([]),
-  { watch: [query], default: () => [] }
-)
+const member = ref<MemberLookupResult | null>(null)
+const loading = ref(false)
+const empty = ref(false)
+let searchNumber = 0
 
-function search(term: string) {
-  searchTerm.value = term
-  if (term) member.value = null
+function reset() {
+  searchNumber++
+  member.value = null
+  empty.value = false
+  loading.value = false
+  emit('select', null)
+}
+
+function showError(message: string) {
+  toast.add({ title: message, color: 'error' })
+}
+
+async function find(query: MemberLookupQuery) {
+  if (user.value?.role !== 'reception' && user.value?.role !== 'manager') return
+
+  reset()
+  const current = searchNumber
+  loading.value = true
+
+  try {
+    const matches = await store.lookup(query)
+    if (current !== searchNumber) return
+
+    member.value = matches[0] ?? null
+    empty.value = !member.value
+    emit('select', member.value?.MaHV ?? null)
+  } catch {
+    if (current === searchNumber) showError('Member search failed. Please try again.')
+  } finally {
+    if (current === searchNumber) loading.value = false
+  }
 }
 </script>
