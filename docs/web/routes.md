@@ -1,6 +1,8 @@
 FitLife Hub routes
 
-/                    for opening the signed-in user's landing page (see below)
+/                    for redirecting to /dashboard after sign-in or /login for guests
+/dashboard            for signed-in members and staff to open their role’s workspace
+/login                for members and staff to sign in with the same email and password form
 /members              for reception to search for or register members
 /members/[id]         for members to view their own profile, plans, tier and loyalty points, and reception to view or edit member details
 /members/follow-up    for branch managers to find inactive members and members with expiring plans
@@ -20,7 +22,8 @@ FitLife Hub routes
 Navigation and access
 
 My profile opens /members/[id] for a member or /staff/[id] for an employee, using the signed-in person's ID.
-Landing pages are /bookings for members, /members for reception, /teaching for trainers, /checkout/retail for sales, /reports/branch for managers and /reports/company for executives.
+Member navigation links to /dashboard, /bookings, /members/[id] and /gate. The dashboard also links directly to recent PT sessions and club visits at /bookings#history.
+Staff dashboard links are /members for reception, /teaching for trainers, /checkout/retail for sales, /reports/branch for managers and /reports/company for executives.
 On shared pages, the server checks the viewer's permitted records, fields and actions. For member self-service bookings, the member ID comes from the signed-in session.
 
 Pending website-scope confirmation (project report §2.2)

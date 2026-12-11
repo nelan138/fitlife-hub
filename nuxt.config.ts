@@ -2,6 +2,7 @@
 export default defineNuxtConfig({
   modules: [
     '@nuxt/eslint',
+    '@nuxt/image',
     '@nuxt/ui',
     '@pinia/nuxt',
     'nuxt-auth-utils'
@@ -23,6 +24,13 @@ export default defineNuxtConfig({
     }
   },
 
+  runtimeConfig: {
+    session: {
+      maxAge: 60 * 60 * 8,
+      cookie: { secure: process.env.NODE_ENV === 'production' }
+    }
+  },
+
   compatibilityDate: '2026-06-30',
 
   eslint: {
@@ -32,5 +40,9 @@ export default defineNuxtConfig({
         braceStyle: '1tbs'
       }
     }
+  },
+
+  icon: {
+    clientBundle: { icons: ['lucide:mail', 'lucide:lock-keyhole'] }
   }
 })

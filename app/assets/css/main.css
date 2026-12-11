@@ -1,2 +1,72 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
+
+@font-face {
+  font-family: 'FitLife Headline';
+  src: url('/fonts/mona-sans/MonaSansExpanded-SemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+
+@theme {
+  --font-headline: 'FitLife Headline', 'Inter', sans-serif;
+  --color-rose-accent: #bf316c;
+  --color-blush: #fbf2f8;
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --color-blueprint: #daeffc;
+  --color-brand-violet: #5831f1;
+  --color-ink: #0d0c22;
+  --color-lavender: #d9dff4;
+}
+
+:root:not(.dark) {
+  --ui-primary: var(--color-brand-violet);
+  --ui-text-highlighted: var(--color-ink);
+}
+
+
+@utility portal-header {
+  @apply relative mx-auto flex max-w-[1600px] items-center gap-3 px-4 py-3 md:gap-10 md:px-10 md:py-5;
+}
+
+@utility portal-menu {
+  @apply absolute inset-x-4 top-full z-20 flex-col gap-1 rounded-2xl border border-default bg-default p-2 shadow-lg md:static md:flex-row md:border-0 md:p-0 md:shadow-none;
+}
+
+@utility portal-banner {
+  @apply mx-auto flex w-[calc(100%-2rem)] max-w-[1520px] flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-3xl bg-blush px-4 py-3 text-center text-sm text-ink md:w-[calc(100%-5rem)] md:rounded-full md:py-4;
+}
+
+@utility portal-frame {
+  @apply mx-auto max-w-[1600px] space-y-10 px-4 pt-8 pb-16 sm:px-8 lg:space-y-16 lg:px-[5%] lg:pt-14;
+}
+
+@utility portal-title {
+  @apply font-headline text-3xl leading-tight font-semibold tracking-tight sm:text-5xl;
+}
+
+@utility portal-feature {
+  @apply grid items-center gap-7 md:grid-cols-[1fr_1fr] lg:gap-16;
+}
+
+@utility portal-switch {
+  @apply inline-flex items-center gap-1 rounded-full bg-elevated p-1 text-xs font-semibold;
+}
+
+.portal-switch button {
+  @apply min-h-9 rounded-full px-4;
+}
+
+.portal-switch button[aria-pressed='true'] {
+  @apply bg-default shadow-sm ring ring-default;
+}
+
+@utility portal-accent {
+  color: #d82e7b;
+}
+
+@utility member-card-art {
+  @apply absolute inset-0 flex flex-col justify-between p-6 text-ink;
+  background: repeating-radial-gradient(ellipse at 140% -40%, transparent 0 12%, #ffffff48 12.2% 12.7%, transparent 13% 16%), linear-gradient(120deg, #fce8f2, #d9d1fb);
+}
