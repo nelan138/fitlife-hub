@@ -45,7 +45,7 @@
 </template>
 
 <script setup lang="ts">
-import type { TrainingBooking } from '#shared/types/training'
+import type { UpcomingBooking } from '#shared/types/training'
 import { commerceFailure } from '~/utils/commerce'
 
 definePageMeta({
@@ -55,12 +55,12 @@ definePageMeta({
 })
 
 const { user } = useUserSession()
+const training = useTrainingStore()
 const memberId = ref<number | null>(null)
-const request = useRequestFetch()
 const { data: bookings, error, status, refresh } = await useAsyncData(
   'reception-bookings-' + user.value?.profileId,
-  (_, { signal }): Promise<TrainingBooking[]> => memberId.value
-    ? request('/api/training/bookings', { query: { memberId: memberId.value }, signal })
+  (_, { signal }): Promise<UpcomingBooking[]> => memberId.value
+    ? training.bookings(memberId.value, signal)
     : Promise.resolve([]),
   { watch: [memberId] }
 )

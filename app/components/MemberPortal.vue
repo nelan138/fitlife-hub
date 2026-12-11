@@ -51,8 +51,9 @@ defineSlots<{ default(props: { data: MemberDashboardData }): unknown }>()
 useHead(() => ({ title: props.title + ' · FitLife Hub' }))
 
 const { user } = useUserSession()
+const training = useTrainingStore()
 const dataKey = `member-dashboard-${user.value?.profileId}`
-const { data, error, refresh } = await useFetch('/api/member/dashboard', { key: dataKey })
+const { data, error, refresh } = await useAsyncData(dataKey, () => training.overview(user.value!.profileId))
 
 const route = useRoute()
 const mounted = ref(false)

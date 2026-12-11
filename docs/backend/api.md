@@ -311,3 +311,53 @@ input: Reception handles plan purchases, sales handles product purchases, and ma
 output: 201 with `CreatedInvoice` after all line items, retail stock changes, and loyalty updates commit. Each successful POST creates a new invoice.
 
 error on: 400 for invalid input, 401 for a missing session, 403 for denied access, 500 for a database failure, 409 for a data conflict.
+
+## /api/branches
+
+method: GET
+
+input: Member or executive session for all branches, or reception, sales or manager session for assigned branches.
+
+output: TrainingContext
+
+error on: 400 for invalid parameters, 401 for a missing session, 403 for insufficient access, 500 for database failures.
+
+## /api/members/:memberId/overview
+
+method: GET
+
+input: Member session and own member ID.
+
+output: MemberDashboardData
+
+error on: 400 for invalid parameters, 401 for a missing session, 403 for insufficient access, 500 for database failures.
+
+## /api/members/:memberId/bookings
+
+method: GET
+
+input: Member (own profile) or reception session and member ID.
+
+output: Upcoming TrainingBooking[] with trainer and branch labels. Reception sees its assigned branches.
+
+error on: 400 for invalid parameters, 401 for a missing session, 403 for insufficient access, 500 for database failures.
+
+## /api/members/:memberId/booking-options
+
+method: GET
+
+input: Member (own profile) or reception session, member ID, branchId and date.
+
+output: Eligible TrainingPlan[] and assigned TrainerChoice[].
+
+error on: 400 for invalid parameters, 401 for a missing session, 403 for insufficient access, 500 for database failures.
+
+## /api/trainers/:trainerId/sessions
+
+method: GET
+
+input: Trainer session and own trainer ID, optional date.
+
+output: TeachingSession[]
+
+error on: 400 for invalid parameters, 401 for a missing session, 403 for insufficient access, 500 for database failures.

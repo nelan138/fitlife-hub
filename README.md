@@ -9,7 +9,7 @@ npm ci
 npm run db:setup
 ```
 
-Setup starts SQL Server 2022 Developer on `127.0.0.1:1433`, creates `FitLifeHubLocal`, installs the 14 tables and 36 stored procedures, and tests the `fitlife_app` login. Setup stops the container when it finishes. New databases start empty. Rerun the same command to refresh the procedures while preserving data.
+Setup starts SQL Server 2022 Developer on `127.0.0.1:1433`, creates `FitLifeHubLocal`, installs the 14 tables and the stored procedures, and tests the `fitlife_app` login. Setup stops the container when it finishes. New databases start empty. Rerun the same command to refresh the procedures while preserving data.
 
 Credentials are stored in the Git-ignored `.env.sqlserver`. Keep this file with the Docker volume `fitlife_hub_sqlserver-data`. Stopping the container preserves the volume.
 

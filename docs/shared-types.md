@@ -349,3 +349,43 @@ Tables involved: HoiVien
 Properties: The fields of MemberLookupResult plus Email (nullable), GioiTinh, NgaySinh and NgayDangKy (YYYY-MM-DD), and CoTaiKhoan (whether sign-in is enabled).
 
 Used by: `POST /api/members`, `GET /api/members/:memberId`, `PUT /api/members/:memberId`, the member store’s register, profile and update methods, and the reception profile page and form.
+
+## MemberDashboardData
+Tables involved: HoiVien, HoaDon, ChiTietHD_GDV, GoiDichVu, NhanVien, ChiNhanh, LichHenPT, CheckIn
+Properties: member profile, active plans, upcoming sessions, past bookings and visits
+Used by: member overview API, useTrainingStore.overview(), member portal and dashboard components.
+
+## TrainingContext
+Tables involved: ChiNhanh, CongTac
+Properties: today, branches (TrainingBranch array)
+Used by: GET /api/branches, useTrainingStore.branches().
+
+## TrainingBranch
+Tables involved: ChiNhanh
+Properties: id, name, opens, closes
+Used by: TrainingContext, gate and booking branch selection.
+
+## TrainingPlan
+Tables involved: HoaDon, ChiTietHD_GDV, GoiDichVu, LichHenPT
+Properties: invoiceId, planId, name, expires, remaining
+Used by: booking-options API, useTrainingStore.availability().
+
+## TrainerChoice
+Tables involved: NhanVien, CongTac
+Properties: id, name
+Used by: booking-options API, useTrainingStore.availability().
+
+## TrainingAvailability
+Tables involved: ChiNhanh, CongTac, LichHenPT, HoaDon, ChiTietHD_GDV, GoiDichVu
+Properties: plans, slots (trainerId, trainer, slotHour)
+Used by: useTrainingStore.availability(), TrainingBookingForm.
+
+## UpcomingBooking
+Tables involved: LichHenPT, HoaDon, NhanVien, ChiNhanh
+Properties: id, starts, trainer, branch
+Used by: member bookings and overview APIs, TrainingReservations.
+
+## TeachingSession
+Tables involved: LichHenPT, HoaDon, HoiVien, ChiNhanh
+Properties: id, starts, member, branch, status, canComplete
+Used by: trainer sessions API, useTrainingStore.schedule(), teaching page.

@@ -177,11 +177,9 @@ import { commerceFailure } from '~/utils/commerce'
 const props = defineProps<{ memberId?: number }>()
 const emit = defineEmits<{ booked: [] }>()
 const { user } = useUserSession()
+const training = useTrainingStore()
 const actorKey = user.value?.role + '-' + user.value?.profileId
-const request = useRequestFetch()
-const { data: context, error: branchError, refresh: reloadBranches } = await useFetch('/api/training/branches', {
-  key: 'training-branches-' + actorKey
-})
+const { data: context, error: branchError, refresh: reloadBranches } = await useAsyncData('training-branches-' + actorKey, training.branches)
 
 const branchId = ref<number>()
 const day = ref('')
@@ -201,7 +199,7 @@ const { data: availability, error: loadError, status, refresh: reloadSlots } = a
   'training-availability-' + actorKey + '-' + (props.memberId ?? 'own'),
   (_, { signal }): Promise<TrainingAvailability> => {
     if (!branchId.value || !day.value) return Promise.resolve({ plans: [], slots: [] })
-    return request('/api/training/availability', { query: { branchId: branchId.value, day: day.value, memberId: props.memberId }, signal })
+    return training.availability(props.memberId ?? user.value!.profileId, branchId.value, day.value, signal)
   },
   { watch: [branchId, day] }
 )
@@ -234,13 +232,8 @@ async function book() {
   notice.value = ''
   const time = String(hour.value).padStart(2, '0') + ':00'
   try {
-    await $fetch('/api/training/bookings', {
-      method: 'POST',
-      body: {
-        memberId: props.memberId, branchId: branchId.value, day: day.value, trainerId: trainerId.value,
-        hour: hour.value, planId: plan.planId, invoiceId: plan.invoiceId
-      }
-    })
+    await training.book({ memberId: props.memberId ?? user.value!.profileId, branchId: branchId.value!, trainerId: trainerId.value,
+      startsAt: day.value + 'T' + time + ':00', planId: plan.planId, invoiceId: plan.invoiceId })
     failed.value = false
     notice.value = 'PT session booked for ' + day.value + ' at ' + time + '.'
     emit('booked')

@@ -39,3 +39,19 @@
 **What** — Registration submitted to a missing endpoint. Reception could look up an existing member but could not open and save their profile for editing.
 
 **Status** — **Resolved.** The [registration API](../server/api/members/index.post.ts) and [update API](../server/api/members/%5BmemberId%5D/index.put.ts) save validated profiles through the member stored procedure. Reception can reopen the saved record and edit it.
+
+## Branch visits, follow-up lists, and reports failed to load
+
+**Where** — The [report store](../app/stores/reports.ts) and its branch and company report pages.
+
+**What** — The screens requested discontinued training and reporting endpoints and expected fields absent from the SQL reports.
+
+**Status** — **Resolved.** The frontend uses the branch and company APIs with their documented filters and displays the returned rows.
+
+## Gate and PT screens called removed training endpoints
+
+**Where** — The [training store](../app/stores/training.ts), member dashboard, and trainer schedule.
+
+**What** — The portal could not load member data, reserve a PT hour, record visits, or update booking status.
+
+**Status** — **Resolved.** Scoped overview and schedule reads supply the screens. Booking, cancellation, rating, completion, and gate controls now submit the documented methods and payloads.

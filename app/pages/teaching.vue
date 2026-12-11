@@ -130,21 +130,20 @@ definePageMeta({
 })
 
 const { user } = useUserSession()
+const training = useTrainingStore()
 const day = ref('')
 const busyId = ref<number | null>(null)
 const notice = ref('')
 const failed = ref(false)
-const query = computed(() => ({ day: day.value || undefined }))
-const { data: sessions, error, pending, refresh } = await useFetch('/api/training/teaching', {
-  key: 'trainer-schedule-' + user.value?.profileId, query
-})
+const { data: sessions, error, pending, refresh } = await useAsyncData('trainer-schedule-' + user.value?.profileId,
+  () => training.schedule(user.value!.profileId, day.value || undefined), { watch: [day] })
 
 async function complete(id: number) {
   if (busyId.value !== null) return
   busyId.value = id
   notice.value = ''
   try {
-    await $fetch('/api/training/bookings/' + id + '/complete', { method: 'POST' })
+    await training.complete(id)
     failed.value = false
     notice.value = 'Session marked complete.'
   } catch (error) {

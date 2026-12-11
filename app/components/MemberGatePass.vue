@@ -149,10 +149,10 @@ import type { MemberDashboardData } from '#shared/types/member-dashboard'
 import { renderSVG } from 'uqr'
 import { commerceFailure } from '~/utils/commerce'
 
+const training = useTrainingStore()
 const props = defineProps<{ data: MemberDashboardData }>()
-const { data: context, error: branchError, refresh: reloadBranches } = await useFetch('/api/training/branches', {
-  key: 'training-branches-member-' + props.data.member.id
-})
+const { data: context, error: branchError, refresh: reloadBranches } = await useAsyncData('training-branches-member-' + props.data.member.id, training.branches)
+const toast = useToast()
 const qr = computed(() => 'data:image/svg+xml,' + encodeURIComponent(renderSVG(String(props.data.member.id), { border: 4 })))
 const visit = computed(() => props.data.visits.find(item => !item.exited))
 const branchId = ref<number>()
@@ -173,16 +173,13 @@ async function scan() {
   scanning.value = true
   result.value = null
   try {
-    const receipt = await $fetch('/api/training/gate', {
-      method: 'POST', body: { cardId: cardId.value, branchId: branchId.value, gate: gate.value, direction: direction.value }
-    })
-    result.value = {
-      failed: false, title: receipt.direction === 'entry' ? 'Entry recorded' : 'Exit recorded',
-      detail: branch.value?.name + ' · Gate ' + gate.value + ' · ' + receipt.recorded.slice(11, 19)
-    }
+    if (Number(cardId.value) !== props.data.member.id) throw new Error('Scan your own member pass.')
+    if (direction.value === 'entry') await training.enter(props.data.member.id, branchId.value, gate.value)
+    else await training.leave(props.data.member.id)
+    result.value = { failed: false, title: direction.value === 'entry' ? 'Entry recorded' : 'Exit recorded', detail: '' }
     cardId.value = ''
   } catch (error) {
-    result.value = { failed: true, title: 'Scan denied', detail: commerceFailure(error) }
+    toast.add({ title: 'Scan denied', description: Number(cardId.value) !== props.data.member.id ? 'Scan your own member pass.' : commerceFailure(error), color: 'error' })
   } finally {
     await refreshNuxtData('member-dashboard-' + props.data.member.id)
     scanning.value = false

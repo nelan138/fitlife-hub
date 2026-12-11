@@ -816,3 +816,101 @@ BEGIN
   EXEC dbo.sp_HoSoHoiVien @MaHV;
 END;
 GO
+
+CREATE OR ALTER PROCEDURE dbo.sp_PortalBranches @StaffId INT = NULL
+AS
+BEGIN
+  SET NOCOUNT ON;
+  SELECT MaCN AS id, TenCN AS name, CONVERT(char(5), GioMoCua,108) AS opens, CONVERT(char(5), GioDongCua,108) AS closes
+  FROM ChiNhanh b WHERE @StaffId IS NULL OR EXISTS (
+    SELECT 1 FROM CongTac a WHERE a.MaNV=@StaffId AND a.MaCN=b.MaCN AND a.NgayBatDau<=CAST(GETDATE() AS date)
+      AND (a.NgayKetThuc IS NULL OR a.NgayKetThuc>=CAST(GETDATE() AS date)))
+  ORDER BY TenCN, MaCN;
+END;
+GO
+CREATE OR ALTER PROCEDURE dbo.sp_BookingOptions @MemberId INT, @Day DATE, @BranchId INT
+AS
+BEGIN
+  SET NOCOUNT ON;
+
+    SELECT h.MaHD AS invoiceId, g.MaGoi AS planId, g.TenGoi AS name,
+           CONVERT(char(10), DATEADD(month, g.ThoiHan, d.NgayBatDau),23) AS expires,
+           g.SoBuoiPT - used.sessions AS remaining
+    FROM dbo.HoaDon h
+    JOIN dbo.ChiTietHD_GDV d ON d.MaHD = h.MaHD
+    JOIN dbo.GoiDichVu g ON g.MaGoi = d.MaGoi
+    CROSS APPLY (
+        SELECT COUNT(*) AS sessions FROM dbo.LichHenPT l
+        WHERE l.MaHD = d.MaHD AND l.MaGoi = d.MaGoi AND l.TrangThai <> N'Hủy'
+    ) used
+    WHERE h.MaHV = @MemberId AND g.SoBuoiPT > used.sessions
+      AND @Day BETWEEN d.NgayBatDau AND DATEADD(month, g.ThoiHan, d.NgayBatDau)
+;
+  SELECT DISTINCT n.MaNV AS id,n.HoTen AS name FROM NhanVien n JOIN CongTac a ON a.MaNV=n.MaNV
+  WHERE n.ChucVu=N'HLV' AND a.MaCN=@BranchId AND a.NgayBatDau<=@Day AND (a.NgayKetThuc IS NULL OR a.NgayKetThuc>=@Day)
+  ORDER BY name,id;
+END;
+GO
+CREATE OR ALTER PROCEDURE dbo.sp_UpcomingSessions @ActorId int, @Role varchar(20), @MemberId int = NULL, @AsOf datetime2 = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    DECLARE @subject int = CASE WHEN @Role = 'member' THEN @ActorId ELSE @MemberId END, @now datetime2 = COALESCE(@AsOf, GETDATE());
+    IF @subject IS NULL THROW 50202, 'Choose a member available to this account.', 1;
+    SELECT l.MaLH AS id, CONVERT(char(16), l.NgayGioTap, 120) AS starts, n.HoTen AS trainer, b.TenCN AS branch
+    FROM dbo.LichHenPT l JOIN dbo.HoaDon h ON h.MaHD = l.MaHD
+    JOIN dbo.NhanVien n ON n.MaNV = l.MaNV JOIN dbo.ChiNhanh b ON b.MaCN = l.MaCN
+    WHERE h.MaHV = @subject AND l.TrangThai = N'Đã đặt' AND l.NgayGioTap > @now
+      AND (@Role = 'member' OR EXISTS (SELECT 1 FROM CongTac a WHERE a.MaCN=l.MaCN AND a.MaNV=@ActorId AND a.NgayBatDau<=CAST(GETDATE() AS date) AND (a.NgayKetThuc IS NULL OR a.NgayKetThuc>=CAST(GETDATE() AS date))))
+    ORDER BY l.NgayGioTap, l.MaLH;
+END;
+GO
+CREATE OR ALTER PROCEDURE dbo.sp_MemberDashboard @ActorId int, @Role varchar(20)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF @Role <> 'member' THROW 50224, 'A member account is required.', 1;
+    DECLARE @now datetime2 = GETDATE();
+    SELECT MaHV AS id, HoTen AS name, Email AS email, SDT AS phone,
+           CCCD AS nationalId, GioiTinh AS gender, CONVERT(char(10), NgaySinh, 23) AS birthDate,
+           TenHang AS tier, DiemLoyalty AS points, TongChiTieu12T AS spend, CONVERT(char(10), NgayDangKy, 23) AS joined
+    FROM dbo.HoiVien WHERE MaHV = @ActorId;
+
+    SELECT g.TenGoi AS name, CONVERT(char(10), DATEADD(month, g.ThoiHan, d.NgayBatDau), 23) AS expires
+    FROM dbo.HoaDon h JOIN dbo.ChiTietHD_GDV d ON d.MaHD = h.MaHD
+    JOIN dbo.GoiDichVu g ON g.MaGoi = d.MaGoi
+    WHERE h.MaHV = @ActorId AND CONVERT(date, @now) BETWEEN d.NgayBatDau AND DATEADD(month, g.ThoiHan, d.NgayBatDau)
+    ORDER BY expires, g.MaGoi;
+
+    EXEC dbo.sp_UpcomingSessions @ActorId, @Role, @AsOf = @now;
+
+    SELECT TOP (50) l.MaLH AS id, CONVERT(char(16), l.NgayGioTap, 120) AS starts,
+           n.HoTen AS trainer, c.TenCN AS branch, l.TrangThai AS status, l.DiemDanhGia AS rating
+    FROM dbo.LichHenPT l JOIN dbo.HoaDon h ON h.MaHD = l.MaHD
+    JOIN dbo.NhanVien n ON n.MaNV = l.MaNV JOIN dbo.ChiNhanh c ON c.MaCN = l.MaCN
+    WHERE h.MaHV = @ActorId AND (l.NgayGioTap <= @now OR l.TrangThai <> N'Đã đặt')
+    ORDER BY l.NgayGioTap DESC, l.MaLH DESC;
+
+    SELECT TOP (50) c.MaCN AS branchId, c.TenCN AS branch, CONVERT(char(23), CONVERT(datetime2(3), v.ThoiGianVao), 121) AS entered,
+           CONVERT(char(23), CONVERT(datetime2(3), v.ThoiGianRa), 121) AS exited
+    FROM dbo.CheckIn v JOIN dbo.ChiNhanh c ON c.MaCN = v.MaCN
+    WHERE v.MaHV = @ActorId
+    ORDER BY v.ThoiGianVao DESC, c.MaCN;
+END;
+GO
+CREATE OR ALTER PROCEDURE dbo.sp_TeachingSessions @ActorId int, @Role varchar(20), @Day date = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF @Role <> 'trainer' THROW 50211, 'A trainer account is required.', 1;
+    DECLARE @now datetime2 = GETDATE();
+    SELECT l.MaLH AS id, CONVERT(char(16), l.NgayGioTap, 120) AS starts, m.HoTen AS member, b.TenCN AS branch,
+           l.TrangThai AS status, CAST(CASE WHEN l.TrangThai = N'Đã đặt' AND l.NgayGioTap <= @now
+                                          THEN 1 ELSE 0 END AS bit) AS canComplete
+    FROM dbo.LichHenPT l JOIN dbo.HoaDon h ON h.MaHD = l.MaHD
+    JOIN dbo.HoiVien m ON m.MaHV = h.MaHV JOIN dbo.ChiNhanh b ON b.MaCN = l.MaCN
+    WHERE l.MaNV = @ActorId AND ((@Day IS NULL AND l.TrangThai = N'Đã đặt')
+          OR (@Day IS NOT NULL AND CONVERT(date, l.NgayGioTap) = @Day))
+    ORDER BY l.NgayGioTap, l.MaLH;
+END;
+GO

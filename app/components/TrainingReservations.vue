@@ -49,11 +49,13 @@
 </template>
 
 <script setup lang="ts">
-import type { TrainingBooking } from '#shared/types/training'
+import type { UpcomingBooking } from '#shared/types/training'
 import { commerceFailure } from '~/utils/commerce'
 
-const props = defineProps<{ sessions: TrainingBooking[], memberId?: number }>()
+const props = defineProps<{ sessions: UpcomingBooking[], memberId?: number }>()
+const training = useTrainingStore()
 const emit = defineEmits<{ changed: [] }>()
+const { user } = useUserSession()
 const busyId = ref<number | null>(null)
 const failed = ref(false)
 const notice = ref('')
@@ -63,7 +65,7 @@ async function cancel(id: number) {
   busyId.value = id
   notice.value = ''
   try {
-    await $fetch('/api/training/bookings/' + id + '/cancel', { method: 'POST', body: { memberId: props.memberId } })
+    await training.cancel(props.memberId ?? user.value!.profileId, id)
     failed.value = false
     notice.value = 'Booking cancelled. The session credit is available on the PT plan.'
   } catch (error) {

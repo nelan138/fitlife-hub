@@ -28,3 +28,17 @@ methods:
 2. `followUp(branchId, query: FollowUpQuery): Promise<FollowUpReport>` reads expiring memberships and inactive members.
 3. `branch(branchId, date, period: PeriodQuery)` returns revenue, best sellers, occupancy, and trainer performance.
 4. `company(period: PeriodQuery)` returns branch revenue, leading plans, and the current tier distribution.
+
+## useTrainingStore
+
+states: None.
+
+methods:
+
+1. `branches()` returns the branch list and local date.
+2. `overview(id)` returns the member dashboard.
+3. `bookings(id, signal?)` returns upcoming member bookings.
+4. `availability(memberId, branchId, date, signal?)` returns eligible plans and available trainer hours.
+5. `schedule(id, date?)` returns the trainer’s sessions.
+6. `book(BookingRequest)`, `cancel(memberId, bookingId)`, `rate(memberId, bookingId, score)`, and `complete(id)` resolve after the booking change.
+7. `enter(memberId, branchId, device)` and `leave(memberId)` resolve after the gate records the visit.

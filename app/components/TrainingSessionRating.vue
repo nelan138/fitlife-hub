@@ -54,7 +54,9 @@
 import { commerceFailure } from '~/utils/commerce'
 
 const props = defineProps<{ bookingId: number, rating: number | null }>()
+const training = useTrainingStore()
 const emit = defineEmits<{ rated: [] }>()
+const { user } = useUserSession()
 const score = ref<number | ''>('')
 const busy = ref(false)
 const failure = ref('')
@@ -64,7 +66,7 @@ async function submit() {
   busy.value = true
   failure.value = ''
   try {
-    await $fetch('/api/training/bookings/' + props.bookingId + '/rate', { method: 'POST', body: { rating: score.value } })
+    await training.rate(user.value!.profileId, props.bookingId, score.value)
     emit('rated')
   } catch (error) {
     failure.value = commerceFailure(error)

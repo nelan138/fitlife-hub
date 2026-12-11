@@ -61,3 +61,43 @@ props: modelValue (branch ID)
 slots: none
 
 emit: update:modelValue (numeric branch ID)
+
+## MemberGatePass
+
+props: data (member overview)
+
+slots: none
+
+emit: none
+
+## MemberPortal
+
+props: title, featureHeading (optional)
+
+slots: default (member dashboard data)
+
+emit: none
+
+## TrainingBookingForm
+
+props: memberId (reception’s selected member, otherwise the current member)
+
+slots: none
+
+emit: booked
+
+## TrainingReservations
+
+props: sessions (upcoming bookings), memberId (optional)
+
+slots: none
+
+emit: changed
+
+## TrainingSessionRating
+
+props: bookingId, rating
+
+slots: none
+
+emit: rated
