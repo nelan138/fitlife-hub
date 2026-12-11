@@ -15,7 +15,6 @@ import { landingPage } from '#shared/access'
 definePageMeta({
   alias: [
     '/teaching',
-    '/checkout/retail',
     '/reports/branch',
     '/reports/company'
   ]
