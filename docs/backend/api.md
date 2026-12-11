@@ -490,3 +490,12 @@ input: manager session, branchId.
 output: MaintenanceResult.
 
 error on: unauthorized session or database conflict.
+
+## /api/membership-spending-refreshes
+method: POST
+
+input: executive session.
+
+output: MaintenanceResult.
+
+error on: unauthorized session or database conflict.

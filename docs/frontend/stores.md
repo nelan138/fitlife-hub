@@ -81,3 +81,5 @@ states: none
 
 methods:
 1. closeOverdueVisits(branchId): returns the number of overdue visits closed.
+
+2. refreshSpending(): returns the number of member balances or tiers updated.

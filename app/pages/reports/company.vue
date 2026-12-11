@@ -95,6 +95,13 @@
         </tr>
       </ReportingTable>
     </div>
+    <section class="club-panel">
+      <h2 class="text-xl font-semibold">Membership maintenance</h2>
+
+      <p class="text-sm text-muted">Recalculate 12-month spending and membership tiers for all members.</p>
+
+      <UButton label="Refresh spending and tiers" color="neutral" variant="outline" :loading="updating"  @click="maintain" />
+    </section>
   </StaffPortal>
 </template>
 
@@ -112,4 +119,21 @@ const { data, loading, load } = useReportRequest(() => store.company({ from: fro
 const total = computed(() => data.value?.branches.reduce((sum, row) => sum + row.DoanhThu, 0) ?? 0)
 
 onMounted(load)
+const maintenance = useMaintenanceStore()
+const toast = useToast()
+const updating = ref(false)
+
+async function maintain() {
+  if (updating.value) return
+  updating.value = true
+  try {
+    const result = await maintenance.refreshSpending()
+    toast.add({ title: result.updated + ' members updated', color: 'success' })
+    await load()
+  } catch (error) {
+    toast.add({ title: reportingFailure(error), color: 'error' })
+  } finally {
+    updating.value = false
+  }
+}
 </script>

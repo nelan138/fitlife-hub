@@ -22,7 +22,7 @@
 
 **What** — Two runs on the same day select the same expired invoices. A second deduction can understate a member’s 12-month spending and lower their tier incorrectly.
 
-**Status** — **Not resolved.** Store the last processed expiry date. In one transaction, lock that record, process all outstanding dates, update spending and tiers, and advance the date. A repeat run then has nothing to deduct.
+**Status** — **Resolved.** The executive maintenance action recomputes each balance from invoices within the 12-month window in one serializable transaction. Repeating it preserves balances and loyalty points.
 
 ## Member and staff sign-in
 

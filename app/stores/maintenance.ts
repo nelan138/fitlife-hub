@@ -7,5 +7,9 @@ export const useMaintenanceStore = defineStore('maintenance', function () {
     return request<MaintenanceResult>('/api/branches/' + branchId + '/overdue-visit-closures', { method: 'POST' })
   }
 
-  return { closeOverdueVisits }
+  function refreshSpending() {
+    return request<MaintenanceResult>('/api/membership-spending-refreshes', { method: 'POST' })
+  }
+
+  return { closeOverdueVisits, refreshSpending }
 })
