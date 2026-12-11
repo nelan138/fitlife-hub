@@ -1,7 +1,0 @@
-CREATE OR ALTER PROCEDURE dbo.sp_StaffSignInEnabled @StaffId INT
-AS
-BEGIN
-  SET NOCOUNT ON;
-  SELECT MaNV FROM NhanVien WHERE MaNV=@StaffId AND MatKhauHash IS NOT NULL;
-END;
-GO

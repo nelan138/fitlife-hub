@@ -6,7 +6,7 @@ export default defineEventHandler(async function (event) {
   const { user } = await getUserSession(event)
   if (!user || user.role === 'member') return
   const pool = await getDatabase()
-  const result = await pool.request().input('StaffId', sql.Int, user.profileId).execute('dbo.sp_StaffSignInEnabled')
+  const result = await pool.request().input('MaNV', sql.Int, user.profileId).execute('dbo.sp_KiemTraTaiKhoanNhanVien')
   if (result.recordset.length) return
   await clearUserSession(event)
   if (path !== '/api/_auth/session') throw createError({ statusCode: 401, statusMessage: 'Employee sign-in has ended' })

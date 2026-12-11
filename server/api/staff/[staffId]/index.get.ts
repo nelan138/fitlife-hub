@@ -8,9 +8,9 @@ export default defineClubRoute(['executive', 'manager', 'trainer', 'sales', 'rec
     throw createError({ statusCode: 403, statusMessage: 'Access denied' })
   const { month } = z.strictObject({ month: z.string().regex(/^(?!0000)\d{4}-(0[1-9]|1[0-2])$/) }).parse(getQuery(event))
   const pool = await getDatabase()
-  const result = await pool.request().input('ActorId', sql.Int, actor.profileId).input('Role', sql.VarChar(20), actor.role)
-    .input('StaffId', sql.Int, id).input('Month', sql.Date, month + '-01')
-    .execute<[StaffProfile['employee'], StaffProfile['assignments'][number], NonNullable<StaffProfile['overall']>, Omit<StaffProfile['earnings'][number], 'commission'>]>('dbo.sp_StaffDirectory')
+  const result = await pool.request().input('MaNguoiDung', sql.Int, actor.profileId).input('VaiTro', sql.VarChar(20), actor.role)
+    .input('MaNV', sql.Int, id).input('Thang', sql.Date, month + '-01')
+    .execute<[StaffProfile['employee'], StaffProfile['assignments'][number], NonNullable<StaffProfile['overall']>, Omit<StaffProfile['earnings'][number], 'commission'>]>('dbo.sp_TraCuuNhanVien')
   const [employees, assignments, totals, earnings] = result.recordsets
   const employee = employees[0]
   if (!employee) throw createError({ statusCode: 404, statusMessage: 'Employee not found' })

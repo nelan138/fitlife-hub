@@ -817,18 +817,18 @@ BEGIN
 END;
 GO
 
-CREATE OR ALTER PROCEDURE dbo.sp_PortalBranches @StaffId INT = NULL
+CREATE OR ALTER PROCEDURE dbo.sp_DanhSachChiNhanh @MaNV INT = NULL
 AS
 BEGIN
   SET NOCOUNT ON;
   SELECT MaCN AS id, TenCN AS name, CONVERT(char(5), GioMoCua,108) AS opens, CONVERT(char(5), GioDongCua,108) AS closes
-  FROM ChiNhanh b WHERE @StaffId IS NULL OR EXISTS (
-    SELECT 1 FROM CongTac a WHERE a.MaNV=@StaffId AND a.MaCN=b.MaCN AND a.NgayBatDau<=CAST(GETDATE() AS date)
+  FROM ChiNhanh b WHERE @MaNV IS NULL OR EXISTS (
+    SELECT 1 FROM CongTac a WHERE a.MaNV=@MaNV AND a.MaCN=b.MaCN AND a.NgayBatDau<=CAST(GETDATE() AS date)
       AND (a.NgayKetThuc IS NULL OR a.NgayKetThuc>=CAST(GETDATE() AS date)))
   ORDER BY TenCN, MaCN;
 END;
 GO
-CREATE OR ALTER PROCEDURE dbo.sp_BookingOptions @MemberId INT, @Day DATE, @BranchId INT
+CREATE OR ALTER PROCEDURE dbo.sp_TraCuuGoiVaHLVDatLich @MaHV INT, @Ngay DATE, @MaCN INT
 AS
 BEGIN
   SET NOCOUNT ON;
@@ -843,79 +843,79 @@ BEGIN
         SELECT COUNT(*) AS sessions FROM dbo.LichHenPT l
         WHERE l.MaHD = d.MaHD AND l.MaGoi = d.MaGoi AND l.TrangThai <> N'Hủy'
     ) used
-    WHERE h.MaHV = @MemberId AND g.SoBuoiPT > used.sessions
-      AND @Day BETWEEN d.NgayBatDau AND DATEADD(month, g.ThoiHan, d.NgayBatDau)
+    WHERE h.MaHV = @MaHV AND g.SoBuoiPT > used.sessions
+      AND @Ngay BETWEEN d.NgayBatDau AND DATEADD(month, g.ThoiHan, d.NgayBatDau)
 ;
   SELECT DISTINCT n.MaNV AS id,n.HoTen AS name FROM NhanVien n JOIN CongTac a ON a.MaNV=n.MaNV
-  WHERE n.ChucVu=N'HLV' AND a.MaCN=@BranchId AND a.NgayBatDau<=@Day AND (a.NgayKetThuc IS NULL OR a.NgayKetThuc>=@Day)
+  WHERE n.ChucVu=N'HLV' AND a.MaCN=@MaCN AND a.NgayBatDau<=@Ngay AND (a.NgayKetThuc IS NULL OR a.NgayKetThuc>=@Ngay)
   ORDER BY name,id;
 END;
 GO
-CREATE OR ALTER PROCEDURE dbo.sp_UpcomingSessions @ActorId int, @Role varchar(20), @MemberId int = NULL, @AsOf datetime2 = NULL
+CREATE OR ALTER PROCEDURE dbo.sp_XemLichHenSapToi @MaNguoiDung int, @VaiTro varchar(20), @MaHV int = NULL, @ThoiDiem datetime2 = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
-    DECLARE @subject int = CASE WHEN @Role = 'member' THEN @ActorId ELSE @MemberId END, @now datetime2 = COALESCE(@AsOf, GETDATE());
-    IF @subject IS NULL THROW 50202, 'Choose a member available to this account.', 1;
+    DECLARE @MaHoiVien int = CASE WHEN @VaiTro = 'member' THEN @MaNguoiDung ELSE @MaHV END, @HienTai datetime2 = COALESCE(@ThoiDiem, GETDATE());
+    IF @MaHoiVien IS NULL THROW 50202, 'Choose a member available to this account.', 1;
     SELECT l.MaLH AS id, CONVERT(char(16), l.NgayGioTap, 120) AS starts, n.HoTen AS trainer, b.TenCN AS branch
     FROM dbo.LichHenPT l JOIN dbo.HoaDon h ON h.MaHD = l.MaHD
     JOIN dbo.NhanVien n ON n.MaNV = l.MaNV JOIN dbo.ChiNhanh b ON b.MaCN = l.MaCN
-    WHERE h.MaHV = @subject AND l.TrangThai = N'Đã đặt' AND l.NgayGioTap > @now
-      AND (@Role = 'member' OR EXISTS (SELECT 1 FROM CongTac a WHERE a.MaCN=l.MaCN AND a.MaNV=@ActorId AND a.NgayBatDau<=CAST(GETDATE() AS date) AND (a.NgayKetThuc IS NULL OR a.NgayKetThuc>=CAST(GETDATE() AS date))))
+    WHERE h.MaHV = @MaHoiVien AND l.TrangThai = N'Đã đặt' AND l.NgayGioTap > @HienTai
+      AND (@VaiTro = 'member' OR EXISTS (SELECT 1 FROM CongTac a WHERE a.MaCN=l.MaCN AND a.MaNV=@MaNguoiDung AND a.NgayBatDau<=CAST(GETDATE() AS date) AND (a.NgayKetThuc IS NULL OR a.NgayKetThuc>=CAST(GETDATE() AS date))))
     ORDER BY l.NgayGioTap, l.MaLH;
 END;
 GO
-CREATE OR ALTER PROCEDURE dbo.sp_MemberDashboard @ActorId int, @Role varchar(20)
+CREATE OR ALTER PROCEDURE dbo.sp_TongQuanHoiVien @MaNguoiDung int, @VaiTro varchar(20)
 AS
 BEGIN
     SET NOCOUNT ON;
-    IF @Role <> 'member' THROW 50224, 'A member account is required.', 1;
-    DECLARE @now datetime2 = GETDATE();
+    IF @VaiTro <> 'member' THROW 50224, 'A member account is required.', 1;
+    DECLARE @HienTai datetime2 = GETDATE();
     SELECT MaHV AS id, HoTen AS name, Email AS email, SDT AS phone,
            CCCD AS nationalId, GioiTinh AS gender, CONVERT(char(10), NgaySinh, 23) AS birthDate,
            TenHang AS tier, DiemLoyalty AS points, TongChiTieu12T AS spend, CONVERT(char(10), NgayDangKy, 23) AS joined
-    FROM dbo.HoiVien WHERE MaHV = @ActorId;
+    FROM dbo.HoiVien WHERE MaHV = @MaNguoiDung;
 
     SELECT g.TenGoi AS name, CONVERT(char(10), DATEADD(month, g.ThoiHan, d.NgayBatDau), 23) AS expires
     FROM dbo.HoaDon h JOIN dbo.ChiTietHD_GDV d ON d.MaHD = h.MaHD
     JOIN dbo.GoiDichVu g ON g.MaGoi = d.MaGoi
-    WHERE h.MaHV = @ActorId AND CONVERT(date, @now) BETWEEN d.NgayBatDau AND DATEADD(month, g.ThoiHan, d.NgayBatDau)
+    WHERE h.MaHV = @MaNguoiDung AND CONVERT(date, @HienTai) BETWEEN d.NgayBatDau AND DATEADD(month, g.ThoiHan, d.NgayBatDau)
     ORDER BY expires, g.MaGoi;
 
-    EXEC dbo.sp_UpcomingSessions @ActorId, @Role, @AsOf = @now;
+    EXEC dbo.sp_XemLichHenSapToi @MaNguoiDung, @VaiTro, @ThoiDiem = @HienTai;
 
     SELECT TOP (50) l.MaLH AS id, CONVERT(char(16), l.NgayGioTap, 120) AS starts,
            n.HoTen AS trainer, c.TenCN AS branch, l.TrangThai AS status, l.DiemDanhGia AS rating
     FROM dbo.LichHenPT l JOIN dbo.HoaDon h ON h.MaHD = l.MaHD
     JOIN dbo.NhanVien n ON n.MaNV = l.MaNV JOIN dbo.ChiNhanh c ON c.MaCN = l.MaCN
-    WHERE h.MaHV = @ActorId AND (l.NgayGioTap <= @now OR l.TrangThai <> N'Đã đặt')
+    WHERE h.MaHV = @MaNguoiDung AND (l.NgayGioTap <= @HienTai OR l.TrangThai <> N'Đã đặt')
     ORDER BY l.NgayGioTap DESC, l.MaLH DESC;
 
     SELECT TOP (50) c.MaCN AS branchId, c.TenCN AS branch, CONVERT(char(23), CONVERT(datetime2(3), v.ThoiGianVao), 121) AS entered,
            CONVERT(char(23), CONVERT(datetime2(3), v.ThoiGianRa), 121) AS exited
     FROM dbo.CheckIn v JOIN dbo.ChiNhanh c ON c.MaCN = v.MaCN
-    WHERE v.MaHV = @ActorId
+    WHERE v.MaHV = @MaNguoiDung
     ORDER BY v.ThoiGianVao DESC, c.MaCN;
 END;
 GO
-CREATE OR ALTER PROCEDURE dbo.sp_TeachingSessions @ActorId int, @Role varchar(20), @Day date = NULL
+CREATE OR ALTER PROCEDURE dbo.sp_XemLichDayHLV @MaNguoiDung int, @VaiTro varchar(20), @Ngay date = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
-    IF @Role <> 'trainer' THROW 50211, 'A trainer account is required.', 1;
-    DECLARE @now datetime2 = GETDATE();
+    IF @VaiTro <> 'trainer' THROW 50211, 'A trainer account is required.', 1;
+    DECLARE @HienTai datetime2 = GETDATE();
     SELECT l.MaLH AS id, CONVERT(char(16), l.NgayGioTap, 120) AS starts, m.HoTen AS member, b.TenCN AS branch,
-           l.TrangThai AS status, CAST(CASE WHEN l.TrangThai = N'Đã đặt' AND l.NgayGioTap <= @now
+           l.TrangThai AS status, CAST(CASE WHEN l.TrangThai = N'Đã đặt' AND l.NgayGioTap <= @HienTai
                                           THEN 1 ELSE 0 END AS bit) AS canComplete
     FROM dbo.LichHenPT l JOIN dbo.HoaDon h ON h.MaHD = l.MaHD
     JOIN dbo.HoiVien m ON m.MaHV = h.MaHV JOIN dbo.ChiNhanh b ON b.MaCN = l.MaCN
-    WHERE l.MaNV = @ActorId AND ((@Day IS NULL AND l.TrangThai = N'Đã đặt')
-          OR (@Day IS NOT NULL AND CONVERT(date, l.NgayGioTap) = @Day))
+    WHERE l.MaNV = @MaNguoiDung AND ((@Ngay IS NULL AND l.TrangThai = N'Đã đặt')
+          OR (@Ngay IS NOT NULL AND CONVERT(date, l.NgayGioTap) = @Ngay))
     ORDER BY l.NgayGioTap, l.MaLH;
 END;
 GO
 
-CREATE OR ALTER PROCEDURE dbo.sp_BranchPlans @BranchId INT, @MemberId INT = NULL
+CREATE OR ALTER PROCEDURE dbo.sp_XemGoiDichVuChiNhanh @MaCN INT, @MaHV INT = NULL
 AS
 BEGIN
   SET NOCOUNT ON;
@@ -926,14 +926,14 @@ BEGIN
   OUTER APPLY (
     SELECT DATEADD(month, g.ThoiHan, MAX(d.NgayBatDau)) AS expires
     FROM ChiTietHD_GDV d JOIN HoaDon h ON h.MaHD = d.MaHD
-    WHERE d.MaGoi = g.MaGoi AND h.MaHV = @MemberId
+    WHERE d.MaGoi = g.MaGoi AND h.MaHV = @MaHV
       AND DATEADD(month, g.ThoiHan, d.NgayBatDau) >= CAST(GETDATE() AS date)
   ) renewal
-  WHERE g.MaCN = @BranchId
+  WHERE g.MaCN = @MaCN
   ORDER BY g.TenGoi, g.MaGoi;
 END;
 GO
-CREATE OR ALTER PROCEDURE dbo.sp_ProductDirectory
+CREATE OR ALTER PROCEDURE dbo.sp_DanhMucSanPham
 AS
 BEGIN
   SET NOCOUNT ON;
@@ -941,23 +941,23 @@ BEGIN
   FROM SanPham ORDER BY TenSP, MaSP;
 END;
 GO
-CREATE OR ALTER PROCEDURE dbo.sp_ReadInvoices
-  @ActorId INT, @Role VARCHAR(20), @InvoiceId INT = NULL,
-  @Kind NVARCHAR(15) = NULL, @Search NVARCHAR(100) = N'', @Page INT = 1
+CREATE OR ALTER PROCEDURE dbo.sp_TraCuuHoaDon
+  @MaNguoiDung INT, @VaiTro VARCHAR(20), @MaHD INT = NULL,
+  @LoaiHD NVARCHAR(15) = NULL, @TuKhoa NVARCHAR(100) = N'', @Trang INT = 1
 AS
 BEGIN
   SET NOCOUNT ON;
   SELECT h.MaHD AS id INTO #visible
   FROM HoaDon h JOIN HoiVien m ON m.MaHV = h.MaHV JOIN NhanVien n ON n.MaNV = h.MaNV
-  WHERE (@InvoiceId IS NULL OR h.MaHD = @InvoiceId)
-    AND (@Kind IS NULL OR h.LoaiHD = @Kind)
-    AND (@Search = N'' OR h.MaHD = TRY_CONVERT(int, @Search) OR CHARINDEX(@Search, m.HoTen) > 0 OR CHARINDEX(@Search, n.HoTen) > 0)
-    AND ((@Role = 'member' AND h.MaHV = @ActorId) OR
-        ((@Role = 'manager' OR (@Role IN ('reception','sales') AND h.MaNV = @ActorId))
-          AND EXISTS (SELECT 1 FROM CongTac a WHERE a.MaNV = @ActorId AND a.MaCN = h.MaCN
+  WHERE (@MaHD IS NULL OR h.MaHD = @MaHD)
+    AND (@LoaiHD IS NULL OR h.LoaiHD = @LoaiHD)
+    AND (@TuKhoa = N'' OR h.MaHD = TRY_CONVERT(int, @TuKhoa) OR CHARINDEX(@TuKhoa, m.HoTen) > 0 OR CHARINDEX(@TuKhoa, n.HoTen) > 0)
+    AND ((@VaiTro = 'member' AND h.MaHV = @MaNguoiDung) OR
+        ((@VaiTro = 'manager' OR (@VaiTro IN ('reception','sales') AND h.MaNV = @MaNguoiDung))
+          AND EXISTS (SELECT 1 FROM CongTac a WHERE a.MaNV = @MaNguoiDung AND a.MaCN = h.MaCN
             AND CAST(GETDATE() AS date) BETWEEN a.NgayBatDau AND ISNULL(a.NgayKetThuc,'99991231'))))
   ORDER BY h.NgayLap DESC, h.MaHD DESC
-  OFFSET (CAST(@Page AS bigint) - 1) * 20 ROWS FETCH NEXT 21 ROWS ONLY;
+  OFFSET (CAST(@Trang AS bigint) - 1) * 20 ROWS FETCH NEXT 21 ROWS ONLY;
 
   SELECT v.id, h.MaHV AS memberId, m.HoTen AS memberName, n.HoTen AS staffName, b.TenCN AS branch,
          CONVERT(char(19), h.NgayLap, 120) AS issued, h.HinhThucTT AS payment, h.GiamGia AS discount,
@@ -969,7 +969,7 @@ BEGIN
     + ISNULL((SELECT SUM(SoLuong * DonGia) FROM ChiTietHD_SP WHERE MaHD = v.id),0) AS subtotal) sums
   ORDER BY h.NgayLap DESC, v.id DESC;
 
-  IF @InvoiceId IS NOT NULL
+  IF @MaHD IS NOT NULL
     SELECT g.MaGoi AS id, g.TenGoi AS name, 1 AS quantity, d.DonGia AS price, d.DonGia AS amount,
            CONVERT(char(10), d.NgayBatDau, 23) AS starts, CONVERT(char(10),DATEADD(month,g.ThoiHan,d.NgayBatDau),23) AS expires
     FROM #visible v JOIN ChiTietHD_GDV d ON d.MaHD = v.id JOIN GoiDichVu g ON g.MaGoi = d.MaGoi
@@ -979,11 +979,11 @@ BEGIN
 END;
 GO
 
-CREATE OR ALTER PROCEDURE dbo.sp_ReadClubCatalog @Role varchar(20)
+CREATE OR ALTER PROCEDURE dbo.sp_XemDanhMuc @VaiTro varchar(20)
 AS
 BEGIN
     SET NOCOUNT ON;
-    IF @Role NOT IN ('member','executive') THROW 50403, 'Catalog access is unavailable for this role.', 1;
+    IF @VaiTro NOT IN ('member','executive') THROW 50403, 'Catalog access is unavailable for this role.', 1;
     SELECT MaCN AS id, TenCN AS name, DiaChi AS address, SDT AS phone,
         CONVERT(char(5),GioMoCua,108) AS opens, CONVERT(char(5),GioDongCua,108) AS closes,
         SucChua AS capacity FROM dbo.ChiNhanh ORDER BY TenCN;
@@ -992,212 +992,212 @@ BEGIN
         g.ThoiHan AS months, g.GiaTien AS price, g.SoBuoiPT AS sessions,
         CONVERT(bit,CASE WHEN EXISTS (SELECT 1 FROM dbo.ChiTietHD_GDV WHERE MaGoi=g.MaGoi) THEN 1 ELSE 0 END) AS purchased
     FROM dbo.GoiDichVu g ORDER BY g.MaCN, g.MaDV, g.ThoiHan, g.TenGoi;
-    IF @Role <> 'executive' RETURN;
-    EXEC dbo.sp_ProductDirectory;
+    IF @VaiTro <> 'executive' RETURN;
+    EXEC dbo.sp_DanhMucSanPham;
     SELECT TenHang AS name, NguongChiTieu AS threshold FROM dbo.HangHoiVien ORDER BY NguongChiTieu;
 END;
 GO
-CREATE OR ALTER PROCEDURE dbo.sp_SaveCatalogBranch
-    @Id int, @Name nvarchar(100), @Address nvarchar(200), @Phone char(10),
-    @Opens time(0), @Closes time(0), @Capacity smallint, @Template int
+CREATE OR ALTER PROCEDURE dbo.sp_LuuChiNhanh
+    @MaCN int, @TenCN nvarchar(100), @DiaChi nvarchar(200), @SDT char(10),
+    @GioMoCua time(0), @GioDongCua time(0), @SucChua smallint, @MaCNMau int
 AS
 BEGIN
     SET NOCOUNT ON; SET XACT_ABORT ON;
-    IF @Opens >= @Closes THROW 50000, 'Closing time must be later than opening time.', 1;
+    IF @GioMoCua >= @GioDongCua THROW 50000, 'Closing time must be later than opening time.', 1;
     BEGIN TRANSACTION;
-    IF EXISTS (SELECT 1 FROM dbo.ChiNhanh WITH (UPDLOCK,HOLDLOCK) WHERE DiaChi=@Address AND (@Id IS NULL OR MaCN<>@Id))
+    IF EXISTS (SELECT 1 FROM dbo.ChiNhanh WITH (UPDLOCK,HOLDLOCK) WHERE DiaChi=@DiaChi AND (@MaCN IS NULL OR MaCN<>@MaCN))
         THROW 50000, 'Branch address already exists.', 1;
-    IF @Id IS NULL
+    IF @MaCN IS NULL
     BEGIN
-        IF EXISTS (SELECT 1 FROM dbo.ChiNhanh) AND NOT EXISTS (SELECT 1 FROM dbo.GoiDichVu WHERE MaCN=@Template)
+        IF EXISTS (SELECT 1 FROM dbo.ChiNhanh) AND NOT EXISTS (SELECT 1 FROM dbo.GoiDichVu WHERE MaCN=@MaCNMau)
             THROW 50000, 'Choose an existing branch to copy its opening catalog.', 1;
-        INSERT dbo.ChiNhanh (TenCN,DiaChi,SDT,GioMoCua,GioDongCua,SucChua) VALUES (@Name,@Address,@Phone,@Opens,@Closes,@Capacity);
-        SET @Id=SCOPE_IDENTITY();
+        INSERT dbo.ChiNhanh (TenCN,DiaChi,SDT,GioMoCua,GioDongCua,SucChua) VALUES (@TenCN,@DiaChi,@SDT,@GioMoCua,@GioDongCua,@SucChua);
+        SET @MaCN=SCOPE_IDENTITY();
         INSERT dbo.GoiDichVu (TenGoi,ThoiHan,GiaTien,SoBuoiPT,MaDV,MaCN)
-            SELECT TenGoi,ThoiHan,GiaTien,SoBuoiPT,MaDV,@Id FROM dbo.GoiDichVu WHERE MaCN=@Template;
+            SELECT TenGoi,ThoiHan,GiaTien,SoBuoiPT,MaDV,@MaCN FROM dbo.GoiDichVu WHERE MaCN=@MaCNMau;
     END
     ELSE
     BEGIN
-        IF NOT EXISTS (SELECT 1 FROM dbo.ChiNhanh WITH (UPDLOCK,HOLDLOCK) WHERE MaCN=@Id) THROW 50000, 'Branch not found.', 1;
-        IF EXISTS (SELECT 1 FROM dbo.LichHenPT WHERE MaCN=@Id AND TrangThai=N'Đã đặt' AND NgayGioTap >= GETDATE()
-            AND (CONVERT(time,NgayGioTap)<@Opens OR CONVERT(time,DATEADD(HOUR,1,NgayGioTap))>@Closes))
+        IF NOT EXISTS (SELECT 1 FROM dbo.ChiNhanh WITH (UPDLOCK,HOLDLOCK) WHERE MaCN=@MaCN) THROW 50000, 'Branch not found.', 1;
+        IF EXISTS (SELECT 1 FROM dbo.LichHenPT WHERE MaCN=@MaCN AND TrangThai=N'Đã đặt' AND NgayGioTap >= GETDATE()
+            AND (CONVERT(time,NgayGioTap)<@GioMoCua OR CONVERT(time,DATEADD(HOUR,1,NgayGioTap))>@GioDongCua))
             THROW 50000, 'A booked PT session falls outside those hours.', 1;
-        IF EXISTS (SELECT 1 FROM dbo.CheckIn WHERE MaCN=@Id AND ThoiGianRa IS NULL
-            AND (CONVERT(time,ThoiGianVao)<@Opens OR CONVERT(time,ThoiGianVao)>=@Closes))
+        IF EXISTS (SELECT 1 FROM dbo.CheckIn WHERE MaCN=@MaCN AND ThoiGianRa IS NULL
+            AND (CONVERT(time,ThoiGianVao)<@GioMoCua OR CONVERT(time,ThoiGianVao)>=@GioDongCua))
             THROW 50000, 'An open visit falls outside those hours.', 1;
-        UPDATE dbo.ChiNhanh SET TenCN=@Name,DiaChi=@Address,SDT=@Phone,GioMoCua=@Opens,GioDongCua=@Closes,SucChua=@Capacity WHERE MaCN=@Id;
+        UPDATE dbo.ChiNhanh SET TenCN=@TenCN,DiaChi=@DiaChi,SDT=@SDT,GioMoCua=@GioMoCua,GioDongCua=@GioDongCua,SucChua=@SucChua WHERE MaCN=@MaCN;
     END;
     COMMIT;
-    SELECT @Id AS id;
+    SELECT @MaCN AS id;
 END;
 GO
-CREATE OR ALTER PROCEDURE dbo.sp_SaveCatalogService @Id int, @Name nvarchar(50)
+CREATE OR ALTER PROCEDURE dbo.sp_LuuDichVu @MaDV int, @TenDV nvarchar(50)
 AS
 BEGIN
     SET NOCOUNT ON;
-    IF @Id IS NULL INSERT dbo.DichVu (TenDV) VALUES (@Name);
+    IF @MaDV IS NULL INSERT dbo.DichVu (TenDV) VALUES (@TenDV);
     ELSE
     BEGIN
-        IF EXISTS (SELECT 1 FROM dbo.DichVu WHERE MaDV=@Id AND TenDV=N'PT 1-1') AND @Name<>N'PT 1-1'
+        IF EXISTS (SELECT 1 FROM dbo.DichVu WHERE MaDV=@MaDV AND TenDV=N'PT 1-1') AND @TenDV<>N'PT 1-1'
             THROW 50000, 'PT 1-1 identifies personal training packages and retains its name.', 1;
-        UPDATE dbo.DichVu SET TenDV=@Name WHERE MaDV=@Id;
+        UPDATE dbo.DichVu SET TenDV=@TenDV WHERE MaDV=@MaDV;
         IF @@ROWCOUNT=0 THROW 50000, 'Service not found.', 1;
     END;
-    SELECT ISNULL(@Id,CONVERT(int,SCOPE_IDENTITY())) AS id;
+    SELECT ISNULL(@MaDV,CONVERT(int,SCOPE_IDENTITY())) AS id;
 END;
 GO
-CREATE OR ALTER PROCEDURE dbo.sp_SaveCatalogPlan @Id int, @Name nvarchar(100),
-    @Branch int, @Service int, @Months tinyint, @Price int, @Sessions tinyint
+CREATE OR ALTER PROCEDURE dbo.sp_LuuGoiDichVu @MaGoi int, @TenGoi nvarchar(100),
+    @MaCN int, @MaDV int, @ThoiHan tinyint, @GiaTien int, @SoBuoiPT tinyint
 AS
 BEGIN
     SET NOCOUNT ON;
-    IF NOT EXISTS (SELECT 1 FROM DichVu WHERE MaDV=@Service
-        AND ((TenDV=N'PT 1-1' AND @Sessions IS NOT NULL) OR (TenDV<>N'PT 1-1' AND @Sessions IS NULL)))
+    IF NOT EXISTS (SELECT 1 FROM DichVu WHERE MaDV=@MaDV
+        AND ((TenDV=N'PT 1-1' AND @SoBuoiPT IS NOT NULL) OR (TenDV<>N'PT 1-1' AND @SoBuoiPT IS NULL)))
         THROW 50000, 'Session allowance must match the service.', 1;
-    IF EXISTS (SELECT 1 FROM ChiTietHD_GDV WHERE MaGoi=@Id)
-        AND EXISTS (SELECT 1 FROM GoiDichVu WHERE MaGoi=@Id
-          AND (MaCN<>@Branch OR MaDV<>@Service OR ThoiHan<>@Months OR ISNULL(SoBuoiPT,0)<>ISNULL(@Sessions,0)))
+    IF EXISTS (SELECT 1 FROM ChiTietHD_GDV WHERE MaGoi=@MaGoi)
+        AND EXISTS (SELECT 1 FROM GoiDichVu WHERE MaGoi=@MaGoi
+          AND (MaCN<>@MaCN OR MaDV<>@MaDV OR ThoiHan<>@ThoiHan OR ISNULL(SoBuoiPT,0)<>ISNULL(@SoBuoiPT,0)))
         THROW 50000, 'Purchased plan terms are fixed.', 1;
-    IF @Id IS NULL
-        INSERT dbo.GoiDichVu (TenGoi,MaCN,MaDV,ThoiHan,GiaTien,SoBuoiPT) VALUES (@Name,@Branch,@Service,@Months,@Price,@Sessions);
+    IF @MaGoi IS NULL
+        INSERT dbo.GoiDichVu (TenGoi,MaCN,MaDV,ThoiHan,GiaTien,SoBuoiPT) VALUES (@TenGoi,@MaCN,@MaDV,@ThoiHan,@GiaTien,@SoBuoiPT);
     ELSE
     BEGIN
-        UPDATE dbo.GoiDichVu SET TenGoi=@Name,MaCN=@Branch,MaDV=@Service,ThoiHan=@Months,GiaTien=@Price,SoBuoiPT=@Sessions WHERE MaGoi=@Id;
+        UPDATE dbo.GoiDichVu SET TenGoi=@TenGoi,MaCN=@MaCN,MaDV=@MaDV,ThoiHan=@ThoiHan,GiaTien=@GiaTien,SoBuoiPT=@SoBuoiPT WHERE MaGoi=@MaGoi;
         IF @@ROWCOUNT=0 THROW 50000, 'Plan not found.', 1;
     END;
-    SELECT ISNULL(@Id,CONVERT(int,SCOPE_IDENTITY())) AS id;
+    SELECT ISNULL(@MaGoi,CONVERT(int,SCOPE_IDENTITY())) AS id;
 END;
 GO
-CREATE OR ALTER PROCEDURE dbo.sp_SaveCatalogProduct @Id int, @Name nvarchar(100),
-    @Category nvarchar(20), @Price int
+CREATE OR ALTER PROCEDURE dbo.sp_LuuSanPham @MaSP int, @TenSP nvarchar(100),
+    @LoaiSP nvarchar(20), @GiaBan int
 AS
 BEGIN
     SET NOCOUNT ON;
-    IF @Id IS NULL
-        INSERT dbo.SanPham (TenSP,LoaiSP,GiaBan) VALUES (@Name,@Category,@Price);
+    IF @MaSP IS NULL
+        INSERT dbo.SanPham (TenSP,LoaiSP,GiaBan) VALUES (@TenSP,@LoaiSP,@GiaBan);
     ELSE
     BEGIN
-        UPDATE dbo.SanPham SET TenSP=@Name,LoaiSP=@Category,GiaBan=@Price WHERE MaSP=@Id;
+        UPDATE dbo.SanPham SET TenSP=@TenSP,LoaiSP=@LoaiSP,GiaBan=@GiaBan WHERE MaSP=@MaSP;
         IF @@ROWCOUNT=0 THROW 50000, 'Product not found.', 1;
     END;
-    SELECT ISNULL(@Id,CONVERT(int,SCOPE_IDENTITY())) AS id;
+    SELECT ISNULL(@MaSP,CONVERT(int,SCOPE_IDENTITY())) AS id;
 END;
 GO
-CREATE OR ALTER PROCEDURE dbo.sp_SaveCatalogTier @Name nvarchar(20), @Threshold int
+CREATE OR ALTER PROCEDURE dbo.sp_LuuHangHoiVien @TenHang nvarchar(20), @NguongChiTieu int
 AS
 BEGIN
     SET NOCOUNT ON; SET XACT_ABORT ON;
     BEGIN TRANSACTION;
-    DECLARE @lock int;
-    EXEC @lock=sys.sp_getapplock @Resource='FitLife.LoyaltyWindow',@LockMode='Exclusive',@LockOwner='Transaction';
-    IF @lock<0 THROW 50000, 'Loyalty totals are busy. Please retry.', 1;
-    UPDATE dbo.HangHoiVien SET NguongChiTieu=@Threshold WHERE TenHang=@Name;
-    IF @@ROWCOUNT=0 INSERT dbo.HangHoiVien (TenHang,NguongChiTieu) VALUES (@Name,@Threshold);
+    DECLARE @KetQuaKhoa int;
+    EXEC @KetQuaKhoa=sys.sp_getapplock @Resource='FitLife.LoyaltyWindow',@LockMode='Exclusive',@LockOwner='Transaction';
+    IF @KetQuaKhoa<0 THROW 50000, 'Loyalty totals are busy. Please retry.', 1;
+    UPDATE dbo.HangHoiVien SET NguongChiTieu=@NguongChiTieu WHERE TenHang=@TenHang;
+    IF @@ROWCOUNT=0 INSERT dbo.HangHoiVien (TenHang,NguongChiTieu) VALUES (@TenHang,@NguongChiTieu);
     IF EXISTS (SELECT 1 FROM dbo.HangHoiVien a CROSS JOIN dbo.HangHoiVien b
         WHERE ((a.TenHang='Silver' AND b.TenHang='Gold') OR (a.TenHang IN ('Silver','Gold') AND b.TenHang='Platinum'))
         AND a.NguongChiTieu >= b.NguongChiTieu) THROW 50000, 'Thresholds must increase from Silver to Gold to Platinum.', 1;
     UPDATE m SET TenHang=(SELECT TOP (1) TenHang FROM dbo.HangHoiVien WHERE NguongChiTieu <= m.TongChiTieu12T ORDER BY NguongChiTieu DESC)
     FROM dbo.HoiVien m;
     COMMIT;
-    SELECT @Name AS name;
+    SELECT @TenHang AS name;
 END;
 GO
 
-CREATE OR ALTER PROCEDURE dbo.sp_StaffDirectory @ActorId INT, @Role VARCHAR(20), @StaffId INT = NULL, @Month DATE = NULL
+CREATE OR ALTER PROCEDURE dbo.sp_TraCuuNhanVien @MaNguoiDung INT, @VaiTro VARCHAR(20), @MaNV INT = NULL, @Thang DATE = NULL
 AS
 BEGIN
   SET NOCOUNT ON;
-  DECLARE @Today DATE = CAST(GETDATE() AS DATE);
-  SELECT a.MaCN INTO #branches FROM CongTac a WHERE a.MaNV=@ActorId
-    AND @Today BETWEEN a.NgayBatDau AND ISNULL(a.NgayKetThuc,'99991231');
+  DECLARE @HomNay DATE = CAST(GETDATE() AS DATE);
+  SELECT a.MaCN INTO #branches FROM CongTac a WHERE a.MaNV=@MaNguoiDung
+    AND @HomNay BETWEEN a.NgayBatDau AND ISNULL(a.NgayKetThuc,'99991231');
 
   SELECT n.MaNV AS id, n.HoTen AS name, n.ChucVu AS jobTitle, n.SDT AS phone, a.MaCN AS branchId,
          b.TenCN AS branch, n.Email AS email,
-         CASE WHEN @StaffId IS NOT NULL AND (@Role='executive' OR n.MaNV=@ActorId) THEN n.LuongCoBan END AS salary,
+         CASE WHEN @MaNV IS NOT NULL AND (@VaiTro='executive' OR n.MaNV=@MaNguoiDung) THEN n.LuongCoBan END AS salary,
          CAST(CASE WHEN n.MatKhauHash IS NULL AND EXISTS (SELECT 1 FROM CongTac c WHERE c.MaNV=n.MaNV)
-               AND NOT EXISTS (SELECT 1 FROM CongTac c WHERE c.MaNV=n.MaNV AND (c.NgayKetThuc IS NULL OR c.NgayKetThuc>@Today))
+               AND NOT EXISTS (SELECT 1 FROM CongTac c WHERE c.MaNV=n.MaNV AND (c.NgayKetThuc IS NULL OR c.NgayKetThuc>@HomNay))
               THEN 0 ELSE 1 END AS bit) AS active
   INTO #staff
   FROM NhanVien n OUTER APPLY (
     SELECT TOP (1) c.MaCN FROM CongTac c WHERE c.MaNV=n.MaNV
-      AND @Today BETWEEN c.NgayBatDau AND ISNULL(c.NgayKetThuc,'99991231')
+      AND @HomNay BETWEEN c.NgayBatDau AND ISNULL(c.NgayKetThuc,'99991231')
     ORDER BY c.NgayBatDau DESC,c.MaCN
   ) a LEFT JOIN ChiNhanh b ON b.MaCN=a.MaCN
-  WHERE (@StaffId IS NULL OR n.MaNV=@StaffId) AND (@Role='executive' OR
-        (@Role='manager' AND EXISTS(SELECT 1 FROM #branches WHERE MaCN=a.MaCN)) OR (@StaffId=@ActorId AND n.MaNV=@ActorId));
+  WHERE (@MaNV IS NULL OR n.MaNV=@MaNV) AND (@VaiTro='executive' OR
+        (@VaiTro='manager' AND EXISTS(SELECT 1 FROM #branches WHERE MaCN=a.MaCN)) OR (@MaNV=@MaNguoiDung AND n.MaNV=@MaNguoiDung));
   SELECT * FROM #staff ORDER BY name,id;
-  IF @StaffId IS NULL OR NOT EXISTS (SELECT 1 FROM #staff) RETURN;
+  IF @MaNV IS NULL OR NOT EXISTS (SELECT 1 FROM #staff) RETURN;
 
   SELECT b.MaCN AS branchId,b.TenCN AS branch,CONVERT(char(10),a.NgayBatDau,23) AS starts,
          CONVERT(char(10),a.NgayKetThuc,23) AS ends FROM CongTac a JOIN ChiNhanh b ON a.MaCN=b.MaCN
-  WHERE a.MaNV=@StaffId AND (@Role<>'manager' OR a.MaCN IN (SELECT MaCN FROM #branches)) ORDER BY starts DESC;
+  WHERE a.MaNV=@MaNV AND (@VaiTro<>'manager' OR a.MaCN IN (SELECT MaCN FROM #branches)) ORDER BY starts DESC;
   SELECT l.MaCN, l.NgayGioTap, l.DiemDanhGia INTO #sessions
-  FROM LichHenPT l WHERE l.MaNV=@StaffId AND l.TrangThai=N'Đã hoàn thành'
-    AND (@Role<>'manager' OR l.MaCN IN (SELECT MaCN FROM #branches));
+  FROM LichHenPT l WHERE l.MaNV=@MaNV AND l.TrangThai=N'Đã hoàn thành'
+    AND (@VaiTro<>'manager' OR l.MaCN IN (SELECT MaCN FROM #branches));
   SELECT COUNT(*) AS sessions, COUNT(DiemDanhGia) AS reviews, AVG(CAST(DiemDanhGia AS float)) AS rating FROM #sessions;
   SELECT b.MaCN AS branchId,b.TenCN AS branch,COUNT(*) AS sessions,COUNT(s.DiemDanhGia) AS reviews,
          AVG(CAST(s.DiemDanhGia AS float)) AS rating FROM #sessions s JOIN ChiNhanh b ON b.MaCN=s.MaCN
-  WHERE YEAR(s.NgayGioTap)=YEAR(@Month) AND MONTH(s.NgayGioTap)=MONTH(@Month)
+  WHERE YEAR(s.NgayGioTap)=YEAR(@Thang) AND MONTH(s.NgayGioTap)=MONTH(@Thang)
   GROUP BY b.MaCN,b.TenCN ORDER BY b.TenCN,b.MaCN;
 END;
 GO
-CREATE OR ALTER PROCEDURE dbo.sp_SaveStaff @StaffId INT = NULL, @Name NVARCHAR(100), @Phone CHAR(10),
-  @Email VARCHAR(100), @Hash VARCHAR(255) = NULL, @Job NVARCHAR(20) = NULL, @BranchId INT = NULL, @Salary INT = NULL
+CREATE OR ALTER PROCEDURE dbo.sp_LuuNhanVien @MaNV INT = NULL, @HoTen NVARCHAR(100), @SDT CHAR(10),
+  @Email VARCHAR(100), @MatKhauHash VARCHAR(255) = NULL, @ChucVu NVARCHAR(20) = NULL, @MaCN INT = NULL, @LuongCoBan INT = NULL
 AS
 BEGIN
   SET NOCOUNT ON;
-  IF @StaffId IS NOT NULL AND NOT EXISTS(SELECT 1 FROM NhanVien WHERE MaNV=@StaffId)
+  IF @MaNV IS NOT NULL AND NOT EXISTS(SELECT 1 FROM NhanVien WHERE MaNV=@MaNV)
     THROW 50000, 'Employee not found.', 1;
-  IF EXISTS (SELECT 1 FROM NhanVien WHERE SDT=@Phone AND (@StaffId IS NULL OR MaNV<>@StaffId))
+  IF EXISTS (SELECT 1 FROM NhanVien WHERE SDT=@SDT AND (@MaNV IS NULL OR MaNV<>@MaNV))
     THROW 50000, 'Employee phone already in use.', 1;
-  IF @Email IS NOT NULL AND (EXISTS (SELECT 1 FROM NhanVien WHERE Email=@Email AND (@StaffId IS NULL OR MaNV<>@StaffId))
+  IF @Email IS NOT NULL AND (EXISTS (SELECT 1 FROM NhanVien WHERE Email=@Email AND (@MaNV IS NULL OR MaNV<>@MaNV))
       OR EXISTS (SELECT 1 FROM HoiVien WHERE Email=@Email AND MatKhauHash IS NOT NULL))
     THROW 50000, 'Account email already in use.', 1;
-  IF @StaffId IS NULL
+  IF @MaNV IS NULL
   BEGIN
-    INSERT NhanVien(HoTen, SDT, Email, MatKhauHash, LuongCoBan, ChucVu) VALUES(@Name,@Phone,@Email,@Hash,@Salary,@Job);
-    SET @StaffId=CONVERT(int,SCOPE_IDENTITY());
-    INSERT CongTac(MaNV,MaCN,NgayBatDau) VALUES(@StaffId,@BranchId,CAST(GETDATE() AS date));
+    INSERT NhanVien(HoTen, SDT, Email, MatKhauHash, LuongCoBan, ChucVu) VALUES(@HoTen,@SDT,@Email,@MatKhauHash,@LuongCoBan,@ChucVu);
+    SET @MaNV=CONVERT(int,SCOPE_IDENTITY());
+    INSERT CongTac(MaNV,MaCN,NgayBatDau) VALUES(@MaNV,@MaCN,CAST(GETDATE() AS date));
   END
   ELSE
   BEGIN
-    IF @Email IS NULL AND EXISTS (SELECT 1 FROM NhanVien WHERE MaNV=@StaffId AND MatKhauHash IS NOT NULL)
+    IF @Email IS NULL AND EXISTS (SELECT 1 FROM NhanVien WHERE MaNV=@MaNV AND MatKhauHash IS NOT NULL)
       THROW 50000, 'An account email is required.', 1;
-    IF @Email IS NOT NULL AND @Hash IS NULL AND EXISTS (SELECT 1 FROM NhanVien WHERE MaNV=@StaffId AND MatKhauHash IS NULL)
+    IF @Email IS NOT NULL AND @MatKhauHash IS NULL AND EXISTS (SELECT 1 FROM NhanVien WHERE MaNV=@MaNV AND MatKhauHash IS NULL)
       THROW 50000, 'A password is required to enable sign-in.', 1;
-    UPDATE NhanVien SET HoTen=@Name,SDT=@Phone,Email=@Email,MatKhauHash=COALESCE(@Hash,MatKhauHash) WHERE MaNV=@StaffId;
+    UPDATE NhanVien SET HoTen=@HoTen,SDT=@SDT,Email=@Email,MatKhauHash=COALESCE(@MatKhauHash,MatKhauHash) WHERE MaNV=@MaNV;
   END;
-  SELECT @StaffId AS id;
+  SELECT @MaNV AS id;
 END;
 GO
-CREATE OR ALTER PROCEDURE dbo.sp_StaffSalary @StaffId INT, @Salary INT
+CREATE OR ALTER PROCEDURE dbo.sp_CapNhatLuongNhanVien @MaNV INT, @LuongCoBan INT
 AS
 BEGIN
-  UPDATE NhanVien SET LuongCoBan=@Salary WHERE MaNV=@StaffId;
+  UPDATE NhanVien SET LuongCoBan=@LuongCoBan WHERE MaNV=@MaNV;
 END;
 GO
-CREATE OR ALTER PROCEDURE dbo.sp_EndEmployment @StaffId INT
+CREATE OR ALTER PROCEDURE dbo.sp_ChoNhanVienThoiViec @MaNV INT
 AS
 BEGIN
   SET NOCOUNT ON;
-  DECLARE @Today DATE=CAST(GETDATE() AS date);
-  IF NOT EXISTS (SELECT 1 FROM NhanVien WHERE MaNV=@StaffId) THROW 50000, 'Employee not found.', 1;
-  IF EXISTS (SELECT 1 FROM LichHenPT WHERE MaNV=@StaffId AND TrangThai=N'Đã đặt')
+  DECLARE @HomNay DATE=CAST(GETDATE() AS date);
+  IF NOT EXISTS (SELECT 1 FROM NhanVien WHERE MaNV=@MaNV) THROW 50000, 'Employee not found.', 1;
+  IF EXISTS (SELECT 1 FROM LichHenPT WHERE MaNV=@MaNV AND TrangThai=N'Đã đặt')
     THROW 50000, 'Resolve outstanding PT bookings first.', 1;
-  IF EXISTS (SELECT 1 FROM CongTac WHERE MaNV=@StaffId AND NgayBatDau>@Today)
+  IF EXISTS (SELECT 1 FROM CongTac WHERE MaNV=@MaNV AND NgayBatDau>@HomNay)
     THROW 50000, 'Resolve future assignments first.', 1;
-  IF EXISTS (SELECT 1 FROM CongTac WHERE MaNV=@StaffId)
+  IF EXISTS (SELECT 1 FROM CongTac WHERE MaNV=@MaNV)
   BEGIN
-    UPDATE CongTac SET NgayKetThuc=@Today WHERE MaNV=@StaffId AND (NgayKetThuc IS NULL OR NgayKetThuc>@Today);
-    UPDATE NhanVien SET MatKhauHash=NULL WHERE MaNV=@StaffId;
+    UPDATE CongTac SET NgayKetThuc=@HomNay WHERE MaNV=@MaNV AND (NgayKetThuc IS NULL OR NgayKetThuc>@HomNay);
+    UPDATE NhanVien SET MatKhauHash=NULL WHERE MaNV=@MaNV;
   END
-  ELSE DELETE NhanVien WHERE MaNV=@StaffId;
+  ELSE DELETE NhanVien WHERE MaNV=@MaNV;
 END;
 GO
-CREATE OR ALTER PROCEDURE dbo.sp_StaffSignInEnabled @StaffId INT
+CREATE OR ALTER PROCEDURE dbo.sp_KiemTraTaiKhoanNhanVien @MaNV INT
 AS
 BEGIN
   SET NOCOUNT ON;
-  SELECT MaNV FROM NhanVien WHERE MaNV=@StaffId AND MatKhauHash IS NOT NULL;
+  SELECT MaNV FROM NhanVien WHERE MaNV=@MaNV AND MatKhauHash IS NOT NULL;
 END;
 GO

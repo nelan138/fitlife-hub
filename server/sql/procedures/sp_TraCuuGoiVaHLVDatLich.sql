@@ -1,4 +1,4 @@
-CREATE OR ALTER PROCEDURE dbo.sp_BookingOptions @MemberId INT, @Day DATE, @BranchId INT
+CREATE OR ALTER PROCEDURE dbo.sp_TraCuuGoiVaHLVDatLich @MaHV INT, @Ngay DATE, @MaCN INT
 AS
 BEGIN
   SET NOCOUNT ON;
@@ -13,11 +13,11 @@ BEGIN
         SELECT COUNT(*) AS sessions FROM dbo.LichHenPT l
         WHERE l.MaHD = d.MaHD AND l.MaGoi = d.MaGoi AND l.TrangThai <> N'Hủy'
     ) used
-    WHERE h.MaHV = @MemberId AND g.SoBuoiPT > used.sessions
-      AND @Day BETWEEN d.NgayBatDau AND DATEADD(month, g.ThoiHan, d.NgayBatDau)
+    WHERE h.MaHV = @MaHV AND g.SoBuoiPT > used.sessions
+      AND @Ngay BETWEEN d.NgayBatDau AND DATEADD(month, g.ThoiHan, d.NgayBatDau)
 ;
   SELECT DISTINCT n.MaNV AS id,n.HoTen AS name FROM NhanVien n JOIN CongTac a ON a.MaNV=n.MaNV
-  WHERE n.ChucVu=N'HLV' AND a.MaCN=@BranchId AND a.NgayBatDau<=@Day AND (a.NgayKetThuc IS NULL OR a.NgayKetThuc>=@Day)
+  WHERE n.ChucVu=N'HLV' AND a.MaCN=@MaCN AND a.NgayBatDau<=@Ngay AND (a.NgayKetThuc IS NULL OR a.NgayKetThuc>=@Ngay)
   ORDER BY name,id;
 END;
 GO

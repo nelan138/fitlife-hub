@@ -1,4 +1,4 @@
-CREATE OR ALTER PROCEDURE dbo.sp_BranchPlans @BranchId INT, @MemberId INT = NULL
+CREATE OR ALTER PROCEDURE dbo.sp_XemGoiDichVuChiNhanh @MaCN INT, @MaHV INT = NULL
 AS
 BEGIN
   SET NOCOUNT ON;
@@ -9,10 +9,10 @@ BEGIN
   OUTER APPLY (
     SELECT DATEADD(month, g.ThoiHan, MAX(d.NgayBatDau)) AS expires
     FROM ChiTietHD_GDV d JOIN HoaDon h ON h.MaHD = d.MaHD
-    WHERE d.MaGoi = g.MaGoi AND h.MaHV = @MemberId
+    WHERE d.MaGoi = g.MaGoi AND h.MaHV = @MaHV
       AND DATEADD(month, g.ThoiHan, d.NgayBatDau) >= CAST(GETDATE() AS date)
   ) renewal
-  WHERE g.MaCN = @BranchId
+  WHERE g.MaCN = @MaCN
   ORDER BY g.TenGoi, g.MaGoi;
 END;
 GO

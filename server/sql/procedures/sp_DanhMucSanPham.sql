@@ -1,4 +1,4 @@
-CREATE OR ALTER PROCEDURE dbo.sp_ProductDirectory
+CREATE OR ALTER PROCEDURE dbo.sp_DanhMucSanPham
 AS
 BEGIN
   SET NOCOUNT ON;

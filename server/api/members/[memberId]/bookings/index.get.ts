@@ -4,7 +4,7 @@ export default defineClubRoute(['member', 'reception'], async function (event, a
   const memberId = routeId(event, 'memberId')
   requireOwnProfile(actor, memberId)
   const pool = await getDatabase()
-  const result = await pool.request().input('ActorId', sql.Int, actor.profileId).input('Role', sql.VarChar(20), actor.role).input('MemberId', sql.Int, memberId)
-    .execute('dbo.sp_UpcomingSessions')
+  const result = await pool.request().input('MaNguoiDung', sql.Int, actor.profileId).input('VaiTro', sql.VarChar(20), actor.role).input('MaHV', sql.Int, memberId)
+    .execute('dbo.sp_XemLichHenSapToi')
   return result.recordset
 })
