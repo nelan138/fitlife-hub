@@ -14,7 +14,6 @@
   --color-blush: #fbf2f8;
   --font-sans: 'Inter', system-ui, sans-serif;
   --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
-  --color-blueprint: #daeffc;
   --color-brand-violet: #5831f1;
   --color-ink: #0d0c22;
   --color-lavender: #d9dff4;
@@ -22,9 +21,9 @@
 
 :root:not(.dark) {
   --ui-primary: var(--color-brand-violet);
+  --ui-bg-inverted: var(--color-ink);
   --ui-text-highlighted: var(--color-ink);
 }
-
 
 @utility portal-header {
   @apply relative mx-auto flex max-w-[1600px] items-center gap-3 px-4 py-3 md:gap-10 md:px-10 md:py-5;
@@ -69,4 +68,72 @@
 @utility member-card-art {
   @apply absolute inset-0 flex flex-col justify-between p-6 text-ink;
   background: repeating-radial-gradient(ellipse at 140% -40%, transparent 0 12%, #ffffff48 12.2% 12.7%, transparent 13% 16%), linear-gradient(120deg, #fce8f2, #d9d1fb);
+}
+
+@utility club-workspace {
+  @apply mx-auto grid max-w-[1600px] items-start gap-4 px-4 pb-16 sm:px-8 lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-10 lg:px-10 lg:pt-8 xl:grid-cols-[13rem_minmax(0,1fr)] xl:gap-14;
+}
+
+@utility club-body {
+  @apply min-w-0 space-y-7 pt-3 lg:space-y-9;
+}
+
+@utility club-panel {
+  @apply min-w-0 space-y-4 rounded-3xl border border-default bg-default p-5 sm:p-7;
+}
+
+@utility club-form {
+  @apply grid items-end gap-4 sm:grid-cols-2;
+}
+
+@utility club-field {
+  @apply flex min-w-0 flex-col gap-2 text-sm font-semibold;
+}
+
+.club-field input:not([type='checkbox'], [type='radio']), .club-field select {
+  @apply min-h-11 w-full min-w-0 rounded-xl border border-accented bg-default px-3 py-2 text-base font-normal text-highlighted outline-offset-2 focus:outline-2 focus:outline-primary;
+}
+
+@utility club-button {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-ink px-5 py-2 text-sm font-semibold text-white hover:bg-ink/85 disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@utility club-secondary {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-accented bg-default px-5 py-2 text-sm font-semibold text-highlighted hover:bg-elevated disabled:opacity-50;
+}
+
+@utility club-table-wrap {
+  @apply relative w-full max-w-full overflow-x-auto;
+}
+
+@utility club-table {
+  @apply w-full border-collapse text-left text-sm;
+}
+
+.club-table th {
+  @apply border-b border-default px-3 py-3 text-xs font-semibold text-muted;
+}
+
+.club-table td {
+  @apply border-b border-muted px-3 py-3.5 align-middle;
+}
+
+.club-table tbody tr:last-child td {
+  @apply border-b-0;
+}
+
+.club-table a {
+  @apply font-semibold text-primary hover:underline;
+}
+
+@utility club-options {
+  @apply max-h-64 divide-y divide-default overflow-auto rounded-2xl border border-default;
+}
+
+.club-options button {
+  @apply flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 text-left text-sm hover:bg-blush focus-visible:bg-blush;
+}
+
+@media print {
+  .club-workspace, .club-body { display: block; padding: 0; }
 }
