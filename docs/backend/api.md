@@ -481,3 +481,12 @@ input: staffId
 output: 204; closes employment and disables sign-in
 
 error on: Invalid input, unauthorized role or profile, unavailable employee, or conflicting assignment or account.
+
+## /api/branches/:branchId/overdue-visit-closures
+method: POST
+
+input: manager session, branchId.
+
+output: MaintenanceResult.
+
+error on: unauthorized session or database conflict.

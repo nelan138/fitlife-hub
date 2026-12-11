@@ -172,3 +172,5 @@ export type TrainerStatement = {
 export type CreatedInvoice = {
   MaHD: number
 }
+
+export type MaintenanceResult = { updated: number }

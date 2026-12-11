@@ -459,3 +459,8 @@ Used by: staff update API and employment form.
 Tables involved: NhanVien, CongTac, ChiNhanh, LichHenPT.
 Properties: contact data, job, salary and branchId.
 Used by: staff creation API and employment form.
+
+## MaintenanceResult
+Tables involved: CheckIn, HoiVien.
+Properties: updated (number of changed rows).
+Used by: maintenance endpoints and useMaintenanceStore.

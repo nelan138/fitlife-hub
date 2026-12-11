@@ -75,3 +75,9 @@ methods:
 5. salary(id, salary): sets the employee salary.
 6. transfer(id, branchId, startDate): transfers the employee.
 7. end(id): ends employment and disables sign-in.
+
+## useMaintenanceStore
+states: none
+
+methods:
+1. closeOverdueVisits(branchId): returns the number of overdue visits closed.

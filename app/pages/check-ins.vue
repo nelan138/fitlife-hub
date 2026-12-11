@@ -58,6 +58,13 @@
         </tr>
       </ReportingTable>
     </div>
+    <section v-if="user?.role === 'manager'" class="club-panel">
+      <h2 class="text-xl font-semibold">Branch maintenance</h2>
+
+      <p class="text-sm text-muted">Close open visits at the selected branch once its closing time has passed.</p>
+
+      <UButton label="Close overdue visits" color="neutral" variant="outline" :loading="updating"  :disabled="!branchId" @click="maintain" />
+    </section>
   </StaffPortal>
 </template>
 
@@ -75,4 +82,22 @@ const hour = ref('All hours')
 const hours = ['All hours', ...Array.from({ length: 24 }, (_, index) => String(index))]
 const { data, loading, load } = useReportRequest(() => store.visits(Number(branchId.value), date.value))
 const visits = computed(() => data.value?.filter(row => hour.value === 'All hours' || row.KhungGio === Number(hour.value)) ?? [])
+const { user } = useUserSession()
+const maintenance = useMaintenanceStore()
+const toast = useToast()
+const updating = ref(false)
+
+async function maintain() {
+  if (updating.value || !branchId.value || user.value?.role !== 'manager') return
+  updating.value = true
+  try {
+    const result = await maintenance.closeOverdueVisits(branchId.value)
+    toast.add({ title: result.updated + ' visits closed', color: 'success' })
+    await load()
+  } catch (error) {
+    toast.add({ title: reportingFailure(error), color: 'error' })
+  } finally {
+    updating.value = false
+  }
+}
 </script>
