@@ -19,6 +19,15 @@ To set up the database or refresh the stored procedures without launching Nuxt, 
 
 Credentials are stored in the Git-ignored `.env.sqlserver`. Keep this file with the Docker volume `fitlife_hub_sqlserver-data`. Stopping the container preserves the volume.
 
+## Report data set (≥ 70,000 rows)
+
+To match the report, build the database from these scripts in SSMS, in order, on an empty database:
+
+1. `server/sql/create-tables.sql`, then every file in `server/sql/procedures/`
+2. `server/sql/sample-bulk.sql` adds 12 branches, 216 packages, 20,000 members, 80,000 invoices, 140,000 invoice lines, about 74,000 PT bookings and 168,000 gate visits. The same rows are generated on every machine. It does nothing once invoices exist.
+3. `server/sql/check-bulk.sql`: every rule must report `OK`.
+4. `server/sql/index-partition.sql` adds the report's filtered unique indexes, the section 3.3.4 indexes and the monthly partition on `CheckIn`.
+
 ## Sign-in credentials
 
 For the first sign-in on a fresh database, add a member profile in `HoiVien` or a staff profile in `NhanVien`. Set `Email` to a unique sign-in email and `MatKhauHash` to a Nuxt Auth Utils scrypt password hash. Staff access follows `ChucVu`, including `Ban giám đốc` for executives.
