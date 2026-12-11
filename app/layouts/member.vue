@@ -1,6 +1,10 @@
 <template>
   <div class="min-h-svh bg-default text-highlighted">
-    <PortalHeader :links="links" :user="user" @sign-out="signOut" />
+    <PortalHeader
+      :links="links"
+      :user="user"
+      @sign-out="signOut"
+    />
 
     <div
       v-if="data"
@@ -26,9 +30,17 @@
         {{ title }}
       </h1>
 
-      <UButton v-if="error" label="Try again" variant="outline" @click="refresh()" />
+      <UButton
+        v-if="error"
+        label="Try again"
+        variant="outline"
+        @click="refresh()"
+      />
 
-      <USkeleton v-else-if="pending && !data" class="h-40 rounded-2xl" />
+      <USkeleton
+        v-else-if="pending && !data"
+        class="h-40 rounded-2xl"
+      />
 
       <slot
         v-else-if="data"

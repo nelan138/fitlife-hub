@@ -1,5 +1,8 @@
 <template>
-  <NuxtLayout name="staff" title="Teaching schedule">
+  <NuxtLayout
+    name="staff"
+    title="Teaching schedule"
+  >
     <div class="flex flex-wrap items-end gap-3">
       <label class="club-field">
         Date
@@ -44,9 +47,17 @@
       role="status"
     />
 
-    <UButton v-if="error" label="Try again" variant="outline" @click="refresh()" />
+    <UButton
+      v-if="error"
+      label="Try again"
+      variant="outline"
+      @click="refresh()"
+    />
 
-    <USkeleton v-else-if="pending" class="h-32 rounded-2xl" />
+    <USkeleton
+      v-else-if="pending"
+      class="h-32 rounded-2xl"
+    />
 
     <ReportingTable
       v-else

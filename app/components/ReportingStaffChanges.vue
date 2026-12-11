@@ -22,13 +22,13 @@
           >
         </label>
 
-        <button
+        <UButton
           type="submit"
           :disabled="busy"
-          class="club-button"
+          color="neutral"
         >
           Save salary
-        </button>
+        </UButton>
       </form>
 
       <form
@@ -59,16 +59,16 @@
           </select>
         </label>
 
-        <button
+        <UButton
           type="submit"
-          class="club-secondary"
+          color="neutral"
+          variant="outline"
           :disabled="busy || !profile.destinations.length"
         >
           {{ profile.employee.branchId === null ? 'Assign branch' : 'Transfer employee' }}
-        </button>
+        </UButton>
       </form>
     </div>
-
   </section>
 </template>
 

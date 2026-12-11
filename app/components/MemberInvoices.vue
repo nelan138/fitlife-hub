@@ -7,21 +7,30 @@
       v-if="receipt"
       class="space-y-4"
     >
-      <button
+      <UButton
         type="button"
-        class="club-secondary"
+        color="neutral"
+        variant="outline"
         @click="receipt = null"
       >
         Back to my invoices
-      </button>
+      </UButton>
 
       <CommerceReceipt :receipt="receipt" />
     </div>
 
     <template v-else>
-      <UButton v-if="error" label="Try again" variant="outline" @click="refresh()" />
+      <UButton
+        v-if="error"
+        label="Try again"
+        variant="outline"
+        @click="refresh()"
+      />
 
-      <USkeleton v-else-if="pending" class="h-32 rounded-2xl" />
+      <USkeleton
+        v-else-if="pending"
+        class="h-32 rounded-2xl"
+      />
 
       <p
         v-else-if="!data?.items?.length"
@@ -67,25 +76,27 @@
         v-if="page > 1 || data?.hasMore"
         class="flex items-center gap-3"
       >
-        <button
-          class="club-secondary"
+        <UButton
+          color="neutral"
+          variant="outline"
           type="button"
           :disabled="page === 1"
           @click="page--"
         >
           Previous
-        </button>
+        </UButton>
 
         <span>Page {{ page }}</span>
 
-        <button
-          class="club-secondary"
+        <UButton
+          color="neutral"
+          variant="outline"
           type="button"
           :disabled="!data?.hasMore"
           @click="page++"
         >
           Next
-        </button>
+        </UButton>
       </div>
     </template>
   </section>

@@ -86,14 +86,6 @@
   @apply min-h-11 w-full min-w-0 rounded-xl border border-accented bg-default px-3 py-2 text-base font-normal text-highlighted outline-offset-2 focus:outline-2 focus:outline-primary;
 }
 
-@utility club-button {
-  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-ink px-5 py-2 text-sm font-semibold text-white hover:bg-ink/85 disabled:cursor-not-allowed disabled:opacity-50;
-}
-
-@utility club-secondary {
-  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-accented bg-default px-5 py-2 text-sm font-semibold text-highlighted hover:bg-elevated disabled:opacity-50;
-}
-
 @utility club-table-wrap {
   @apply relative w-full max-w-full overflow-x-auto;
 }

@@ -1,5 +1,9 @@
 <template>
-  <ClubSection :title="title" :description="description" class="min-w-0 space-y-3">
+  <ClubSection
+    :title="title"
+    :description="description"
+    class="min-w-0 space-y-3"
+  >
     <div
       v-if="!empty"
       class="club-table-wrap"

@@ -1,7 +1,8 @@
 <template>
-  <NuxtLayout name="member"
+  <NuxtLayout
     v-if="user?.role === 'member'"
     v-slot="{ data }"
+    name="member"
     title="My profile"
   >
     <div class="space-y-6">
@@ -35,8 +36,9 @@
     </div>
   </NuxtLayout>
 
-  <NuxtLayout name="staff"
+  <NuxtLayout
     v-else
+    name="staff"
     :title="member?.HoTen ?? 'Member record'"
   >
     <NuxtLink

@@ -1,8 +1,19 @@
 <template>
-  <NuxtLayout name="member" title="Branches and plans">
-    <UButton v-if="error" label="Try again" variant="outline" @click="refresh()" />
+  <NuxtLayout
+    name="member"
+    title="Branches and plans"
+  >
+    <UButton
+      v-if="error"
+      label="Try again"
+      variant="outline"
+      @click="refresh()"
+    />
 
-    <USkeleton v-else-if="pending && !catalog" class="h-40 rounded-2xl" />
+    <USkeleton
+      v-else-if="pending && !catalog"
+      class="h-40 rounded-2xl"
+    />
 
     <div
       v-else-if="catalog"

@@ -1,15 +1,17 @@
 <template>
-  <NuxtLayout name="member"
+  <NuxtLayout
     v-if="user?.role === 'member'"
     v-slot="{ data }"
+    name="member"
     title="Member dashboard"
     feature-heading
   >
     <MemberOverview :data="data" />
   </NuxtLayout>
 
-  <NuxtLayout name="staff"
+  <NuxtLayout
     v-else-if="user"
+    name="staff"
     :title="roleNames[user.role]"
   >
     <nav

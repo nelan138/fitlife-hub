@@ -15,34 +15,61 @@
 
       <CommerceReceipt :receipt="receipt" />
 
-      <button
+      <UButton
         type="button"
-        class="club-secondary"
+        color="neutral"
+        variant="outline"
         @click="newInvoice"
       >
         Start another invoice
-      </button>
+      </UButton>
     </template>
 
-    <section v-else-if="createdId" class="club-panel space-y-4">
+    <section
+      v-else-if="createdId"
+      class="club-panel space-y-4"
+    >
       <p>Payment recorded on invoice #{{ createdId }}.</p>
 
-      <button type="button" class="club-secondary" :disabled="busy" @click="loadReceipt">View receipt</button>
+      <UButton
+        type="button"
+        color="neutral"
+        variant="outline"
+        :disabled="busy"
+        @click="loadReceipt"
+      >
+        View receipt
+      </UButton>
     </section>
 
     <div v-else>
       <label class="club-field">
-      Branch
-      <select v-model="selectedBranch" :disabled="busy" @change="cart = []">
-        <option v-for="option in context?.branches" :key="option.id" :value="option.id">
-          {{ option.name }}
-        </option>
-      </select>
-    </label>
+        Branch
+        <select
+          v-model="selectedBranch"
+          :disabled="busy"
+          @change="cart = []"
+        >
+          <option
+            v-for="option in context?.branches"
+            :key="option.id"
+            :value="option.id"
+          >
+            {{ option.name }}
+          </option>
+        </select>
+      </label>
 
-    <UButton v-if="branchError" label="Reload branches" variant="outline" @click="reloadBranches()" />
+      <UButton
+        v-if="branchError"
+        label="Reload branches"
+        variant="outline"
+        @click="reloadBranches()"
+      />
 
-    <p v-else-if="!branch">No current branch assignment.</p>
+      <p v-else-if="!branch">
+        No current branch assignment.
+      </p>
     </div>
 
     <div
@@ -90,8 +117,9 @@
               </p>
             </div>
 
-            <button
-              class="club-secondary"
+            <UButton
+              color="neutral"
+              variant="outline"
               type="button"
               :disabled="loading"
               @click="refresh()"
@@ -102,7 +130,7 @@
               />
 
               Refresh
-            </button>
+            </UButton>
           </div>
 
           <label class="club-field">
@@ -114,7 +142,12 @@
             >
           </label>
 
-          <UButton v-if="catalogError" label="Reload catalog" variant="outline" @click="refresh()" />
+          <UButton
+            v-if="catalogError"
+            label="Reload catalog"
+            variant="outline"
+            @click="refresh()"
+          />
 
           <p
             v-else-if="loading"
@@ -154,15 +187,16 @@
                 </p>
               </div>
 
-              <button
-                class="club-secondary"
+              <UButton
+                color="neutral"
+                variant="outline"
                 type="button"
                 :aria-label="(item.renewFrom ? 'Renew ' : 'Add ') + item.name"
                 :disabled="inCart(item.id) || (!isPlan && !item.stock) || (isPlan && memberId === null)"
                 @click="add(item)"
               >
                 {{ inCart(item.id) ? 'Added' : item.renewFrom ? 'Renew' : 'Add' }}
-              </button>
+              </UButton>
             </li>
           </ul>
 
@@ -336,8 +370,8 @@
           </dd>
         </dl>
 
-        <button
-          class="club-button"
+        <UButton
+          color="neutral"
           type="submit"
           :disabled="!canPay || busy"
         >
@@ -347,7 +381,7 @@
           />
 
           Confirm payment
-        </button>
+        </UButton>
       </form>
     </div>
   </div>

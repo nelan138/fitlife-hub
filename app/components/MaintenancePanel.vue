@@ -1,5 +1,9 @@
 <template>
-  <ClubSection :title="title" :description="description" class="club-panel flex flex-wrap items-center justify-between gap-4">
+  <ClubSection
+    :title="title"
+    :description="description"
+    class="club-panel flex flex-wrap items-center justify-between gap-4"
+  >
     <UButton
       :label="action"
       color="neutral"

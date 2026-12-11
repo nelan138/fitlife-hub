@@ -11,11 +11,22 @@
       @submit="book"
     />
 
-    <UButton v-else-if="error" label="Reload branches" @click="refresh()" />
+    <UButton
+      v-else-if="error"
+      label="Reload branches"
+      @click="refresh()"
+    />
 
-    <USkeleton v-else class="h-40 rounded-3xl" />
+    <USkeleton
+      v-else
+      class="h-40 rounded-3xl"
+    />
 
-    <UButton v-if="slotError" label="Reload available sessions" @click="loadSlots()" />
+    <UButton
+      v-if="slotError"
+      label="Reload available sessions"
+      @click="loadSlots()"
+    />
   </section>
 </template>
 

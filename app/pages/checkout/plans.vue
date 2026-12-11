@@ -1,5 +1,8 @@
 <template>
-  <NuxtLayout name="staff" title="Service plan checkout">
+  <NuxtLayout
+    name="staff"
+    title="Service plan checkout"
+  >
     <CommerceCheckout kind="plan" />
   </NuxtLayout>
 </template>

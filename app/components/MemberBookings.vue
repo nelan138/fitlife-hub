@@ -23,7 +23,7 @@
       <TrainingReservations
         :sessions="data.sessions"
         :busy="busy"
-          @cancel="cancel"
+        @cancel="cancel"
       />
 
       <TrainingBooking
@@ -123,6 +123,8 @@
 import type { MemberDashboardData } from '#shared/types/member-dashboard'
 
 const props = defineProps<{ data: MemberDashboardData }>()
+const training = useTrainingStore()
+const { busy, run } = useClubAction()
 const bookingOpen = ref(false)
 
 function refreshDashboard() {
@@ -136,7 +138,6 @@ function refreshBookings() {
   ])
 }
 
-const { busy, run } = useClubAction()
 async function cancel(id: number) {
   const member = props.data.member.id
   if (!member) return
@@ -145,7 +146,6 @@ async function cancel(id: number) {
     await refreshBookings()
   }, 'Booking cancelled.')
 }
-const training = useTrainingStore()
 
 async function rate(id: number, score: number) {
   await run(async function () {

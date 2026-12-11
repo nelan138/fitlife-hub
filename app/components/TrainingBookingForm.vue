@@ -17,8 +17,8 @@
           Branch
           <select
             v-model="branchId"
-            @change="search"
             required
+            @change="search"
           >
             <option
               v-for="branch in context?.branches"
@@ -33,11 +33,11 @@
         <label class="club-field">
           Session date
           <input
-            v-model="day"
-            @input="day = ($event.target as HTMLInputElement).value; search()"
+            :value="day"
             type="date"
             :min="context?.today"
             required
+            @input="changeDate"
           >
         </label>
       </div>
@@ -141,7 +141,6 @@
         />
       </template>
     </fieldset>
-
   </form>
 </template>
 
@@ -162,24 +161,29 @@ const emit = defineEmits<{
 }>()
 const branchId = ref(props.context.branches[0]?.id)
 const day = ref(props.context.today)
-const trainer = ref<number>()
+const preferredTrainer = ref<number>()
 const hour = ref<number | null>(null)
-const plan = ref('')
+const preferredPlan = ref('')
 const trainers = computed(() => Array.from(new Map(props.availability?.slots.map(slot => [slot.trainerId, slot.trainer])).entries())
   .map(([id, name]) => ({ id, name })))
 const trainerId = computed({
-  get: () => trainers.value.find(item => item.id === trainer.value)?.id ?? trainers.value[0]?.id,
-  set: (value: number | undefined) => { trainer.value = value }
+  get: () => trainers.value.find(item => item.id === preferredTrainer.value)?.id ?? trainers.value[0]?.id,
+  set: (value: number | undefined) => { preferredTrainer.value = value }
 })
 const trainerSlots = computed(() => props.availability?.slots.filter(slot => slot.trainerId === trainerId.value) ?? [])
-const selectedPlan = computed(() => props.availability?.plans.find(item => keyFor(item) === plan.value) ?? props.availability?.plans[0])
+const selectedPlan = computed(() => props.availability?.plans.find(item => keyFor(item) === preferredPlan.value) ?? props.availability?.plans[0])
 const planKey = computed({
   get: () => selectedPlan.value ? keyFor(selectedPlan.value) : '',
-  set: (value: string) => { plan.value = value }
+  set: (value: string) => { preferredPlan.value = value }
 })
 
 function keyFor(item: TrainingPlan) {
   return item.invoiceId + '/' + item.planId
+}
+
+function changeDate(event: Event) {
+  day.value = (event.target as HTMLInputElement).value
+  search()
 }
 
 function search() {

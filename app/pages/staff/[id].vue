@@ -1,5 +1,8 @@
 <template>
-  <NuxtLayout name="staff" title="Staff profile">
+  <NuxtLayout
+    name="staff"
+    title="Staff profile"
+  >
     <NuxtLink
       v-if="['manager', 'executive'].includes(user?.role ?? '')"
       to="/staff"
@@ -10,9 +13,17 @@
       Staff directory
     </NuxtLink>
 
-    <UButton v-if="error" label="Try again" variant="outline" @click="refresh()" />
+    <UButton
+      v-if="error"
+      label="Try again"
+      variant="outline"
+      @click="refresh()"
+    />
 
-    <USkeleton v-else-if="pending && !data" class="h-40 rounded-2xl" />
+    <USkeleton
+      v-else-if="pending && !data"
+      class="h-40 rounded-2xl"
+    />
 
     <div
       v-else-if="data"
@@ -108,12 +119,12 @@
             >
           </label>
 
-          <button
+          <UButton
             type="submit"
-            class="club-button"
+            color="neutral"
           >
             View month
-          </button>
+          </UButton>
         </form>
 
         <ReportingTable

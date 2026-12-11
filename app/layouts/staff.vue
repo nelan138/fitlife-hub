@@ -3,7 +3,11 @@
     v-if="user"
     class="min-h-svh bg-default text-highlighted"
   >
-    <PortalHeader :links="links" :user="user" @sign-out="signOut" />
+    <PortalHeader
+      :links="links"
+      :user="user"
+      @sign-out="signOut"
+    />
 
     <div class="club-workspace">
       <UNavigationMenu

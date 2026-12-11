@@ -29,12 +29,12 @@
       >
     </label>
 
-    <button
+    <UButton
       type="submit"
-      class="club-button"
+      color="neutral"
     >
       View report
-    </button>
+    </UButton>
   </form>
 </template>
 

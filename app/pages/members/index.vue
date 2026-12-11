@@ -1,5 +1,8 @@
 <template>
-  <NuxtLayout name="staff" title="Members">
+  <NuxtLayout
+    name="staff"
+    title="Members"
+  >
     <section class="club-panel space-y-6">
       <div class="flex flex-wrap items-center justify-between gap-4">
         <h2 class="font-headline text-2xl font-semibold">

@@ -1,17 +1,35 @@
 <template>
-  <NuxtLayout name="staff" title="Branch inventory">
+  <NuxtLayout
+    name="staff"
+    title="Branch inventory"
+  >
     <label class="club-field">
       Branch
-      <select v-model="selectedBranch" :disabled="busy" @change="closeForm">
-        <option v-for="option in context?.branches" :key="option.id" :value="String(option.id)">
+      <select
+        v-model="selectedBranch"
+        :disabled="busy"
+        @change="closeForm"
+      >
+        <option
+          v-for="option in context?.branches"
+          :key="option.id"
+          :value="String(option.id)"
+        >
           {{ option.name }}
         </option>
       </select>
     </label>
 
-    <UButton v-if="branchError" label="Reload branches" variant="outline" @click="reloadBranches()" />
+    <UButton
+      v-if="branchError"
+      label="Reload branches"
+      variant="outline"
+      @click="reloadBranches()"
+    />
 
-    <p v-else-if="!branch">No current branch assignment.</p>
+    <p v-else-if="!branch">
+      No current branch assignment.
+    </p>
 
     <div
       v-if="branch"
@@ -33,9 +51,10 @@
             </p>
           </div>
 
-          <button
+          <UButton
             type="button"
-            class="club-secondary"
+            color="neutral"
+            variant="outline"
             :disabled="status === 'pending'"
             @click="refresh()"
           >
@@ -45,7 +64,7 @@
             />
 
             Refresh
-          </button>
+          </UButton>
         </div>
 
         <div class="grid gap-4 sm:grid-cols-2">
@@ -79,9 +98,17 @@
           {{ notification }}
         </p>
 
-        <UButton v-if="error" label="Try again" variant="outline" @click="refresh()" />
+        <UButton
+          v-if="error"
+          label="Try again"
+          variant="outline"
+          @click="refresh()"
+        />
 
-        <USkeleton v-else-if="status === 'pending'" class="h-32 rounded-2xl" />
+        <USkeleton
+          v-else-if="status === 'pending'"
+          class="h-32 rounded-2xl"
+        />
 
         <p
           v-else-if="!products.length"
@@ -141,15 +168,16 @@
                 <td>{{ item.stocked ? item.stock : 'Not stocked' }}</td>
 
                 <td v-if="canManage">
-                  <button
+                  <UButton
                     type="button"
-                    class="club-secondary"
+                    color="neutral"
+                    variant="outline"
                     :disabled="busy"
                     :aria-label="'Manage ' + item.name"
                     @click="choose(item)"
                   >
                     Manage
-                  </button>
+                  </UButton>
                 </td>
               </tr>
             </tbody>
@@ -209,21 +237,22 @@
           </p>
 
           <div class="flex flex-wrap gap-2">
-            <button
+            <UButton
               type="submit"
-              class="club-button"
+              color="neutral"
               :disabled="!validChange || busy"
             >
               {{ operation === 'receive' ? 'Receive stock' : 'Apply adjustment' }}
-            </button>
+            </UButton>
 
-            <button
+            <UButton
               type="button"
-              class="club-secondary"
+              color="neutral"
+              variant="outline"
               @click="closeForm"
             >
               Cancel
-            </button>
+            </UButton>
           </div>
         </form>
       </section>

@@ -1,8 +1,19 @@
 <template>
-  <NuxtLayout name="staff" title="Staff directory">
-    <UButton v-if="error" label="Try again" variant="outline" @click="refresh()" />
+  <NuxtLayout
+    name="staff"
+    title="Staff directory"
+  >
+    <UButton
+      v-if="error"
+      label="Try again"
+      variant="outline"
+      @click="refresh()"
+    />
 
-    <USkeleton v-else-if="pending && !data" class="h-40 rounded-2xl" />
+    <USkeleton
+      v-else-if="pending && !data"
+      class="h-40 rounded-2xl"
+    />
 
     <div
       v-else-if="data"
@@ -123,12 +134,12 @@
             >
           </label>
 
-          <button
+          <UButton
             type="submit"
-            class="club-button"
+            color="neutral"
           >
             View commissions
-          </button>
+          </UButton>
         </form>
 
         <div

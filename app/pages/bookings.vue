@@ -1,5 +1,8 @@
 <template>
-  <NuxtLayout name="staff" title="Member bookings">
+  <NuxtLayout
+    name="staff"
+    title="Member bookings"
+  >
     <section class="club-panel">
       <ClubMemberPicker @select="memberId = $event" />
     </section>
@@ -10,9 +13,17 @@
           Upcoming sessions at this branch
         </h2>
 
-        <USkeleton v-if="status === 'pending'" class="h-32 rounded-2xl" />
+        <USkeleton
+          v-if="status === 'pending'"
+          class="h-32 rounded-2xl"
+        />
 
-        <UButton v-else-if="error" label="Try again" variant="outline" @click="refresh()" />
+        <UButton
+          v-else-if="error"
+          label="Try again"
+          variant="outline"
+          @click="refresh()"
+        />
 
         <TrainingReservations
           v-else

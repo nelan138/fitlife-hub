@@ -19,8 +19,9 @@
         </p>
       </div>
 
-      <button
-        class="club-secondary"
+      <UButton
+        color="neutral"
+        variant="outline"
         type="button"
         @click="printReceipt"
       >
@@ -30,7 +31,7 @@
         />
 
         Print receipt
-      </button>
+      </UButton>
     </header>
 
     <dl class="grid gap-x-5 gap-y-3 text-sm sm:grid-cols-3">

@@ -1,24 +1,36 @@
 <template>
-  <NuxtLayout name="staff" title="Club catalog">
+  <NuxtLayout
+    name="staff"
+    title="Club catalog"
+  >
     <nav
       aria-label="Catalog sections"
       class="flex flex-wrap gap-2"
     >
-      <button
+      <UButton
         v-for="item in sections"
         :key="item.key"
         type="button"
-        :class="section === item.key ? 'club-button' : 'club-secondary'"
+        color="neutral"
+        :variant="section === item.key ? 'solid' : 'outline'"
         :aria-pressed="section === item.key"
         @click="changeSection(item.key)"
       >
         {{ item.label }}
-      </button>
+      </UButton>
     </nav>
 
-    <UButton v-if="error" label="Try again" variant="outline" @click="refresh()" />
+    <UButton
+      v-if="error"
+      label="Try again"
+      variant="outline"
+      @click="refresh()"
+    />
 
-    <USkeleton v-else-if="pending && !catalog" class="h-40 rounded-2xl" />
+    <USkeleton
+      v-else-if="pending && !catalog"
+      class="h-40 rounded-2xl"
+    />
 
     <section
       v-else-if="catalog"
@@ -74,8 +86,16 @@
           class="club-field"
         >
           Name
-          <select v-if="section === 'tiers'" v-model="form.name" required>
-            <option v-for="tier in ['Silver', 'Gold', 'Platinum']" :key="tier" :value="tier">{{ tier }}</option>
+          <select
+            v-if="section === 'tiers'"
+            v-model="form.name"
+            required
+          >
+            <option
+              v-for="tier in ['Silver', 'Gold', 'Platinum']"
+              :key="tier"
+              :value="tier"
+            >{{ tier }}</option>
           </select>
 
           <input
@@ -236,7 +256,6 @@
               <option value="Phụ kiện tập luyện">Training accessory</option>
             </select>
           </label>
-
         </template>
 
         <label
@@ -268,13 +287,13 @@
         </label>
 
         <div class="flex flex-wrap items-center gap-4 sm:col-span-2">
-          <button
+          <UButton
             type="submit"
-            class="club-button"
+            color="neutral"
             :disabled="busy"
           >
             {{ busy ? 'Saving…' : 'Save ' + singular.toLowerCase() }}
-          </button>
+          </UButton>
 
           <p
             v-if="message"
@@ -357,8 +376,12 @@ async function save() {
       plans: { id, name, branchId, serviceId, months, price, sessions: personalTraining.value ? sessions : null },
       products: { id, name, price, category }, services: { id, name }, tiers: { name, threshold }
     }
-    const input = catalogInput.parse({ section: section.value, ...fields[section.value] })
-    const result = await store.save(input)
+    const input = catalogInput.safeParse({ section: section.value, ...fields[section.value] })
+    if (!input.success) {
+      toast.add({ title: input.error.issues[0]!.message, color: 'error' })
+      return
+    }
+    const result = await store.save(input.data)
     await refresh()
     if (section.value === 'plans' && form.value.branchId) browseBranch.value = form.value.branchId
     choose(String(result.id ?? result.name))

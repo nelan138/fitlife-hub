@@ -1,5 +1,8 @@
 <template>
-  <NuxtLayout name="staff" title="Member follow-up">
+  <NuxtLayout
+    name="staff"
+    title="Member follow-up"
+  >
     <form
       class="club-form"
       @submit.prevent="apply"

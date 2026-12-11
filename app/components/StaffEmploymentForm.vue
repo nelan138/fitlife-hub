@@ -8,14 +8,15 @@
         {{ staffId ? 'Employee contact and access' : 'Hire an employee' }}
       </h2>
 
-      <button
-        class="club-secondary"
+      <UButton
+        color="neutral"
+        variant="outline"
         type="button"
         :aria-expanded="open"
         @click="open = !open"
       >
         {{ open ? 'Close' : staffId ? 'Manage employee' : 'New employee' }}
-      </button>
+      </UButton>
     </div>
 
     <template v-if="open">
@@ -125,13 +126,13 @@
         </label>
 
         <div class="sm:col-span-2">
-          <button
+          <UButton
             type="submit"
-            class="club-button"
+            color="neutral"
             :disabled="busy"
           >
             {{ staffId ? 'Save contact details' : 'Hire employee' }}
-          </button>
+          </UButton>
         </div>
       </form>
 
@@ -139,14 +140,15 @@
         v-if="staffId && staffId !== user?.profileId"
         class="space-y-3 border-t border-default pt-5"
       >
-        <button
+        <UButton
           v-if="!confirming"
           type="button"
-          class="club-secondary"
+          color="neutral"
+          variant="outline"
           @click="confirming = true"
         >
           End employment
-        </button>
+        </UButton>
 
         <template v-else>
           <p>End employment for {{ employee?.name }}? Their sign-in will close immediately.</p>
@@ -160,19 +162,18 @@
               @click="endEmployment"
             />
 
-            <button
-              class="club-secondary"
+            <UButton
+              color="neutral"
+              variant="outline"
               type="button"
               @click="confirming = false"
             >
               Keep employee active
-            </button>
+            </UButton>
           </div>
         </template>
       </div>
     </template>
-
-
   </section>
 </template>
 

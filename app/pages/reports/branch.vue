@@ -1,5 +1,8 @@
 <template>
-  <NuxtLayout name="staff" title="Branch reports">
+  <NuxtLayout
+    name="staff"
+    title="Branch reports"
+  >
     <form
       class="club-form"
       @submit.prevent="apply"

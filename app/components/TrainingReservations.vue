@@ -35,7 +35,6 @@
         />
       </li>
     </ul>
-
   </section>
 </template>
 

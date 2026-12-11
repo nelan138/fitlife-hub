@@ -1,5 +1,8 @@
 <template>
-  <NuxtLayout name="staff" title="Branch invoices">
+  <NuxtLayout
+    name="staff"
+    title="Branch invoices"
+  >
     <div class="space-y-6">
       <section class="club-panel space-y-5">
         <div class="flex flex-wrap items-start justify-between gap-4">
@@ -31,9 +34,9 @@
             </div>
           </div>
 
-          <NuxtLink
+          <UButton
             :to="kind === 'plan' ? '/checkout/plans' : '/checkout/retail'"
-            class="club-button"
+            color="neutral"
           >
             <UIcon
               name="i-lucide-plus"
@@ -41,7 +44,7 @@
             />
 
             {{ kind === 'plan' ? 'New plan invoice' : 'New retail invoice' }}
-          </NuxtLink>
+          </UButton>
         </div>
 
         <form
@@ -58,17 +61,26 @@
             >
           </label>
 
-          <button
+          <UButton
             type="submit"
-            class="club-secondary"
+            color="neutral"
+            variant="outline"
           >
             Search
-          </button>
+          </UButton>
         </form>
 
-        <UButton v-if="error" label="Try again" variant="outline" @click="refresh()" />
+        <UButton
+          v-if="error"
+          label="Try again"
+          variant="outline"
+          @click="refresh()"
+        />
 
-        <USkeleton v-else-if="status === 'pending'" class="h-32 rounded-2xl" />
+        <USkeleton
+          v-else-if="status === 'pending'"
+          class="h-32 rounded-2xl"
+        />
 
         <p
           v-else-if="!list?.items.length"
@@ -137,14 +149,15 @@
                 <td>{{ commerceMoney(item.total) }}</td>
 
                 <td>
-                  <button
+                  <UButton
                     type="button"
-                    class="club-secondary"
+                    color="neutral"
+                    variant="outline"
                     :aria-label="'View invoice ' + item.id"
                     @click="openReceipt(item.id)"
                   >
                     View
-                  </button>
+                  </UButton>
                 </td>
               </tr>
             </tbody>
@@ -155,25 +168,27 @@
           v-if="page > 1 || list?.hasMore"
           class="flex flex-wrap items-center gap-3"
         >
-          <button
+          <UButton
             type="button"
-            class="club-secondary"
+            color="neutral"
+            variant="outline"
             :disabled="page <= 1 || status === 'pending'"
             @click="changePage(-1)"
           >
             Previous
-          </button>
+          </UButton>
 
           <span class="text-sm">Page {{ page }}</span>
 
-          <button
+          <UButton
             type="button"
-            class="club-secondary"
+            color="neutral"
+            variant="outline"
             :disabled="!list?.hasMore || status === 'pending'"
             @click="changePage(1)"
           >
             Next
-          </button>
+          </UButton>
         </div>
       </section>
 
@@ -195,14 +210,15 @@
           :receipt="receipt"
         />
 
-        <button
+        <UButton
           v-if="receipt"
           type="button"
-          class="club-secondary"
+          color="neutral"
+          variant="outline"
           @click="closeReceipt"
         >
           Close receipt
-        </button>
+        </UButton>
       </div>
     </div>
   </NuxtLayout>
