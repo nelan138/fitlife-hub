@@ -1,0 +1,724 @@
+-- FitLife Hub - SQL các truy vấn mục 3.3.3 (bản viết đơn giản)
+-- Dựa trên báo cáo chính (3.2 + 3.3.2): mã là INT tự tăng (IDENTITY),
+-- TrangThai/ChucVu/HinhThucTT/LoaiSP lưu dạng chữ.
+-- Mỗi khối CREATE PROCEDURE ứng với một bảng "Truy vấn" trong 3.3.3.
+
+-- Bắt buộc ON khi tạo thủ tục, vì các bảng có filtered index (SSMS mặc định đã ON)
+SET QUOTED_IDENTIFIER ON;
+GO
+
+
+/* =====================================================================
+   3.3.3.1 Kịch bản: Check-in tại cửa quay giờ cao điểm
+   ===================================================================== */
+
+-- Truy vấn: Kiểm tra hội viên có gói còn hạn
+CREATE OR ALTER PROCEDURE sp_KiemTraQuyenHoiVien
+  @MaHV INT,
+  @CoQuyen BIT OUTPUT
+AS
+BEGIN
+  SET @CoQuyen = 0;
+  IF EXISTS (SELECT 1
+             FROM HoaDon H
+             JOIN ChiTietHD_GDV C ON C.MaHD = H.MaHD
+             JOIN GoiDichVu G ON G.MaGoi = C.MaGoi
+             WHERE H.MaHV = @MaHV
+               AND C.NgayBatDau <= CAST(GETDATE() AS DATE)
+               AND DATEADD(MONTH, G.ThoiHan, C.NgayBatDau) >= CAST(GETDATE() AS DATE))
+    SET @CoQuyen = 1;
+END;
+GO
+
+-- Truy vấn: Ghi nhận lượt check-in
+CREATE OR ALTER PROCEDURE sp_CheckIn
+  @MaHV INT,
+  @MaCN INT,
+  @ThietBi VARCHAR(10)
+AS
+BEGIN
+  DECLARE @CoQuyen BIT;
+  EXEC sp_KiemTraQuyenHoiVien @MaHV, @CoQuyen OUTPUT;
+  IF @CoQuyen = 0
+    THROW 50000, N'Hội viên không có gói còn hạn.', 1;
+
+  IF NOT EXISTS (SELECT 1 FROM ChiNhanh
+                 WHERE MaCN = @MaCN
+                   AND CAST(GETDATE() AS TIME) BETWEEN GioMoCua AND GioDongCua)
+    THROW 50000, N'Chi nhánh đang đóng cửa.', 1;
+
+  -- Hội viên chưa check-out thì unique index trên CheckIn(MaHV) WHERE ThoiGianRa IS NULL sẽ chặn
+  INSERT INTO CheckIn (MaHV, MaCN, ThoiGianVao, ThietBi)
+  VALUES (@MaHV, @MaCN, GETDATE(), @ThietBi);
+END;
+GO
+
+-- Truy vấn: Check-out (cập nhật thời gian ra)
+CREATE OR ALTER PROCEDURE sp_CheckOut
+  @MaHV INT
+AS
+BEGIN
+  UPDATE CheckIn
+  SET ThoiGianRa = GETDATE()
+  WHERE MaHV = @MaHV AND ThoiGianRa IS NULL;
+END;
+GO
+
+-- Truy vấn: Tự đóng lượt quên check-out khi chi nhánh đóng cửa (job chạy sau giờ đóng cửa)
+CREATE OR ALTER PROCEDURE sp_TuDongDongCheckIn
+AS
+BEGIN
+  UPDATE K
+  SET ThoiGianRa = CAST(CAST(K.ThoiGianVao AS DATE) AS DATETIME) + CAST(C.GioDongCua AS DATETIME)
+  FROM CheckIn K
+  JOIN ChiNhanh C ON C.MaCN = K.MaCN
+  WHERE K.ThoiGianRa IS NULL;
+END;
+GO
+
+
+/* =====================================================================
+   3.3.3.2 Kịch bản: Đặt lịch PT 1-1 và đánh giá HLV
+   ===================================================================== */
+
+-- Truy vấn: Xem lịch trống của HLV (các giờ tròn trong giờ mở cửa mà HLV chưa có lịch)
+CREATE OR ALTER PROCEDURE sp_XemLichTrongHLV
+  @MaNV INT,
+  @Ngay DATE
+AS
+BEGIN
+  SELECT K.Gio AS GioTrong
+  FROM (VALUES (0),(1),(2),(3),(4),(5),(6),(7),(8),(9),(10),(11),
+               (12),(13),(14),(15),(16),(17),(18),(19),(20),(21),(22),(23)) AS K(Gio)
+  JOIN CongTac CT ON CT.MaNV = @MaNV
+                 AND CT.NgayBatDau <= @Ngay
+                 AND (CT.NgayKetThuc IS NULL OR CT.NgayKetThuc >= @Ngay)
+  JOIN ChiNhanh C ON C.MaCN = CT.MaCN
+  WHERE K.Gio >= DATEPART(HOUR, C.GioMoCua)
+    AND K.Gio < DATEPART(HOUR, C.GioDongCua)
+    AND NOT EXISTS (SELECT 1 FROM LichHenPT L
+                    WHERE L.MaNV = @MaNV
+                      AND L.TrangThai <> N'Hủy'
+                      AND CAST(L.NgayGioTap AS DATE) = @Ngay
+                      AND DATEPART(HOUR, L.NgayGioTap) = K.Gio)
+  ORDER BY K.Gio;
+END;
+GO
+
+-- Truy vấn: Đặt lịch PT (chống overbooking)
+-- Hai hội viên đặt cùng HLV cùng giờ: unique index LichHenPT(MaNV, NgayGioTap) WHERE TrangThai <> N'Hủy' chặn người thứ hai.
+CREATE OR ALTER PROCEDURE sp_DatLichPT
+  @MaHD INT,
+  @MaGoi INT,
+  @MaNV INT,
+  @MaCN INT,
+  @NgayGioTap DATETIME2(0)
+AS
+BEGIN
+  DECLARE @SoBuoiPT INT, @DaDung INT;
+
+  IF @NgayGioTap <= GETDATE()
+    THROW 50000, N'Giờ tập phải ở tương lai.', 1;
+
+  -- HLV đang công tác tại chi nhánh vào ngày tập
+  IF NOT EXISTS (SELECT 1
+                 FROM NhanVien N
+                 JOIN CongTac CT ON CT.MaNV = N.MaNV
+                 WHERE N.MaNV = @MaNV AND N.ChucVu = N'HLV'
+                   AND CT.MaCN = @MaCN
+                   AND CT.NgayBatDau <= CAST(@NgayGioTap AS DATE)
+                   AND (CT.NgayKetThuc IS NULL OR CT.NgayKetThuc >= CAST(@NgayGioTap AS DATE)))
+    THROW 50000, N'HLV không công tác tại chi nhánh vào ngày tập.', 1;
+
+  -- Buổi tập 60 phút nằm trong giờ mở cửa
+  IF NOT EXISTS (SELECT 1 FROM ChiNhanh
+                 WHERE MaCN = @MaCN
+                   AND CAST(@NgayGioTap AS TIME) >= GioMoCua
+                   AND CAST(DATEADD(HOUR, 1, @NgayGioTap) AS TIME) <= GioDongCua)
+    THROW 50000, N'Giờ tập ngoài giờ mở cửa.', 1;
+
+  -- Gói PT còn hạn vào ngày tập
+  SELECT @SoBuoiPT = G.SoBuoiPT
+  FROM ChiTietHD_GDV C
+  JOIN GoiDichVu G ON G.MaGoi = C.MaGoi
+  WHERE C.MaHD = @MaHD AND C.MaGoi = @MaGoi
+    AND G.SoBuoiPT IS NOT NULL
+    AND C.NgayBatDau <= CAST(@NgayGioTap AS DATE)
+    AND DATEADD(MONTH, G.ThoiHan, C.NgayBatDau) >= CAST(@NgayGioTap AS DATE);
+  IF @SoBuoiPT IS NULL
+    THROW 50000, N'Gói PT không hợp lệ hoặc đã hết hạn.', 1;
+
+  -- Còn buổi PT
+  SELECT @DaDung = COUNT(*)
+  FROM LichHenPT
+  WHERE MaHD = @MaHD AND MaGoi = @MaGoi AND TrangThai <> N'Hủy';
+  IF @DaDung >= @SoBuoiPT
+    THROW 50000, N'Gói đã dùng hết số buổi PT.', 1;
+
+  INSERT INTO LichHenPT (NgayGioTap, TrangThai, MaHD, MaGoi, MaNV, MaCN)
+  VALUES (@NgayGioTap, N'Đã đặt', @MaHD, @MaGoi, @MaNV, @MaCN);
+END;
+GO
+
+-- Truy vấn: Hủy lịch PT và trả buổi lại cho gói
+-- (lịch Hủy không được đếm khi đặt lịch, nên buổi tự trả lại cho gói)
+CREATE OR ALTER PROCEDURE sp_HuyLichPT
+  @MaLH INT
+AS
+BEGIN
+  UPDATE LichHenPT
+  SET TrangThai = N'Hủy'
+  WHERE MaLH = @MaLH
+    AND TrangThai = N'Đã đặt'
+    AND NgayGioTap > GETDATE();
+END;
+GO
+
+-- Truy vấn: HLV xác nhận hoàn thành buổi PT
+CREATE OR ALTER PROCEDURE sp_XacNhanHoanThanhPT
+  @MaLH INT,
+  @MaNV INT
+AS
+BEGIN
+  UPDATE LichHenPT
+  SET TrangThai = N'Đã hoàn thành'
+  WHERE MaLH = @MaLH
+    AND MaNV = @MaNV
+    AND TrangThai = N'Đã đặt'
+    AND NgayGioTap <= GETDATE();
+END;
+GO
+
+-- Truy vấn: Gửi đánh giá HLV
+CREATE OR ALTER PROCEDURE sp_DanhGiaHLV
+  @MaLH INT,
+  @Diem TINYINT
+AS
+BEGIN
+  UPDATE LichHenPT
+  SET DiemDanhGia = @Diem
+  WHERE MaLH = @MaLH
+    AND TrangThai = N'Đã hoàn thành'
+    AND DiemDanhGia IS NULL;
+END;
+GO
+
+
+/* =====================================================================
+   3.3.3.3 Kịch bản: Mua gói, thanh toán, tích điểm và xét hạng
+   ===================================================================== */
+
+-- Truy vấn: Lập hóa đơn (trả về MaHD vừa tạo)
+CREATE OR ALTER PROCEDURE sp_LapHoaDon
+  @MaHV INT,
+  @MaNV INT,
+  @MaCN INT,
+  @LoaiHD NVARCHAR(15),       -- N'Gói dịch vụ' hoặc N'Sản phẩm'
+  @GiamGia INT,
+  @HinhThucTT NVARCHAR(10)
+AS
+BEGIN
+  SET XACT_ABORT ON;
+  DECLARE @MaHD INT;
+
+  -- Hóa đơn gói: Lễ tân hoặc Quản lý; hóa đơn sản phẩm: NV bán hàng hoặc Quản lý.
+  -- Nhân viên phải đang công tác tại chi nhánh lập hóa đơn.
+  IF NOT EXISTS (SELECT 1
+                 FROM NhanVien N
+                 JOIN CongTac CT ON CT.MaNV = N.MaNV
+                 WHERE N.MaNV = @MaNV
+                   AND CT.MaCN = @MaCN
+                   AND CT.NgayBatDau <= CAST(GETDATE() AS DATE)
+                   AND (CT.NgayKetThuc IS NULL OR CT.NgayKetThuc >= CAST(GETDATE() AS DATE))
+                   AND ((@LoaiHD = N'Gói dịch vụ' AND N.ChucVu IN (N'Lễ tân', N'Quản lý chi nhánh'))
+                     OR (@LoaiHD = N'Sản phẩm' AND N.ChucVu IN (N'Nhân viên bán hàng', N'Quản lý chi nhánh'))))
+    THROW 50000, N'Nhân viên không được lập loại hóa đơn này tại chi nhánh.', 1;
+
+  INSERT INTO HoaDon (GiamGia, HinhThucTT, MaHV, MaNV, MaCN, LoaiHD)
+  VALUES (@GiamGia, @HinhThucTT, @MaHV, @MaNV, @MaCN, @LoaiHD);
+  SET @MaHD = SCOPE_IDENTITY();
+
+  SELECT @MaHD AS MaHD;
+END;
+GO
+
+-- Truy vấn: Thêm đăng ký gói vào hóa đơn (giá lấy từ GiaTien của gói lúc mua)
+CREATE OR ALTER PROCEDURE sp_ThemGoiVaoHoaDon
+  @MaHD INT,
+  @MaGoi INT,
+  @NgayBatDau DATE
+AS
+BEGIN
+  INSERT INTO ChiTietHD_GDV (MaHD, MaGoi, NgayBatDau, DonGia)
+  SELECT H.MaHD, G.MaGoi, @NgayBatDau, G.GiaTien
+  FROM HoaDon H
+  JOIN GoiDichVu G ON G.MaCN = H.MaCN
+  WHERE H.MaHD = @MaHD
+    AND H.LoaiHD = N'Gói dịch vụ'
+    AND G.MaGoi = @MaGoi
+    AND @NgayBatDau >= CAST(H.NgayLap AS DATE);
+END;
+GO
+
+-- Truy vấn: Thêm chi tiết sản phẩm vào hóa đơn (chỉ thêm khi kho chi nhánh đủ hàng)
+CREATE OR ALTER PROCEDURE sp_ThemSanPhamVaoHoaDon
+  @MaHD INT,
+  @MaSP INT,
+  @SoLuong SMALLINT
+AS
+BEGIN
+  INSERT INTO ChiTietHD_SP (MaHD, MaSP, SoLuong, DonGia)
+  SELECT H.MaHD, S.MaSP, @SoLuong, S.GiaBan
+  FROM HoaDon H
+  JOIN TonKho T ON T.MaCN = H.MaCN
+  JOIN SanPham S ON S.MaSP = T.MaSP
+  WHERE H.MaHD = @MaHD
+    AND H.LoaiHD = N'Sản phẩm'
+    AND T.MaSP = @MaSP
+    AND T.SoLuongTon >= @SoLuong;
+END;
+GO
+
+-- Truy vấn: Thanh toán (cộng điểm Loyalty, cộng dồn tổng chi tiêu 12 tháng, xét lại hạng)
+CREATE OR ALTER PROCEDURE sp_ThanhToan
+  @MaHD INT
+AS
+BEGIN
+  DECLARE @MaHV INT, @TongThanhToan INT;
+
+  SELECT @MaHV = H.MaHV,
+         @TongThanhToan =
+             ISNULL((SELECT SUM(DonGia) FROM ChiTietHD_GDV WHERE MaHD = H.MaHD), 0)
+           + ISNULL((SELECT SUM(SoLuong * DonGia) FROM ChiTietHD_SP WHERE MaHD = H.MaHD), 0)
+           - H.GiamGia
+  FROM HoaDon H
+  WHERE H.MaHD = @MaHD;
+
+  IF @TongThanhToan < 0
+    THROW 50000, N'Giảm giá vượt tổng tiền.', 1;
+
+  -- DiemThuong = phần nguyên của TongThanhToan / 100.000
+  UPDATE HoiVien
+  SET DiemLoyalty = DiemLoyalty + @TongThanhToan / 100000,
+      TongChiTieu12T = TongChiTieu12T + @TongThanhToan
+  WHERE MaHV = @MaHV;
+
+  UPDATE HoiVien
+  SET TenHang = (SELECT TOP 1 TenHang FROM HangHoiVien
+                 WHERE NguongChiTieu <= HoiVien.TongChiTieu12T
+                 ORDER BY NguongChiTieu DESC)
+  WHERE MaHV = @MaHV;
+END;
+GO
+
+-- Truy vấn: Trừ hóa đơn quá 12 tháng khỏi tổng chi tiêu và xét hạ hạng (job hằng đêm)
+-- Mỗi đêm trừ các hóa đơn lập đúng ngày vừa ra khỏi cửa sổ 12 tháng.
+CREATE OR ALTER PROCEDURE sp_TruHoaDonQuaHan
+AS
+BEGIN
+  DECLARE @NgayRaKhoi DATE = DATEADD(DAY, -1, DATEADD(MONTH, -12, CAST(GETDATE() AS DATE)));
+
+  UPDATE HV
+  SET TongChiTieu12T = HV.TongChiTieu12T - X.SoTien
+  FROM HoiVien HV
+  JOIN (SELECT H.MaHV, SUM(T.SoTien) AS SoTien
+        FROM (SELECT MaHD, DonGia AS SoTien FROM ChiTietHD_GDV
+              UNION ALL
+              SELECT MaHD, SoLuong * DonGia FROM ChiTietHD_SP
+              UNION ALL
+              SELECT MaHD, -GiamGia FROM HoaDon) T
+        JOIN HoaDon H ON H.MaHD = T.MaHD
+        WHERE CAST(H.NgayLap AS DATE) = @NgayRaKhoi
+        GROUP BY H.MaHV) X ON X.MaHV = HV.MaHV;
+
+  UPDATE HoiVien
+  SET TenHang = (SELECT TOP 1 TenHang FROM HangHoiVien
+                 WHERE NguongChiTieu <= HoiVien.TongChiTieu12T
+                 ORDER BY NguongChiTieu DESC)
+  WHERE MaHV IN (SELECT MaHV FROM HoaDon WHERE CAST(NgayLap AS DATE) = @NgayRaKhoi);
+END;
+GO
+
+
+/* =====================================================================
+   3.3.3.4 Kịch bản: Bán lẻ và quản lý tồn kho
+   ===================================================================== */
+
+-- Truy vấn: Tra cứu sản phẩm và tồn kho tại chi nhánh
+CREATE OR ALTER PROCEDURE sp_TraCuuSanPham
+  @MaCN INT,
+  @TuKhoa NVARCHAR(100)
+AS
+BEGIN
+  SELECT S.MaSP, S.TenSP, S.LoaiSP, S.GiaBan, T.SoLuongTon
+  FROM TonKho T
+  JOIN SanPham S ON S.MaSP = T.MaSP
+  WHERE T.MaCN = @MaCN
+    AND S.TenSP LIKE N'%' + @TuKhoa + N'%'
+  ORDER BY S.TenSP;
+END;
+GO
+
+-- Truy vấn: Giảm tồn kho khi bán
+CREATE OR ALTER PROCEDURE sp_GiamTonKho
+  @MaCN INT,
+  @MaSP INT,
+  @SoLuong SMALLINT
+AS
+BEGIN
+  UPDATE TonKho
+  SET SoLuongTon = SoLuongTon - @SoLuong
+  WHERE MaCN = @MaCN
+    AND MaSP = @MaSP
+    AND SoLuongTon >= @SoLuong;
+END;
+GO
+
+-- Truy vấn: Nhập hàng hoặc điều chỉnh tồn kho
+-- @SoLuongThem > 0: nhập hàng; < 0: điều chỉnh giảm (CHECK SoLuongTon >= 0 chặn tồn âm)
+CREATE OR ALTER PROCEDURE sp_NhapHangDieuChinhTon
+  @MaCN INT,
+  @MaSP INT,
+  @SoLuongThem INT
+AS
+BEGIN
+  IF EXISTS (SELECT 1 FROM TonKho WHERE MaCN = @MaCN AND MaSP = @MaSP)
+    UPDATE TonKho
+    SET SoLuongTon = SoLuongTon + @SoLuongThem
+    WHERE MaCN = @MaCN AND MaSP = @MaSP;
+  ELSE
+    INSERT INTO TonKho (MaCN, MaSP, SoLuongTon)
+    VALUES (@MaCN, @MaSP, @SoLuongThem);
+END;
+GO
+
+-- Truy vấn: Báo cáo tồn kho theo chi nhánh (hàng sắp hết lên đầu)
+CREATE OR ALTER PROCEDURE sp_BaoCaoTonKho
+  @MaCN INT
+AS
+BEGIN
+  SELECT S.MaSP, S.TenSP, S.LoaiSP, T.SoLuongTon
+  FROM TonKho T
+  JOIN SanPham S ON S.MaSP = T.MaSP
+  WHERE T.MaCN = @MaCN
+  ORDER BY T.SoLuongTon;
+END;
+GO
+
+
+/* =====================================================================
+   3.3.3.5 Kịch bản: Báo cáo doanh thu và tỷ lệ lấp đầy
+   ===================================================================== */
+
+-- Truy vấn: Doanh thu chi nhánh theo ngày/tháng/quý/năm (truyền khoảng ngày của kỳ cần xem)
+CREATE OR ALTER PROCEDURE sp_DoanhThuChiNhanh
+  @MaCN INT,
+  @TuNgay DATE,
+  @DenNgay DATE
+AS
+BEGIN
+  -- Mỗi dòng chi tiết là tiền cộng vào, GiamGia của hóa đơn là tiền trừ ra
+  SELECT SUM(T.SoTien) AS DoanhThu
+  FROM (SELECT MaHD, DonGia AS SoTien FROM ChiTietHD_GDV
+        UNION ALL
+        SELECT MaHD, SoLuong * DonGia FROM ChiTietHD_SP
+        UNION ALL
+        SELECT MaHD, -GiamGia FROM HoaDon) T
+  JOIN HoaDon H ON H.MaHD = T.MaHD
+  WHERE H.MaCN = @MaCN
+    AND CAST(H.NgayLap AS DATE) BETWEEN @TuNgay AND @DenNgay;
+END;
+GO
+
+-- Truy vấn: Doanh thu toàn hệ thống và so sánh giữa các chi nhánh
+CREATE OR ALTER PROCEDURE sp_DoanhThuHeThong
+  @TuNgay DATE,
+  @DenNgay DATE
+AS
+BEGIN
+  SELECT C.MaCN, C.TenCN, SUM(T.SoTien) AS DoanhThu
+  FROM (SELECT MaHD, DonGia AS SoTien FROM ChiTietHD_GDV
+        UNION ALL
+        SELECT MaHD, SoLuong * DonGia FROM ChiTietHD_SP
+        UNION ALL
+        SELECT MaHD, -GiamGia FROM HoaDon) T
+  JOIN HoaDon H ON H.MaHD = T.MaHD
+  JOIN ChiNhanh C ON C.MaCN = H.MaCN
+  WHERE CAST(H.NgayLap AS DATE) BETWEEN @TuNgay AND @DenNgay
+  GROUP BY C.MaCN, C.TenCN
+  ORDER BY DoanhThu DESC;
+END;
+GO
+
+-- Truy vấn: Tỷ lệ lấp đầy phòng tập theo khung giờ và chi nhánh
+-- Hội viên có mặt trong khung giờ Gio..Gio+1 nếu vào trước Gio+1 và chưa ra trước Gio.
+CREATE OR ALTER PROCEDURE sp_TyLeLapDay
+  @MaCN INT,
+  @Ngay DATE
+AS
+BEGIN
+  SELECT K.Gio AS KhungGio,
+         COUNT(CI.MaHV) AS SoHoiVien,
+         COUNT(CI.MaHV) * 100.0 / C.SucChua AS TyLeLapDay
+  FROM (VALUES (0),(1),(2),(3),(4),(5),(6),(7),(8),(9),(10),(11),
+               (12),(13),(14),(15),(16),(17),(18),(19),(20),(21),(22),(23)) AS K(Gio)
+  JOIN ChiNhanh C ON C.MaCN = @MaCN
+  LEFT JOIN CheckIn CI ON CI.MaCN = @MaCN
+                      AND CAST(CI.ThoiGianVao AS DATE) = @Ngay
+                      AND DATEPART(HOUR, CI.ThoiGianVao) <= K.Gio
+                      AND (CI.ThoiGianRa IS NULL OR DATEPART(HOUR, CI.ThoiGianRa) >= K.Gio)
+  WHERE K.Gio >= DATEPART(HOUR, C.GioMoCua)
+    AND K.Gio < DATEPART(HOUR, C.GioDongCua)
+  GROUP BY K.Gio, C.SucChua
+  ORDER BY K.Gio;
+END;
+GO
+
+-- Truy vấn: Gói dịch vụ có doanh thu cao nhất trong 6 tháng gần nhất (gom theo tên gói)
+CREATE OR ALTER PROCEDURE sp_GoiDoanhThuCaoNhat
+AS
+BEGIN
+  SELECT TOP 5 G.TenGoi, SUM(C.DonGia) AS DoanhThu
+  FROM ChiTietHD_GDV C
+  JOIN HoaDon H ON H.MaHD = C.MaHD
+  JOIN GoiDichVu G ON G.MaGoi = C.MaGoi
+  WHERE H.NgayLap >= DATEADD(MONTH, -6, GETDATE())
+  GROUP BY G.TenGoi
+  ORDER BY DoanhThu DESC;
+END;
+GO
+
+-- Truy vấn: Gói tập và sản phẩm bán chạy nhất tại chi nhánh
+CREATE OR ALTER PROCEDURE sp_BanChayChiNhanh
+  @MaCN INT,
+  @TuNgay DATE,
+  @DenNgay DATE
+AS
+BEGIN
+  SELECT TOP 5 G.MaGoi, G.TenGoi, COUNT(*) AS SoLuongBan
+  FROM HoaDon H
+  JOIN ChiTietHD_GDV C ON C.MaHD = H.MaHD
+  JOIN GoiDichVu G ON G.MaGoi = C.MaGoi
+  WHERE H.MaCN = @MaCN
+    AND CAST(H.NgayLap AS DATE) BETWEEN @TuNgay AND @DenNgay
+  GROUP BY G.MaGoi, G.TenGoi
+  ORDER BY SoLuongBan DESC;
+
+  SELECT TOP 5 S.MaSP, S.TenSP, SUM(D.SoLuong) AS SoLuongBan
+  FROM HoaDon H
+  JOIN ChiTietHD_SP D ON D.MaHD = H.MaHD
+  JOIN SanPham S ON S.MaSP = D.MaSP
+  WHERE H.MaCN = @MaCN
+    AND CAST(H.NgayLap AS DATE) BETWEEN @TuNgay AND @DenNgay
+  GROUP BY S.MaSP, S.TenSP
+  ORDER BY SoLuongBan DESC;
+END;
+GO
+
+
+/* =====================================================================
+   3.3.3.6 Kịch bản: Điều chuyển nhân sự và tính hoa hồng PT
+   ===================================================================== */
+
+-- Truy vấn: Điều chuyển nhân viên (đóng quá trình công tác cũ, mở quá trình mới)
+CREATE OR ALTER PROCEDURE sp_DieuChuyenNhanVien
+  @MaNV INT,
+  @MaCNMoi INT,
+  @NgayChuyen DATE
+AS
+BEGIN
+  SET XACT_ABORT ON;
+
+  IF EXISTS (SELECT 1 FROM CongTac
+             WHERE MaNV = @MaNV AND NgayKetThuc IS NULL AND MaCN = @MaCNMoi)
+    THROW 50000, N'Chi nhánh mới trùng chi nhánh hiện tại.', 1;
+
+  IF EXISTS (SELECT 1 FROM LichHenPT WHERE MaNV = @MaNV AND TrangThai = N'Đã đặt')
+    THROW 50000, N'HLV còn lịch hẹn Đã đặt, chưa thể điều chuyển.', 1;
+
+  BEGIN TRANSACTION;
+  UPDATE CongTac
+  SET NgayKetThuc = DATEADD(DAY, -1, @NgayChuyen)
+  WHERE MaNV = @MaNV AND NgayKetThuc IS NULL;
+
+  INSERT INTO CongTac (MaNV, MaCN, NgayBatDau)
+  VALUES (@MaNV, @MaCNMoi, @NgayChuyen);
+  COMMIT;
+END;
+GO
+
+-- Truy vấn: Xác định chi nhánh của HLV tại một ngày dạy
+CREATE OR ALTER PROCEDURE sp_XacDinhChiNhanhHLV
+  @MaNV INT,
+  @NgayDay DATE
+AS
+BEGIN
+  SELECT MaCN
+  FROM CongTac
+  WHERE MaNV = @MaNV
+    AND NgayBatDau <= @NgayDay
+    AND (NgayKetThuc IS NULL OR NgayKetThuc >= @NgayDay);
+END;
+GO
+
+-- Truy vấn: Tính hoa hồng PT theo tháng
+-- HoaHongBuoi = DonGia * X% / SoBuoiPT (nhân trước, chia sau để chia số nguyên ít bị làm tròn), ghi cho MaCN của từng buổi (LichHenPT.MaCN)
+CREATE OR ALTER PROCEDURE sp_TinhHoaHongThang
+  @Thang INT,
+  @Nam INT,
+  @TyLe INT                   -- X% (số nguyên, ví dụ 10)
+AS
+BEGIN
+  SELECT L.MaNV, L.MaCN,
+         COUNT(*) AS SoBuoi,
+         SUM(C.DonGia * @TyLe / 100 / G.SoBuoiPT) AS HoaHong
+  FROM LichHenPT L
+  JOIN ChiTietHD_GDV C ON C.MaHD = L.MaHD AND C.MaGoi = L.MaGoi
+  JOIN GoiDichVu G ON G.MaGoi = C.MaGoi
+  WHERE L.TrangThai = N'Đã hoàn thành'
+    AND MONTH(L.NgayGioTap) = @Thang
+    AND YEAR(L.NgayGioTap) = @Nam
+  GROUP BY L.MaNV, L.MaCN
+  ORDER BY L.MaNV, L.MaCN;
+END;
+GO
+
+-- Truy vấn: Xem hoa hồng và lịch sử công tác theo HLV và chi nhánh
+CREATE OR ALTER PROCEDURE sp_XemHoaHongVaCongTac
+  @MaNV INT,
+  @Thang INT,
+  @Nam INT,
+  @TyLe INT
+AS
+BEGIN
+  SELECT L.MaCN,
+         COUNT(*) AS SoBuoi,
+         SUM(C.DonGia * @TyLe / 100 / G.SoBuoiPT) AS HoaHong
+  FROM LichHenPT L
+  JOIN ChiTietHD_GDV C ON C.MaHD = L.MaHD AND C.MaGoi = L.MaGoi
+  JOIN GoiDichVu G ON G.MaGoi = C.MaGoi
+  WHERE L.MaNV = @MaNV
+    AND L.TrangThai = N'Đã hoàn thành'
+    AND MONTH(L.NgayGioTap) = @Thang
+    AND YEAR(L.NgayGioTap) = @Nam
+  GROUP BY L.MaCN;
+
+  SELECT CT.MaCN, CN.TenCN, CT.NgayBatDau, CT.NgayKetThuc
+  FROM CongTac CT
+  JOIN ChiNhanh CN ON CN.MaCN = CT.MaCN
+  WHERE CT.MaNV = @MaNV
+  ORDER BY CT.NgayBatDau;
+END;
+GO
+
+
+/* =====================================================================
+   3.3.3.7 Kịch bản: Tra cứu và chăm sóc hội viên
+   ===================================================================== */
+
+-- Truy vấn: Tra cứu hội viên theo mã, số điện thoại, CCCD (truyền một trong ba, hai cái còn lại NULL)
+CREATE OR ALTER PROCEDURE sp_TraCuuHoiVien
+  @MaHV INT = NULL,
+  @SDT CHAR(10) = NULL,
+  @CCCD CHAR(12) = NULL
+AS
+BEGIN
+  SELECT MaHV, HoTen, SDT, CCCD, TenHang, DiemLoyalty, TongChiTieu12T
+  FROM HoiVien
+  WHERE MaHV = @MaHV OR SDT = @SDT OR CCCD = @CCCD;
+END;
+GO
+
+-- Truy vấn: Xem lịch sử tập luyện và lịch hẹn PT của một hội viên
+CREATE OR ALTER PROCEDURE sp_XemLichSuHoiVien
+  @MaHV INT
+AS
+BEGIN
+  SELECT MaCN, ThoiGianVao, ThoiGianRa
+  FROM CheckIn
+  WHERE MaHV = @MaHV
+  ORDER BY ThoiGianVao DESC;
+
+  SELECT L.MaLH, L.NgayGioTap, L.TrangThai, L.DiemDanhGia, L.MaNV, L.MaCN
+  FROM LichHenPT L
+  JOIN HoaDon H ON H.MaHD = L.MaHD
+  WHERE H.MaHV = @MaHV
+  ORDER BY L.NgayGioTap DESC;
+END;
+GO
+
+-- Truy vấn: Thống kê hội viên sắp hết hạn gói hoặc lâu chưa quay lại
+CREATE OR ALTER PROCEDURE sp_HoiVienCanChamSoc
+  @MaCN INT,
+  @SoNgayHetHan INT,          -- gói hết hạn trong N ngày tới
+  @SoNgayVang INT             -- chưa check-in quá N ngày
+AS
+BEGIN
+  -- (a) Hội viên có gói của chi nhánh sắp hết hạn
+  SELECT H.MaHV, DATEADD(MONTH, G.ThoiHan, C.NgayBatDau) AS NgayHetHan
+  FROM HoaDon H
+  JOIN ChiTietHD_GDV C ON C.MaHD = H.MaHD
+  JOIN GoiDichVu G ON G.MaGoi = C.MaGoi
+  WHERE G.MaCN = @MaCN
+    AND DATEADD(MONTH, G.ThoiHan, C.NgayBatDau)
+        BETWEEN CAST(GETDATE() AS DATE) AND DATEADD(DAY, @SoNgayHetHan, CAST(GETDATE() AS DATE));
+
+  -- (b) Hội viên của chi nhánh lâu chưa check-in
+  SELECT H.MaHV, MAX(K.ThoiGianVao) AS LanVaoCuoi
+  FROM HoaDon H
+  LEFT JOIN CheckIn K ON K.MaHV = H.MaHV
+  WHERE H.MaCN = @MaCN
+  GROUP BY H.MaHV
+  HAVING MAX(K.ThoiGianVao) IS NULL
+      OR MAX(K.ThoiGianVao) < DATEADD(DAY, -@SoNgayVang, GETDATE());
+END;
+GO
+
+-- Truy vấn: Tỷ lệ phân bổ hạng hội viên
+CREATE OR ALTER PROCEDURE sp_TyLePhanBoHang
+AS
+BEGIN
+  SELECT ISNULL(TenHang, N'Chưa có hạng') AS Hang,
+         COUNT(*) AS SoHoiVien,
+         COUNT(*) * 100.0 / (SELECT COUNT(*) FROM HoiVien) AS TyLe
+  FROM HoiVien
+  GROUP BY TenHang
+  ORDER BY SoHoiVien DESC;
+END;
+GO
+
+-- Truy vấn: Xem hiệu suất làm việc của HLV (số buổi dạy, điểm đánh giá)
+CREATE OR ALTER PROCEDURE sp_HieuSuatHLV
+  @MaCN INT,
+  @TuNgay DATE,
+  @DenNgay DATE
+AS
+BEGIN
+  SELECT L.MaNV, N.HoTen,
+         COUNT(*) AS SoBuoiDay,
+         AVG(L.DiemDanhGia * 1.0) AS DiemTrungBinh
+  FROM LichHenPT L
+  JOIN NhanVien N ON N.MaNV = L.MaNV
+  WHERE L.MaCN = @MaCN
+    AND L.TrangThai = N'Đã hoàn thành'
+    AND CAST(L.NgayGioTap AS DATE) BETWEEN @TuNgay AND @DenNgay
+  GROUP BY L.MaNV, N.HoTen
+  ORDER BY SoBuoiDay DESC;
+END;
+GO
+
+-- Truy vấn: Xem danh sách hội viên check-in trong ngày theo khung giờ
+CREATE OR ALTER PROCEDURE sp_CheckInTrongNgay
+  @MaCN INT,
+  @Ngay DATE
+AS
+BEGIN
+  SELECT DATEPART(HOUR, C.ThoiGianVao) AS KhungGio,
+         C.MaHV, H.HoTen, C.ThoiGianVao, C.ThoiGianRa
+  FROM CheckIn C
+  JOIN HoiVien H ON H.MaHV = C.MaHV
+  WHERE C.MaCN = @MaCN
+    AND CAST(C.ThoiGianVao AS DATE) = @Ngay
+  ORDER BY KhungGio, C.ThoiGianVao;
+END;
+GO
