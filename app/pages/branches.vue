@@ -117,7 +117,6 @@
 </template>
 
 <script setup lang="ts">
-import type { ClubCatalog } from '#shared/types/catalog'
 import { commerceMoney } from '~/utils/commerce'
 
 definePageMeta({
@@ -125,7 +124,8 @@ definePageMeta({
   roles: ['member']
 })
 
-const { data: catalog, error, refresh } = await useFetch<ClubCatalog>('/api/catalog')
+const store = useCatalogStore()
+const { data: catalog, error, refresh } = await useAsyncData('branches-catalog', store.read)
 const query = ref('')
 const selected = ref<number | null>(null)
 const serviceId = ref(0)

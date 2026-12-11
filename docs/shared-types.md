@@ -419,3 +419,18 @@ Used by: the commerce store, invoice, inventory and checkout screens.
 Tables involved: HoaDon, ChiTietHD_GDV, ChiTietHD_SP, GoiDichVu, SanPham, TonKho and associated branch, member and staff records.
 Properties: items and hasMore.
 Used by: the commerce store, invoice, inventory and checkout screens.
+
+## ClubCatalog
+Tables involved: ChiNhanh, DichVu, GoiDichVu, ChiTietHD_GDV, SanPham, HangHoiVien.
+Properties: branches, services, plans, products and tiers.
+Used by: GET /api/catalog and useCatalogStore.read().
+
+## CatalogInput
+Tables involved: ChiNhanh, DichVu, GoiDichVu, SanPham and HangHoiVien.
+Properties: section and the fields accepted for its catalog entry.
+Used by: POST /api/catalog/:section and useCatalogStore.save().
+
+## CatalogSection
+Tables involved: the five catalog tables above.
+Properties: branches, services, plans, products or tiers.
+Used by: executive catalog section selection.

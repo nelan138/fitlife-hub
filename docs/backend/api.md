@@ -401,3 +401,23 @@ input: invoiceId
 output: CommerceReceipt
 
 error on: Missing session, invalid input, or insufficient access. An inaccessible invoice detail returns 404.
+
+## /api/catalog
+
+method: GET
+
+input: none
+
+output: ClubCatalog; member reads include branches, services and plans
+
+error on: Invalid session or role.
+
+## /api/catalog/:section
+
+method: POST
+
+input: CatalogInput fields for the selected branches, services, plans, products or tiers section
+
+output: Saved id or tier name
+
+error on: Executive access required, invalid fields, duplicates or conflict with existing data.

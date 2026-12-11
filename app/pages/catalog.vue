@@ -63,7 +63,6 @@
             @change="choose(($event.target as HTMLSelectElement).value)"
           >
             <option
-              v-if="section !== 'tiers'"
               value=""
             >Create a new {{ singular.toLowerCase() }}</option>
 
@@ -81,11 +80,16 @@
         @submit.prevent="save"
       >
         <label
-          v-if="section !== 'tiers'"
+          v-if="section !== 'tiers' || !selected"
           class="club-field"
         >
           Name
+          <select v-if="section === 'tiers'" v-model="form.name" required>
+            <option v-for="tier in ['Silver', 'Gold', 'Platinum']" :key="tier" :value="tier">{{ tier }}</option>
+          </select>
+
           <input
+            v-else
             v-model.trim="form.name"
             required
             :maxlength="section === 'services' ? 50 : 100"
@@ -144,7 +148,7 @@
           </label>
 
           <label
-            v-if="!selected"
+            v-if="!selected && catalog.branches.length"
             class="club-field"
           >
             Copy starting plans from
@@ -243,35 +247,6 @@
             </select>
           </label>
 
-          <label class="club-field">
-            Branch price override
-            <select
-              v-model="form.branchId"
-              @change="loadBranchPrice"
-            >
-              <option :value="null">Branches using the base price</option>
-
-              <option
-                v-for="branch in catalog.branches"
-                :key="branch.id"
-                :value="branch.id"
-              >{{ branch.name }}</option>
-            </select>
-          </label>
-
-          <label
-            v-if="form.branchId"
-            class="club-field"
-          >
-            Price at this branch (VND)
-            <input
-              v-model.number="form.branchPrice"
-              required
-              type="number"
-              min="1"
-              max="999999999999"
-            >
-          </label>
         </template>
 
         <label
@@ -284,7 +259,7 @@
             required
             type="number"
             min="1"
-            max="999999999999"
+            max="2147483647"
           >
         </label>
 
@@ -298,7 +273,7 @@
             required
             type="number"
             min="1"
-            max="999999999999"
+            max="2147483647"
           >
         </label>
 
@@ -325,7 +300,8 @@
 </template>
 
 <script setup lang="ts">
-import type { CatalogSection, ClubCatalog } from '#shared/types/catalog'
+import { catalogInput } from '#shared/catalog-input'
+import type { CatalogSection } from '#shared/types/catalog'
 import { commerceFailure } from '~/utils/commerce'
 
 definePageMeta({
@@ -334,7 +310,8 @@ definePageMeta({
   staffLink: { label: 'Club catalog', icon: 'i-lucide-library' }
 })
 
-const { data: catalog, error, refresh } = await useFetch<ClubCatalog>('/api/catalog')
+const store = useCatalogStore()
+const { data: catalog, error, refresh } = await useAsyncData('catalog-catalog', store.read)
 const sections: { key: CatalogSection, label: string, item: string }[] = [
   { key: 'branches', label: 'Branches', item: 'Branch' },
   { key: 'services', label: 'Services', item: 'Service' },
@@ -361,17 +338,17 @@ function defaults() {
     capacity: 80, template: catalog.value?.branches[0]?.id, branchId: null as number | null,
     serviceId: catalog.value?.services[0]?.id, months: 3, sessions: null as number | null,
     purchased: false, price: null as number | null, category: 'Phụ kiện tập luyện',
-    branchPrice: null as number | null, threshold: null as number | null
+    threshold: null as number | null
   }
 }
-const form = reactive(defaults())
-const personalTraining = computed(() => catalog.value?.services.find(item => item.id === form.serviceId)?.name === 'PT 1-1')
+const form = ref(defaults())
+const personalTraining = computed(() => catalog.value?.services.find(item => item.id === form.value.serviceId)?.name === 'PT 1-1')
 
 function choose(key: string) {
   selected.value = key
   message.value = ''
   const row = catalog.value?.[section.value].find(item => String('id' in item ? item.id : item.name) === key)
-  Object.assign(form, defaults(), { branchId: section.value === 'plans' ? browseBranch.value : null }, row)
+  Object.assign(form.value, defaults(), { branchId: section.value === 'plans' ? browseBranch.value : null }, row)
 }
 
 function changeSection(key: CatalogSection) {
@@ -379,20 +356,21 @@ function changeSection(key: CatalogSection) {
   choose(options.value[0]?.key ?? '')
 }
 
-function loadBranchPrice() {
-  form.branchPrice = catalog.value?.prices.find(row => row.productId === form.id && row.branchId === form.branchId)?.price ?? form.price
-}
-
 async function save() {
   if (busy.value) return
   busy.value = true
   message.value = ''
   try {
-    const result = await $fetch<{ id?: number, name?: string }>('/api/catalog/' + section.value, {
-      method: 'POST', body: { ...form, sessions: personalTraining.value ? form.sessions : null }
-    })
+    const { id, name, address, phone, opens, closes, capacity, template, branchId, serviceId, months, price, sessions, category, threshold } = form.value
+    const fields = {
+      branches: { id, name, address, phone, opens, closes, capacity, template },
+      plans: { id, name, branchId, serviceId, months, price, sessions: personalTraining.value ? sessions : null },
+      products: { id, name, price, category }, services: { id, name }, tiers: { name, threshold }
+    }
+    const input = catalogInput.parse({ section: section.value, ...fields[section.value] })
+    const result = await store.save(input)
     await refresh()
-    if (section.value === 'plans' && form.branchId) browseBranch.value = form.branchId
+    if (section.value === 'plans' && form.value.branchId) browseBranch.value = form.value.branchId
     choose(String(result.id ?? result.name))
     failed.value = false
     message.value = singular.value + ' saved.'

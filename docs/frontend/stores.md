@@ -54,3 +54,10 @@ methods:
 5. create(body): created invoice ID.
 6. invoices(page, kind?, q?): paginated visible invoices.
 7. receipt(id): invoice and line items.
+
+## catalog
+states: none
+
+methods:
+1. read(): visible catalog entries.
+2. save(input): saved ID or tier name.

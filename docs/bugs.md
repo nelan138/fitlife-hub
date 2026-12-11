@@ -63,3 +63,11 @@
 **What** — Checkout and stock updates submitted obsolete payloads. Invoice lists and receipts had no available read endpoint.
 
 **Status** — **Resolved.** Checkout and inventory use the documented write APIs. Scoped invoice list and detail reads provide history and receipts. Retrying a receipt read does not charge again.
+
+## Member and executive catalogs could not load or save
+
+**Where** — [Branch finder](../app/pages/branches.vue) and [catalog management](../app/pages/catalog.vue).
+
+**What** — Both screens requested a missing catalog. The editor also submitted branch-specific product prices absent from the schema.
+
+**Status** — **Resolved.** The catalog exposes branch plans to members and validates executive edits against the current schema and purchased plan terms.

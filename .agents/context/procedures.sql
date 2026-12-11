@@ -978,3 +978,127 @@ BEGIN
     FROM #visible v JOIN ChiTietHD_SP d ON d.MaHD = v.id JOIN SanPham p ON p.MaSP = d.MaSP ORDER BY id;
 END;
 GO
+
+CREATE OR ALTER PROCEDURE dbo.sp_ReadClubCatalog @Role varchar(20)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF @Role NOT IN ('member','executive') THROW 50403, 'Catalog access is unavailable for this role.', 1;
+    SELECT MaCN AS id, TenCN AS name, DiaChi AS address, SDT AS phone,
+        CONVERT(char(5),GioMoCua,108) AS opens, CONVERT(char(5),GioDongCua,108) AS closes,
+        SucChua AS capacity FROM dbo.ChiNhanh ORDER BY TenCN;
+    SELECT MaDV AS id, TenDV AS name FROM dbo.DichVu ORDER BY TenDV;
+    SELECT g.MaGoi AS id, g.TenGoi AS name, g.MaCN AS branchId, g.MaDV AS serviceId,
+        g.ThoiHan AS months, g.GiaTien AS price, g.SoBuoiPT AS sessions,
+        CONVERT(bit,CASE WHEN EXISTS (SELECT 1 FROM dbo.ChiTietHD_GDV WHERE MaGoi=g.MaGoi) THEN 1 ELSE 0 END) AS purchased
+    FROM dbo.GoiDichVu g ORDER BY g.MaCN, g.MaDV, g.ThoiHan, g.TenGoi;
+    IF @Role <> 'executive' RETURN;
+    EXEC dbo.sp_ProductDirectory;
+    SELECT TenHang AS name, NguongChiTieu AS threshold FROM dbo.HangHoiVien ORDER BY NguongChiTieu;
+END;
+GO
+CREATE OR ALTER PROCEDURE dbo.sp_SaveCatalogBranch
+    @Id int, @Name nvarchar(100), @Address nvarchar(200), @Phone char(10),
+    @Opens time(0), @Closes time(0), @Capacity smallint, @Template int
+AS
+BEGIN
+    SET NOCOUNT ON; SET XACT_ABORT ON;
+    IF @Opens >= @Closes THROW 50000, 'Closing time must be later than opening time.', 1;
+    BEGIN TRANSACTION;
+    IF EXISTS (SELECT 1 FROM dbo.ChiNhanh WITH (UPDLOCK,HOLDLOCK) WHERE DiaChi=@Address AND (@Id IS NULL OR MaCN<>@Id))
+        THROW 50000, 'Branch address already exists.', 1;
+    IF @Id IS NULL
+    BEGIN
+        IF EXISTS (SELECT 1 FROM dbo.ChiNhanh) AND NOT EXISTS (SELECT 1 FROM dbo.GoiDichVu WHERE MaCN=@Template)
+            THROW 50000, 'Choose an existing branch to copy its opening catalog.', 1;
+        INSERT dbo.ChiNhanh (TenCN,DiaChi,SDT,GioMoCua,GioDongCua,SucChua) VALUES (@Name,@Address,@Phone,@Opens,@Closes,@Capacity);
+        SET @Id=SCOPE_IDENTITY();
+        INSERT dbo.GoiDichVu (TenGoi,ThoiHan,GiaTien,SoBuoiPT,MaDV,MaCN)
+            SELECT TenGoi,ThoiHan,GiaTien,SoBuoiPT,MaDV,@Id FROM dbo.GoiDichVu WHERE MaCN=@Template;
+    END
+    ELSE
+    BEGIN
+        IF NOT EXISTS (SELECT 1 FROM dbo.ChiNhanh WITH (UPDLOCK,HOLDLOCK) WHERE MaCN=@Id) THROW 50000, 'Branch not found.', 1;
+        IF EXISTS (SELECT 1 FROM dbo.LichHenPT WHERE MaCN=@Id AND TrangThai=N'Đã đặt' AND NgayGioTap >= GETDATE()
+            AND (CONVERT(time,NgayGioTap)<@Opens OR CONVERT(time,DATEADD(HOUR,1,NgayGioTap))>@Closes))
+            THROW 50000, 'A booked PT session falls outside those hours.', 1;
+        IF EXISTS (SELECT 1 FROM dbo.CheckIn WHERE MaCN=@Id AND ThoiGianRa IS NULL
+            AND (CONVERT(time,ThoiGianVao)<@Opens OR CONVERT(time,ThoiGianVao)>=@Closes))
+            THROW 50000, 'An open visit falls outside those hours.', 1;
+        UPDATE dbo.ChiNhanh SET TenCN=@Name,DiaChi=@Address,SDT=@Phone,GioMoCua=@Opens,GioDongCua=@Closes,SucChua=@Capacity WHERE MaCN=@Id;
+    END;
+    COMMIT;
+    SELECT @Id AS id;
+END;
+GO
+CREATE OR ALTER PROCEDURE dbo.sp_SaveCatalogService @Id int, @Name nvarchar(50)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF @Id IS NULL INSERT dbo.DichVu (TenDV) VALUES (@Name);
+    ELSE
+    BEGIN
+        IF EXISTS (SELECT 1 FROM dbo.DichVu WHERE MaDV=@Id AND TenDV=N'PT 1-1') AND @Name<>N'PT 1-1'
+            THROW 50000, 'PT 1-1 identifies personal training packages and retains its name.', 1;
+        UPDATE dbo.DichVu SET TenDV=@Name WHERE MaDV=@Id;
+        IF @@ROWCOUNT=0 THROW 50000, 'Service not found.', 1;
+    END;
+    SELECT ISNULL(@Id,CONVERT(int,SCOPE_IDENTITY())) AS id;
+END;
+GO
+CREATE OR ALTER PROCEDURE dbo.sp_SaveCatalogPlan @Id int, @Name nvarchar(100),
+    @Branch int, @Service int, @Months tinyint, @Price int, @Sessions tinyint
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF NOT EXISTS (SELECT 1 FROM DichVu WHERE MaDV=@Service
+        AND ((TenDV=N'PT 1-1' AND @Sessions IS NOT NULL) OR (TenDV<>N'PT 1-1' AND @Sessions IS NULL)))
+        THROW 50000, 'Session allowance must match the service.', 1;
+    IF EXISTS (SELECT 1 FROM ChiTietHD_GDV WHERE MaGoi=@Id)
+        AND EXISTS (SELECT 1 FROM GoiDichVu WHERE MaGoi=@Id
+          AND (MaCN<>@Branch OR MaDV<>@Service OR ThoiHan<>@Months OR ISNULL(SoBuoiPT,0)<>ISNULL(@Sessions,0)))
+        THROW 50000, 'Purchased plan terms are fixed.', 1;
+    IF @Id IS NULL
+        INSERT dbo.GoiDichVu (TenGoi,MaCN,MaDV,ThoiHan,GiaTien,SoBuoiPT) VALUES (@Name,@Branch,@Service,@Months,@Price,@Sessions);
+    ELSE
+    BEGIN
+        UPDATE dbo.GoiDichVu SET TenGoi=@Name,MaCN=@Branch,MaDV=@Service,ThoiHan=@Months,GiaTien=@Price,SoBuoiPT=@Sessions WHERE MaGoi=@Id;
+        IF @@ROWCOUNT=0 THROW 50000, 'Plan not found.', 1;
+    END;
+    SELECT ISNULL(@Id,CONVERT(int,SCOPE_IDENTITY())) AS id;
+END;
+GO
+CREATE OR ALTER PROCEDURE dbo.sp_SaveCatalogProduct @Id int, @Name nvarchar(100),
+    @Category nvarchar(20), @Price int
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF @Id IS NULL
+        INSERT dbo.SanPham (TenSP,LoaiSP,GiaBan) VALUES (@Name,@Category,@Price);
+    ELSE
+    BEGIN
+        UPDATE dbo.SanPham SET TenSP=@Name,LoaiSP=@Category,GiaBan=@Price WHERE MaSP=@Id;
+        IF @@ROWCOUNT=0 THROW 50000, 'Product not found.', 1;
+    END;
+    SELECT ISNULL(@Id,CONVERT(int,SCOPE_IDENTITY())) AS id;
+END;
+GO
+CREATE OR ALTER PROCEDURE dbo.sp_SaveCatalogTier @Name nvarchar(20), @Threshold int
+AS
+BEGIN
+    SET NOCOUNT ON; SET XACT_ABORT ON;
+    BEGIN TRANSACTION;
+    DECLARE @lock int;
+    EXEC @lock=sys.sp_getapplock @Resource='FitLife.LoyaltyWindow',@LockMode='Exclusive',@LockOwner='Transaction';
+    IF @lock<0 THROW 50000, 'Loyalty totals are busy. Please retry.', 1;
+    UPDATE dbo.HangHoiVien SET NguongChiTieu=@Threshold WHERE TenHang=@Name;
+    IF @@ROWCOUNT=0 INSERT dbo.HangHoiVien (TenHang,NguongChiTieu) VALUES (@Name,@Threshold);
+    IF EXISTS (SELECT 1 FROM dbo.HangHoiVien a CROSS JOIN dbo.HangHoiVien b
+        WHERE ((a.TenHang='Silver' AND b.TenHang='Gold') OR (a.TenHang IN ('Silver','Gold') AND b.TenHang='Platinum'))
+        AND a.NguongChiTieu >= b.NguongChiTieu) THROW 50000, 'Thresholds must increase from Silver to Gold to Platinum.', 1;
+    UPDATE m SET TenHang=(SELECT TOP (1) TenHang FROM dbo.HangHoiVien WHERE NguongChiTieu <= m.TongChiTieu12T ORDER BY NguongChiTieu DESC)
+    FROM dbo.HoiVien m;
+    COMMIT;
+    SELECT @Name AS name;
+END;
+GO
