@@ -20,7 +20,7 @@ Tables involved: CongTac, ChiNhanh, LichHenPT, CheckIn
 
 Properties: date (YYYY-MM-DD)
 
-Used by: `GET /api/branches/:branchId/check-ins`, `GET /api/trainers/:trainerId/availability`, `GET /api/trainers/:trainerId/branches`, `GET /api/branches/:branchId/occupancy`
+Used by: `GET /api/branches/:branchId/check-ins`, `GET /api/trainers/:trainerId/availability`, `GET /api/trainers/:trainerId/branches`, `GET /api/branches/:branchId/occupancy`, `useReportStore().visits()`, `useReportStore().branch()`.
 
 ## PeriodQuery
 
@@ -28,7 +28,7 @@ Tables involved: HoaDon, LichHenPT
 
 Properties: from and to (inclusive YYYY-MM-DD dates in chronological order)
 
-Used by: `GET /api/branches/:branchId/revenue`, `GET /api/branches/:branchId/best-sellers`, `GET /api/branches/:branchId/trainer-performance`, `GET /api/reports/revenue`
+Used by: `GET /api/branches/:branchId/revenue`, `GET /api/branches/:branchId/best-sellers`, `GET /api/branches/:branchId/trainer-performance`, `GET /api/reports/revenue`, `useReportStore().branch()`, `useReportStore().company()`.
 
 ## CommissionQuery
 
@@ -44,7 +44,7 @@ Tables involved: HoaDon, CheckIn
 
 Properties: expiringDays and absentDays (nonnegative integer day counts as digit strings, within the SQL INT and DATE ranges)
 
-Used by: `GET /api/branches/:branchId/member-follow-ups`
+Used by: `GET /api/branches/:branchId/member-follow-ups`, `useReportStore().followUp()`.
 
 ## ProductQuery
 
@@ -140,7 +140,7 @@ Tables involved: CheckIn, HoiVien
 
 Properties: `KhungGio: number`, `MaHV: number`, `HoTen: string`, `ThoiGianVao: string`, `ThoiGianRa: string|null`
 
-Used by: `GET /api/branches/:branchId/check-ins`
+Used by: `GET /api/branches/:branchId/check-ins`, `useReportStore().visits()`.
 
 ## TrainerSlot
 
@@ -180,7 +180,7 @@ Tables involved: HoaDon, ChiTietHD_GDV, ChiTietHD_SP
 
 Properties: `DoanhThu: number|null`
 
-Used by: `GET /api/branches/:branchId/revenue`
+Used by: `GET /api/branches/:branchId/revenue`, `useReportStore().branch()`.
 
 ## CompanyRevenue
 
@@ -188,7 +188,7 @@ Tables involved: ChiNhanh, HoaDon, ChiTietHD_GDV, ChiTietHD_SP
 
 Properties: `MaCN: number`, `TenCN: string`, `DoanhThu: number`
 
-Used by: `GET /api/reports/revenue`
+Used by: `GET /api/reports/revenue`, `useReportStore().company()`.
 
 ## OccupancyHour
 
@@ -196,7 +196,7 @@ Tables involved: ChiNhanh, CheckIn
 
 Properties: `KhungGio: number`, `SoHoiVien: number`, `TyLeLapDay: number`
 
-Used by: `GET /api/branches/:branchId/occupancy`
+Used by: `GET /api/branches/:branchId/occupancy`, `useReportStore().branch()`.
 
 ## TopPlan
 
@@ -204,7 +204,7 @@ Tables involved: HoaDon, ChiTietHD_GDV, GoiDichVu
 
 Properties: `TenGoi: string`, `DoanhThu: number`
 
-Used by: `GET /api/reports/top-plans`
+Used by: `GET /api/reports/top-plans`, `useReportStore().company()`.
 
 ## PlanSales
 
@@ -212,7 +212,7 @@ Tables involved: HoaDon, ChiTietHD_GDV, GoiDichVu
 
 Properties: `MaGoi: number`, `TenGoi: string`, `SoLuongBan: number`
 
-Used by: `GET /api/branches/:branchId/best-sellers`
+Used by: `GET /api/branches/:branchId/best-sellers`, `useReportStore().branch()`.
 
 ## ProductSales
 
@@ -220,7 +220,7 @@ Tables involved: HoaDon, ChiTietHD_SP, SanPham
 
 Properties: `MaSP: number`, `TenSP: string`, `SoLuongBan: number`
 
-Used by: `GET /api/branches/:branchId/best-sellers`
+Used by: `GET /api/branches/:branchId/best-sellers`, `useReportStore().branch()`.
 
 ## BestSellerReport
 
@@ -228,7 +228,7 @@ Tables involved: HoaDon, ChiTietHD_GDV, GoiDichVu, ChiTietHD_SP, SanPham
 
 Properties: `plans: PlanSales[]`, `products: ProductSales[]`
 
-Used by: `GET /api/branches/:branchId/best-sellers`
+Used by: `GET /api/branches/:branchId/best-sellers`, `useReportStore().branch()`.
 
 ## ExpiringMembership
 
@@ -236,7 +236,7 @@ Tables involved: HoaDon, ChiTietHD_GDV, GoiDichVu
 
 Properties: `MaHV: number`, `NgayHetHan: string`
 
-Used by: `GET /api/branches/:branchId/member-follow-ups`
+Used by: `GET /api/branches/:branchId/member-follow-ups`, `useReportStore().followUp()`.
 
 ## InactiveMember
 
@@ -244,7 +244,7 @@ Tables involved: HoaDon, CheckIn
 
 Properties: `MaHV: number`, `LanVaoCuoi: string|null`
 
-Used by: `GET /api/branches/:branchId/member-follow-ups`
+Used by: `GET /api/branches/:branchId/member-follow-ups`, `useReportStore().followUp()`.
 
 ## FollowUpReport
 
@@ -252,7 +252,7 @@ Tables involved: HoaDon, ChiTietHD_GDV, GoiDichVu, CheckIn
 
 Properties: `expiring: ExpiringMembership[]`, `inactive: InactiveMember[]`
 
-Used by: `GET /api/branches/:branchId/member-follow-ups`
+Used by: `GET /api/branches/:branchId/member-follow-ups`, `useReportStore().followUp()`.
 
 ## TierDistribution
 
@@ -260,7 +260,7 @@ Tables involved: HoiVien
 
 Properties: `Hang: string`, `SoHoiVien: number`, `TyLe: number`
 
-Used by: `GET /api/reports/member-tiers`
+Used by: `GET /api/reports/member-tiers`, `useReportStore().company()`.
 
 ## TrainerPerformance
 
@@ -268,7 +268,7 @@ Tables involved: LichHenPT, NhanVien
 
 Properties: `MaNV: number`, `HoTen: string`, `SoBuoiDay: number`, `DiemTrungBinh: number|null`
 
-Used by: `GET /api/branches/:branchId/trainer-performance`
+Used by: `GET /api/branches/:branchId/trainer-performance`, `useReportStore().branch()`.
 
 ## MonthlyCommission
 

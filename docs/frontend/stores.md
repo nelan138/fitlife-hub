@@ -17,3 +17,14 @@ methods:
 2. `profile(id: number): Promise<MemberProfile>` loads the reception profile for editing.
 3. `register(input: MemberProfileInput): Promise<MemberProfile>` registers a member.
 4. `update(id: number, input: MemberProfileInput): Promise<MemberProfile>` saves the member’s profile.
+
+## useReportStore
+
+states: None. Each screen owns its current filters and results.
+
+methods:
+
+1. `visits(branchId, date): Promise<DailyVisit[]>` reads the branch’s daily check-ins.
+2. `followUp(branchId, query: FollowUpQuery): Promise<FollowUpReport>` reads expiring memberships and inactive members.
+3. `branch(branchId, date, period: PeriodQuery)` returns revenue, best sellers, occupancy, and trainer performance.
+4. `company(period: PeriodQuery)` returns branch revenue, leading plans, and the current tier distribution.

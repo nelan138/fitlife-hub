@@ -1,122 +1,78 @@
 <template>
-  <StaffPortal title="Today’s check-ins">
-    <div class="flex flex-wrap items-end justify-between gap-3">
-      <div class="space-y-3">
-        <p
-          v-if="data"
-          class="font-semibold"
-        >
-          {{ data.branch }} · {{ data.day }}
-        </p>
+  <StaffPortal title="Branch check-ins">
+    <form
+      class="club-form"
+      @submit.prevent="load"
+    >
+      <BranchIdField v-model="branchId" />
 
-        <label class="club-field">
-          Entry hour
-          <select v-model="hour">
-            <option value="">All hours</option>
-
-            <option
-              v-for="start in 24"
-              :key="start"
-              :value="String(start - 1)"
-            >
-              {{ String(start - 1).padStart(2, '0') }}:00–{{ String(start).padStart(2, '0') }}:00
-            </option>
-          </select>
-        </label>
-      </div>
+      <UFormField
+        label="Visit date"
+        required
+      >
+        <UInput
+          v-model="date"
+          type="date"
+          required
+        />
+      </UFormField>
 
       <UButton
-        label="Refresh"
-        icon="i-lucide-refresh-cw"
+        type="submit"
         color="neutral"
-        variant="outline"
-        :loading="pending"
-        @click="refresh()"
+        :loading="loading"
+        label="Load visits"
       />
-    </div>
+    </form>
 
-    <UAlert
-      v-if="error"
-      color="error"
-      variant="subtle"
-      icon="i-lucide-circle-alert"
-      :title="commerceFailure(error)"
+    <USkeleton
+      v-if="loading"
+      class="h-32 rounded-3xl"
     />
 
-    <p
-      v-else-if="pending"
-      role="status"
-    >
-      Loading visits…
-    </p>
-
     <div
-      v-else-if="data?.visits.length"
-      class="club-table-wrap"
+      v-else-if="data"
+      class="space-y-7"
     >
-      <table class="club-table">
-        <caption class="sr-only">
-          Today’s branch visits by entry time
-        </caption>
+      <UFormField label="Entry hour">
+        <USelect
+          v-model="hour"
+          :items="hours"
+        />
+      </UFormField>
 
-        <thead>
-          <tr>
-            <th>Member</th>
+      <ReportingTable
+        title="Visits"
+        :columns="['Member', 'Entry', 'Exit']"
+        :empty="visits.length ? undefined : 'No matching records.'"
+      >
+        <tr
+          v-for="row in visits"
+          :key="row.MaHV + row.ThoiGianVao"
+        >
+          <td><NuxtLink :to="'/members/' + row.MaHV">{{ row.HoTen }} · #{{ row.MaHV }}</NuxtLink></td>
 
-            <th>Entry</th>
+          <td>{{ row.ThoiGianVao.slice(11, 19) }}</td>
 
-            <th>Exit</th>
-
-            <th>Gate</th>
-          </tr>
-        </thead>
-
-        <tbody>
-          <tr
-            v-for="visit in data.visits"
-            :key="visit.entered + '-' + visit.memberId"
-          >
-            <td>
-              <NuxtLink
-                class="font-semibold underline"
-                :to="'/members/' + visit.memberId"
-              >
-                {{ visit.member }}
-              </NuxtLink>
-            </td>
-
-            <td>{{ visit.entered.slice(11, 19) }}</td>
-
-            <td>{{ visit.exited?.slice(11, 19) ?? 'Checked in' }}</td>
-
-            <td>{{ visit.gate }}</td>
-          </tr>
-        </tbody>
-      </table>
+          <td>{{ row.ThoiGianRa?.slice(11, 19) ?? 'Checked in' }}</td>
+        </tr>
+      </ReportingTable>
     </div>
-
-    <p
-      v-else
-      class="text-muted"
-    >
-      No visits in the selected hours today.
-    </p>
   </StaffPortal>
 </template>
 
 <script setup lang="ts">
-import { commerceFailure } from '~/utils/commerce'
-
 definePageMeta({
   middleware: 'authorization',
   roles: ['reception', 'manager'],
   staffLink: { label: 'Check-ins', icon: 'i-lucide-scan-line' }
 })
 
-const { user } = useUserSession()
-const hour = ref('')
-const query = computed(() => ({ hour: hour.value || undefined }))
-const { data, error, pending, refresh } = await useFetch('/api/training/visits', {
-  key: 'branch-visits-' + user.value?.profileId, query
-})
+const store = useReportStore()
+const branchId = ref<number>()
+const date = ref(reportingToday())
+const hour = ref('All hours')
+const hours = ['All hours', ...Array.from({ length: 24 }, (_, index) => String(index))]
+const { data, loading, load } = useReportRequest(() => store.visits(Number(branchId.value), date.value))
+const visits = computed(() => data.value?.filter(row => hour.value === 'All hours' || row.KhungGio === Number(hour.value)) ?? [])
 </script>

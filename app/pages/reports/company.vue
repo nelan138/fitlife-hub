@@ -1,115 +1,97 @@
 <template>
   <StaffPortal title="Company reports">
-    <ReportingPeriodPicker
-      :filter="filter"
-      @apply="filter = $event"
-    />
+    <form
+      class="club-form"
+      @submit.prevent="load"
+    >
+      <UFormField
+        label="From"
+        required
+      >
+        <UInput
+          v-model="from"
+          type="date"
+          required
+        />
+      </UFormField>
 
-    <ReportingError
-      v-if="error"
-      :error="error"
-      @retry="refresh()"
+      <UFormField
+        label="Through"
+        required
+      >
+        <UInput
+          v-model="to"
+          type="date"
+          :min="from"
+          required
+        />
+      </UFormField>
+
+      <UButton
+        type="submit"
+        color="neutral"
+        :loading="loading"
+        label="View company report"
+      />
+    </form>
+
+    <USkeleton
+      v-if="loading"
+      class="h-32 rounded-3xl"
     />
 
     <div
       v-else-if="data"
-      class="space-y-8"
-      :aria-busy="status === 'pending'"
+      class="space-y-7"
     >
-      <ReportingRevenue
-        scope="Company-wide"
-        :totals="data.totals"
-        :starts="data.totals.starts"
-        :ends="data.totals.ends"
-      />
+      <p class="text-xl font-semibold">
+        Net revenue · {{ reportingMoney(total) }}
+      </p>
 
       <ReportingTable
         title="Branch comparison"
-        :columns="['Branch', 'Plan revenue', 'Retail revenue', 'Net revenue']"
-        :empty="data.branches.length ? undefined : 'No branches have been registered.'"
+        :columns="['Branch', 'Revenue']"
+        :empty="data.branches.length ? undefined : 'No matching records.'"
       >
         <tr
-          v-for="branch in data.branches"
-          :key="branch.id"
+          v-for="row in data.branches"
+          :key="row.MaCN"
         >
-          <td>
-            <span class="font-semibold">{{ branch.name }}</span>
+          <td>{{ row.TenCN }}</td>
 
-            <span
-              aria-hidden="true"
-              class="mt-1 block h-1 max-w-40 overflow-hidden rounded-full bg-elevated"
-            >
-              <span
-                class="block h-full rounded-full bg-brand-violet"
-                :style="{ width: (branch.revenue / largestRevenue * 100) + '%' }"
-              />
-            </span>
-          </td>
-
-          <td>{{ reportingMoney(branch.planRevenue) }}</td>
-
-          <td>{{ reportingMoney(branch.retailRevenue) }}</td>
-
-          <td class="font-semibold">
-            {{ reportingMoney(branch.revenue) }}
-          </td>
+          <td>{{ reportingMoney(row.DoanhThu) }}</td>
         </tr>
       </ReportingTable>
 
-      <section class="club-panel space-y-5">
-        <div class="space-y-1">
-          <h2 class="font-headline text-xl font-semibold">
-            Last six months
-          </h2>
-
-          <p class="text-sm text-muted">
-            {{ reportingRange(data.totals.rollingStart, data.totals.rollingEnd) }}
-          </p>
-        </div>
-
-        <div>
-          <p class="text-sm text-muted">
-            Company net revenue
-          </p>
-
-          <p class="text-3xl font-semibold tracking-tight">
-            {{ reportingMoney(data.rollingRevenue) }}
-          </p>
-        </div>
-
-        <ReportingTable
-          title="Leading service plans"
-          description="Ranked by the price recorded on each sale, before invoice discounts."
-          :columns="['Plan', 'Selling branch', 'Plan sales']"
-          :empty="data.plans.length ? undefined : 'No service plans were sold in the last six months.'"
-        >
-          <tr
-            v-for="plan in data.plans"
-            :key="plan.id"
-          >
-            <td>{{ plan.name }}</td>
-
-            <td>{{ plan.branch }}</td>
-
-            <td>{{ reportingMoney(plan.revenue) }}</td>
-          </tr>
-        </ReportingTable>
-      </section>
-
       <ReportingTable
-        title="Membership tiers"
-        :description="'Current distribution across all ' + memberCount + ' registered members.'"
-        :columns="['Tier', 'Members', 'Share of members']"
+        title="Leading plans in the past six months"
+        :columns="['Plan', 'Revenue']"
+        :empty="data.plans.length ? undefined : 'No matching records.'"
       >
         <tr
-          v-for="tier in data.tiers"
-          :key="tier.name"
+          v-for="row in data.plans"
+          :key="row.TenGoi"
         >
-          <td>{{ tier.name }}</td>
+          <td>{{ row.TenGoi }}</td>
 
-          <td>{{ tier.members }}</td>
+          <td>{{ reportingMoney(row.DoanhThu) }}</td>
+        </tr>
+      </ReportingTable>
 
-          <td>{{ tier.share }}%</td>
+      <ReportingTable
+        title="Current membership tiers"
+        :columns="['Tier', 'Members', 'Share']"
+        :empty="data.tiers.length ? undefined : 'No matching records.'"
+      >
+        <tr
+          v-for="row in data.tiers"
+          :key="row.Hang"
+        >
+          <td>{{ row.Hang }}</td>
+
+          <td>{{ row.SoHoiVien }}</td>
+
+          <td>{{ row.TyLe }}%</td>
         </tr>
       </ReportingTable>
     </div>
@@ -117,20 +99,17 @@
 </template>
 
 <script setup lang="ts">
-import type { CompanyReport, ReportFilter } from '#shared/types/reporting'
-
 definePageMeta({
   middleware: 'authorization',
   roles: ['executive'],
   staffLink: { label: 'Company overview', icon: 'i-lucide-chart-column' }
 })
 
-const filter = ref<ReportFilter>({ date: reportingToday(), period: 'month' })
-const { user } = useUserSession()
-const { data, error, refresh, status } = await useFetch<CompanyReport>('/api/reporting/company', {
-  key: 'company-report-' + user.value?.profileId,
-  query: filter
-})
-const largestRevenue = computed(() => data.value?.branches[0]?.revenue || 1)
-const memberCount = computed(() => data.value?.tiers.reduce((sum, tier) => sum + tier.members, 0) ?? 0)
+const store = useReportStore()
+const to = ref(reportingToday())
+const from = ref(to.value.slice(0, 8) + '01')
+const { data, loading, load } = useReportRequest(() => store.company({ from: from.value, to: to.value }))
+const total = computed(() => data.value?.branches.reduce((sum, row) => sum + row.DoanhThu, 0) ?? 0)
+
+onMounted(load)
 </script>

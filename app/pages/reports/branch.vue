@@ -1,90 +1,127 @@
 <template>
   <StaffPortal title="Branch reports">
-    <ReportingPeriodPicker
-      :filter="filter"
-      @apply="filter = $event"
-    />
+    <form
+      class="club-form"
+      @submit.prevent="load"
+    >
+      <BranchIdField v-model="branchId" />
 
-    <ReportingError
-      v-if="error"
-      :error="error"
-      @retry="refresh()"
+      <UFormField
+        label="From"
+        required
+      >
+        <UInput
+          v-model="from"
+          type="date"
+          required
+        />
+      </UFormField>
+
+      <UFormField
+        label="Through"
+        required
+      >
+        <UInput
+          v-model="to"
+          type="date"
+          :min="from"
+          required
+        />
+      </UFormField>
+
+      <UFormField
+        label="Occupancy date"
+        required
+      >
+        <UInput
+          v-model="date"
+          type="date"
+          required
+        />
+      </UFormField>
+
+      <UButton
+        type="submit"
+        color="neutral"
+        :loading="loading"
+        label="View branch report"
+      />
+    </form>
+
+    <USkeleton
+      v-if="loading"
+      class="h-32 rounded-3xl"
     />
 
     <div
       v-else-if="data"
-      class="space-y-8"
-      :aria-busy="status === 'pending'"
+      class="space-y-7"
     >
-      <ReportingRevenue
-        :scope="data.branch.name"
-        :totals="data.totals"
-        :starts="data.branch.starts"
-        :ends="data.branch.ends"
-      />
+      <p class="text-xl font-semibold">
+        Net revenue · {{ reportingMoney(data.revenue[0]?.DoanhThu ?? 0) }}
+      </p>
 
-      <div class="grid gap-7 lg:grid-cols-2">
-        <ReportingTable
-          title="Best-selling plans"
-          :columns="['Plan', 'Sales']"
-          :empty="data.plans.length ? undefined : 'No service plans were sold in this period.'"
+      <ReportingTable
+        title="Best-selling plans"
+        :columns="['Plan', 'Sales']"
+        :empty="data.sales.plans.length ? undefined : 'No matching records.'"
+      >
+        <tr
+          v-for="row in data.sales.plans"
+          :key="row.MaGoi"
         >
-          <tr
-            v-for="plan in data.plans"
-            :key="plan.id"
-          >
-            <td>{{ plan.name }}</td>
+          <td>{{ row.TenGoi }}</td>
 
-            <td>{{ plan.units }}</td>
-          </tr>
-        </ReportingTable>
+          <td>{{ row.SoLuongBan }}</td>
+        </tr>
+      </ReportingTable>
 
-        <ReportingTable
-          title="Best-selling products"
-          :columns="['Product', 'Units sold']"
-          :empty="data.products.length ? undefined : 'No retail products were sold in this period.'"
+      <ReportingTable
+        title="Best-selling products"
+        :columns="['Product', 'Units sold']"
+        :empty="data.sales.products.length ? undefined : 'No matching records.'"
+      >
+        <tr
+          v-for="row in data.sales.products"
+          :key="row.MaSP"
         >
-          <tr
-            v-for="product in data.products"
-            :key="product.id"
-          >
-            <td>{{ product.name }}</td>
+          <td>{{ row.TenSP }}</td>
 
-            <td>{{ product.units }}</td>
-          </tr>
-        </ReportingTable>
-      </div>
+          <td>{{ row.SoLuongBan }}</td>
+        </tr>
+      </ReportingTable>
 
       <ReportingTable
         title="Occupancy by hour"
-        :columns="['Time slot', 'Members present', 'Occupancy']"
-        :description="reportingDateLabel(data.branch.attendanceDate) + ' · ' + data.branch.capacity + ' places. Each member counts once per slot they attended.'"
+        :columns="['Hour', 'Members', 'Occupancy']"
+        :empty="data.occupancy.length ? undefined : 'No matching records.'"
       >
         <tr
-          v-for="slot in data.attendance"
-          :key="slot.starts"
+          v-for="row in data.occupancy"
+          :key="row.KhungGio"
         >
-          <td class="whitespace-nowrap tabular-nums">
-            {{ slot.starts }} – {{ slot.ends }}
-          </td>
+          <td>{{ row.KhungGio }}:00</td>
 
-          <td>{{ slot.members }}</td>
+          <td>{{ row.SoHoiVien }}</td>
 
-          <td>
-            <div class="flex items-center gap-3">
-              <span class="w-16 tabular-nums">{{ slot.occupancy }}%</span>
+          <td>{{ row.TyLeLapDay }}%</td>
+        </tr>
+      </ReportingTable>
 
-              <span
-                aria-hidden="true"
-                class="h-2 w-20 overflow-hidden rounded-full bg-elevated sm:w-36"
-              >
-                <span
-                  class="block h-full rounded-full bg-brand-violet"
-                  :style="{ width: Math.min(slot.occupancy, 100) + '%' }"
-                />
-              </span>
-            </div>
-          </td>
+      <ReportingTable
+        title="Trainer performance"
+        :columns="['Trainer', 'Sessions', 'Average rating']"
+        :empty="data.trainers.length ? undefined : 'No matching records.'"
+      >
+        <tr
+          v-for="row in data.trainers"
+          :key="row.MaNV"
+        >
+          <td>{{ row.HoTen }}</td>
+
+          <td>{{ row.SoBuoiDay }}</td>
+
+          <td>{{ row.DiemTrungBinh ?? '—' }}</td>
         </tr>
       </ReportingTable>
     </div>
@@ -92,18 +129,16 @@
 </template>
 
 <script setup lang="ts">
-import type { BranchReport, ReportFilter } from '#shared/types/reporting'
-
 definePageMeta({
   middleware: 'authorization',
   roles: ['manager'],
   staffLink: { label: 'Branch overview', icon: 'i-lucide-chart-column' }
 })
 
-const filter = ref<ReportFilter>({ date: reportingToday(), period: 'month' })
-const { user } = useUserSession()
-const { data, error, refresh, status } = await useFetch<BranchReport>('/api/reporting/branch', {
-  key: 'branch-report-' + user.value?.profileId,
-  query: filter
-})
+const store = useReportStore()
+const to = ref(reportingToday())
+const from = ref(to.value.slice(0, 8) + '01')
+const date = ref(to.value)
+const branchId = ref<number>()
+const { data, loading, load } = useReportRequest(() => store.branch(Number(branchId.value), date.value, { from: from.value, to: to.value }))
 </script>

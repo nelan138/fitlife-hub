@@ -53,3 +53,11 @@ props: member (optional MemberProfile to edit), busy (submission in progress)
 slots: none
 
 emit: submit (validated MemberProfileInput), invalid (validation message), cancel (close the form)
+
+## BranchIdField
+
+props: modelValue (branch ID)
+
+slots: none
+
+emit: update:modelValue (numeric branch ID)
