@@ -1,5 +1,9 @@
 # Repository Guidelines
 
+## Commits
+
+- Commit each completed task separately before starting the next one.
+
 ## Changes Requiring a User Decision
 
 - If a necessary change falls outside the agreed scope or differs from what the user would reasonably expect, notify the user, explain why the change is needed and what it would affect, and wait for their decision before making it.
