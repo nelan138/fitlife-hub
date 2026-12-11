@@ -191,70 +191,15 @@
         class="club-panel space-y-5"
         tabindex="-1"
       >
-        <form
-          class="space-y-4"
-          @submit.prevent="confirmChange"
-        >
-          <div class="space-y-1">
-            <h2 class="font-headline text-xl font-semibold">
-              {{ selected.name }}
-            </h2>
-
-            <p class="text-sm text-muted">
-              {{ selected.stock ?? 0 }} units on hand · {{ catalog?.branch.name }}
-            </p>
-          </div>
-
-          <label class="club-field">
-            Stock operation
-            <select
-              v-model="operation"
-              @change="quantity = null"
-            >
-              <option value="receive">Receive stock</option>
-
-              <option value="adjust">Adjust stock</option>
-            </select>
-          </label>
-
-          <label class="club-field">
-            {{ operation === 'receive' ? 'Units received' : 'Quantity change (+ or −)' }}
-            <input
-              v-model.number="quantity"
-              type="number"
-              :min="operation === 'receive' ? 1 : -(selected.stock ?? 0)"
-              :max="2147483647 - (selected.stock ?? 0)"
-              step="1"
-              required
-            >
-          </label>
-
-          <p
-            v-if="validChange"
-            class="text-sm"
-          >
-            Projected stock <strong>{{ (selected.stock ?? 0) + Number(quantity) }} units</strong>
-          </p>
-
-          <div class="flex flex-wrap gap-2">
-            <UButton
-              type="submit"
-              color="neutral"
-              :disabled="!validChange || busy"
-            >
-              {{ operation === 'receive' ? 'Receive stock' : 'Apply adjustment' }}
-            </UButton>
-
-            <UButton
-              type="button"
-              color="neutral"
-              variant="outline"
-              @click="closeForm"
-            >
-              Cancel
-            </UButton>
-          </div>
-        </form>
+        <StockAdjustmentForm
+          :key="selected.id"
+          :item-name="selected.name"
+          :branch-name="branch.name"
+          :stock="selected.stock ?? 0"
+          :busy="busy"
+          @submit="confirmChange"
+          @cancel="closeForm"
+        />
       </section>
     </div>
   </NuxtLayout>
@@ -288,41 +233,29 @@ const { data: catalog, status, error, refresh } = await usePageData('inventory-'
 }, { watch: [branch, scope] })
 const query = filters.field('q')
 const selectedId = ref<number | null>(null)
-const operation = ref<'receive' | 'adjust'>('receive')
-const quantity = ref<number | string | null>(null)
 const notification = ref('')
 const busy = ref(false)
 const managementPanel = ref<HTMLElement | null>(null)
 
 const products = computed(() => filterCommerceItems(catalog.value?.items ?? [], query.value))
 const selected = computed(() => catalog.value?.items.find(item => item.id === selectedId.value))
-const validChange = computed(() => {
-  const delta = quantity.value
-  if (!selected.value || typeof delta !== 'number' || !Number.isInteger(delta) || delta === 0) return false
-  const stock = (selected.value.stock ?? 0) + delta
-  return stock >= 0 && stock <= 2147483647 && (operation.value === 'adjust' || delta > 0)
-})
-
 function choose(item: CommerceItem) {
   selectedId.value = item.id
-  operation.value = 'receive'
-  quantity.value = null
   notification.value = ''
   requestAnimationFrame(() => managementPanel.value?.focus())
 }
 
 function closeForm() {
   selectedId.value = null
-  quantity.value = null
 }
 
-async function confirmChange() {
-  if (!selected.value || !validChange.value || busy.value) return
+async function confirmChange(quantity: number) {
+  if (!canManage.value || !selected.value || busy.value) return
   if (!branch.value || catalog.value?.branch.id !== branch.value.id || status.value !== 'success') return
   busy.value = true
   const item = selected.value
   try {
-    await store.adjust(branch.value.id, item.id, Number(quantity.value))
+    await store.adjust(branch.value.id, item.id, quantity)
     notification.value = item.name + ' stock updated.'
   } catch (error) {
     toast.add({ title: commerceRejected(error) ? commerceFailure(error) : 'Stock change status unknown. Check the refreshed balance before adjusting again.', color: 'error' })

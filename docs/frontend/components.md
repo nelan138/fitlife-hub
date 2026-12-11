@@ -90,7 +90,7 @@ emit: submit (whole-number score from 1 to 5)
 
 ## StaffEmploymentForm
 
-props: employee (when editing), branches (when hiring), busy
+props: employee (when editing), branches (when hiring), canEnd (termination allowed), busy
 slots: none
 emit: hire, update, end (confirmed termination), invalid (validation message)
 
@@ -179,3 +179,9 @@ emit: submit (validated catalog entry), invalid (validation message)
 props: cart (lines with current prices, stock, and availability), memberId, branchId, isPlan, busy, ready, today
 slots: none
 emit: edit (changed line), remove (item ID), submit (validated invoice request), invalid (validation message)
+
+## StockAdjustmentForm
+
+props: itemName, branchName, stock, busy
+slots: none
+emit: submit (validated quantity change), cancel

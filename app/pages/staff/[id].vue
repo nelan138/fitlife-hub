@@ -186,8 +186,9 @@
 
       <StaffEmploymentForm
         v-if="user?.role === 'executive'"
-        :key="'employment-' + data.employee.id"
+        :key="data.employee.id + '/' + contactRevision"
         :employee="data.employee"
+        :can-end="data.employee.id !== user?.profileId"
         :busy="busy"
         @invalid="toast.add({ title: $event, color: 'error' })"
         @end="endEmployment"
@@ -237,6 +238,7 @@ const earningsColumns = computed(() => {
 const monthlyCommission = computed(() => data.value?.earnings.reduce((sum, row) => sum + (row.commission ?? 0), 0) ?? 0)
 const { busy, run } = useClubAction()
 const toast = useToast()
+const contactRevision = ref(0)
 
 function saveSalary(amount: number) {
   if (user.value?.role !== 'executive') return
@@ -262,6 +264,7 @@ function updateContact(input: StaffContactInput) {
   return run(async function () {
     await store.update(id, input)
     await refresh()
+    contactRevision.value++
   }, 'Contact details saved.')
 }
 

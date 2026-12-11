@@ -137,7 +137,7 @@
       </form>
 
       <div
-        v-if="staffId && staffId !== user?.profileId"
+        v-if="canEnd"
         class="space-y-3 border-t border-default pt-5"
       >
         <UButton
@@ -182,14 +182,13 @@ import type { StaffProfile } from '#shared/types/reporting'
 import { staffHire, staffContact } from '#shared/staff-input'
 import type { StaffContactInput, StaffHireInput } from '#shared/staff-input'
 
-const props = defineProps<{ employee?: StaffProfile['employee'], busy: boolean, branches?: { id: number, name: string }[] }>()
+const props = defineProps<{ employee?: StaffProfile['employee'], busy: boolean, canEnd?: boolean, branches?: { id: number, name: string }[] }>()
 const emit = defineEmits<{
   hire: [input: StaffHireInput]
   update: [input: StaffContactInput]
   end: []
   invalid: [message: string]
 }>()
-const { user } = useUserSession()
 const staffId = computed(() => props.employee?.id)
 const open = ref(false)
 const confirming = ref(false)
@@ -213,6 +212,6 @@ function save() {
 }
 
 function endEmployment() {
-  if (confirming.value) emit('end')
+  if (props.canEnd && confirming.value) emit('end')
 }
 </script>
