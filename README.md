@@ -16,9 +16,21 @@ To stop, press Ctrl+C in the Nuxt terminal, then run `docker stop fitlife_hub-sq
 
 ## Local sample accounts
 
-Sign in at `/login` with a [local sample account](docs/data/accounts.md) to open `/dashboard`.
+Sign in at `/login` with a [local sample account](docs/data/accounts.md) to open the workspace for that role.
 
-The local launcher runs the schema and sample SQL from `server/sql/`. Existing accounts keep their passwords on restart.
+## Database setup
+
+The launcher creates the 16 tables from the report’s physical design, installs the website extensions and loads one stored procedure per file. It seeds the 12 branches and sample accounts once. [Table definitions](server/sql/create-tables.sql) · [Website extensions](server/sql/app-support.sql) · [Procedures by feature](server/sql/procedures)
+
+Run `npm run local -- --setup-only` to apply schema updates while Nuxt is running. New gate scans use whole seconds. If an existing database contains scans with milliseconds, setup keeps their original precision.
+
+The app records club activity in Vietnam local time. While the server runs, a minute timer closes forgotten gate visits at the branch’s closing time and advances the 12-month loyalty window when a new day starts. Startup catches up after downtime. Staff record the payment method taken at the desk and can print the receipt.
+
+## Verification
+
+With the local SQL container running, `npm run test:workflows` builds the app, applies the database scripts twice to a disposable database, and tests the six roles through HTTP. It removes that test database on exit. Run `npm run lint` and `npm run typecheck` for the code checks.
+
+[Role routes](docs/web/routes.md) · [Website specification](docs/context/website_spec.md)
 
 ## Production sessions
 
