@@ -434,3 +434,28 @@ Used by: POST /api/catalog/:section and useCatalogStore.save().
 Tables involved: the five catalog tables above.
 Properties: branches, services, plans, products or tiers.
 Used by: executive catalog section selection.
+
+## StaffEmployee
+Tables involved: NhanVien, CongTac, ChiNhanh, LichHenPT.
+Properties: id, name, phone, jobTitle, branchId, branch, active.
+Used by: staff directory API and staff store.
+
+## StaffDirectory
+Tables involved: NhanVien, CongTac, ChiNhanh, LichHenPT.
+Properties: employees, branches, branchCommissions, trainerCommissions.
+Used by: staff store and directory page.
+
+## StaffProfile
+Tables involved: NhanVien, CongTac, ChiNhanh, LichHenPT.
+Properties: employee, assignments, overall, earnings, destinations.
+Used by: staff profile API, staff store and profile page.
+
+## StaffContactInput
+Tables involved: NhanVien, CongTac, ChiNhanh, LichHenPT.
+Properties: name, phone, email and optional password.
+Used by: staff update API and employment form.
+
+## StaffHireInput
+Tables involved: NhanVien, CongTac, ChiNhanh, LichHenPT.
+Properties: contact data, job, salary and branchId.
+Used by: staff creation API and employment form.

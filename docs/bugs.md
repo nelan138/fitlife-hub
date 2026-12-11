@@ -71,3 +71,11 @@
 **What** — Both screens requested a missing catalog. The editor also submitted branch-specific product prices absent from the schema.
 
 **Status** — **Resolved.** The catalog exposes branch plans to members and validates executive edits against the current schema and purchased plan terms.
+
+## Staff pages used retired reporting and employment routes
+
+**Where** — [Staff directory](../app/pages/staff/index.vue), [staff profile](../app/pages/staff/%5Bid%5D.vue) and [employment form](../app/components/StaffEmploymentForm.vue).
+
+**What** — Staff profiles, employment changes and commission reports requested unavailable routes. Transfers omitted the effective date.
+
+**Status** — **Resolved.** Staff screens use scoped personnel reads and writes. Transfers and commissions use the existing APIs with their required date and rate.

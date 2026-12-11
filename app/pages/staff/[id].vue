@@ -96,7 +96,7 @@
 
         <form
           class="club-form max-w-xl"
-          @submit.prevent="month = selectedMonth"
+          @submit.prevent="applyPeriod"
         >
           <label class="club-field">
             <span>Session month</span>
@@ -106,6 +106,22 @@
               type="month"
               min="0001-01"
               max="9998-12"
+              required
+            >
+          </label>
+
+          <label
+            v-if="user?.role !== 'manager'"
+            class="club-field"
+          >
+            <span>Commission rate (%)</span>
+
+            <input
+              v-model.number="selectedRate"
+              type="number"
+              min="0"
+              max="100"
+              step="1"
               required
             >
           </label>
@@ -135,14 +151,14 @@
 
             <td>{{ earning.reviews }}</td>
 
-            <td v-if="user?.role !== 'manager'">
+            <td v-if="rate !== null && user?.role !== 'manager'">
               {{ reportingMoney(earning.commission ?? 0) }}
             </td>
           </tr>
         </ReportingTable>
 
         <p
-          v-if="user?.role !== 'manager'"
+          v-if="rate !== null && user?.role !== 'manager'"
           class="text-sm font-semibold"
         >
           Total monthly commission · {{ reportingMoney(monthlyCommission) }}
@@ -176,7 +192,7 @@
       <StaffEmploymentForm
         v-if="user?.role === 'executive'"
         :key="'employment-' + data.employee.id"
-        :staff-id="data.employee.id"
+        :employee="data.employee"
         @changed="refresh()"
       />
     </div>
@@ -184,8 +200,6 @@
 </template>
 
 <script setup lang="ts">
-import type { StaffProfile } from '#shared/types/reporting'
-
 definePageMeta({
   middleware: 'authorization',
   roles: ['trainer', 'manager', 'executive', 'sales', 'reception'],
@@ -200,11 +214,13 @@ const month = ref(typeof monthParam === 'string' && /^(?!0000|9999)\d{4}-(0[1-9]
   ? monthParam
   : reportingToday().slice(0, 7))
 const selectedMonth = ref(month.value)
+const selectedRate = ref<number | null>(null)
+const rate = ref<number | null>(null)
+const store = useStaffStore()
 const employeeId = computed(() => String(route.params.id))
-const { data, error, refresh, status } = await useFetch<StaffProfile>(() => '/api/reporting/staff/' + employeeId.value, {
-  key: computed(() => 'staff-profile-' + user.value?.profileId + '-' + employeeId.value),
-  query: { month }
-})
+const { data, error, refresh, status } = await useAsyncData(computed(() => 'staff-profile-' + user.value?.profileId + '-' + employeeId.value),
+  () => store.profile(Number(employeeId.value), month.value, user.value?.role === 'manager' ? null : rate.value, user.value?.role === 'executive'),
+  { watch: [month, rate] })
 const contact = computed(() => {
   const employee = data.value?.employee
   if (!employee) return []
@@ -219,8 +235,12 @@ const contact = computed(() => {
 })
 const earningsColumns = computed(() => {
   const columns = ['Teaching branch', 'Sessions', 'Average rating', 'Reviews']
-  if (user.value?.role !== 'manager') columns.push('Commission')
+  if (rate.value !== null && user.value?.role !== 'manager') columns.push('Commission')
   return columns
 })
 const monthlyCommission = computed(() => data.value?.earnings.reduce((sum, row) => sum + (row.commission ?? 0), 0) ?? 0)
+function applyPeriod() {
+  month.value = selectedMonth.value
+  rate.value = typeof selectedRate.value === 'number' ? selectedRate.value : null
+}
 </script>

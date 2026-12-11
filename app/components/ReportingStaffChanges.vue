@@ -16,7 +16,7 @@
             v-model.number="salary"
             type="number"
             min="1"
-            max="999999999999"
+            max="2147483647"
             step="1"
             required
           >
@@ -91,6 +91,7 @@
 import type { StaffProfile } from '#shared/types/reporting'
 
 const props = defineProps<{ profile: StaffProfile }>()
+const store = useStaffStore()
 const emit = defineEmits<{ saved: [] }>()
 const salary = ref<number | null>(props.profile.employee.salary)
 const destination = ref('')
@@ -99,25 +100,26 @@ const failure = ref('')
 const message = ref('')
 
 async function saveSalary() {
-  await save('salary', { salary: salary.value }, 'Base salary updated.')
+  const amount = salary.value
+  if (!amount) return
+  await save(() => store.salary(props.profile.employee.id, amount), 'Base salary updated.')
 }
 
 async function transfer() {
   const branch = props.profile.destinations.find(item => String(item.id) === destination.value)
   if (!branch) return
-  if (await save('transfer', { branchId: branch.id }, 'Assignment updated to ' + branch.name + '.')) {
+  if (await save(() => store.transfer(props.profile.employee.id, branch.id, reportingToday()), 'Assignment updated to ' + branch.name + '.')) {
     destination.value = ''
   }
 }
 
-async function save(action: 'salary' | 'transfer', body: { salary: number | null } | { branchId: number }, success: string) {
+async function save(action: () => Promise<unknown>, success: string) {
   if (busy.value) return false
   busy.value = true
   failure.value = ''
   message.value = ''
   try {
-    const base = '/api/reporting/staff/' + props.profile.employee.id
-    await $fetch(base + '/' + action, { method: 'POST', body })
+    await action()
     message.value = success
     emit('saved')
     return true

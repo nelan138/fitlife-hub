@@ -101,3 +101,13 @@ props: bookingId, rating
 slots: none
 
 emit: rated
+
+## StaffEmploymentForm
+props: optional employee for editing and branches for hiring.
+slots: none.
+emit: changed after a successful employment change.
+
+## ReportingStaffChanges
+props: staff profile.
+slots: none.
+emit: saved after a salary change or transfer.

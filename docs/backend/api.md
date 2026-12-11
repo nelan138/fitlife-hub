@@ -421,3 +421,63 @@ input: CatalogInput fields for the selected branches, services, plans, products 
 output: Saved id or tier name
 
 error on: Executive access required, invalid fields, duplicates or conflict with existing data.
+
+## /api/staff
+
+method: GET
+
+input: none
+
+output: StaffEmployee[] for the requester’s scope
+
+error on: Invalid input, unauthorized role or profile, unavailable employee, or conflicting assignment or account.
+
+## /api/staff/:staffId
+
+method: GET
+
+input: Month (YYYY-MM)
+
+output: Employee details, visible assignments and trainer performance
+
+error on: Invalid input, unauthorized role or profile, unavailable employee, or conflicting assignment or account.
+
+## /api/staff
+
+method: POST
+
+input: StaffHireInput
+
+output: Created employee id
+
+error on: Invalid input, unauthorized role or profile, unavailable employee, or conflicting assignment or account.
+
+## /api/staff/:staffId
+
+method: PUT
+
+input: StaffContactInput
+
+output: Employee id
+
+error on: Invalid input, unauthorized role or profile, unavailable employee, or conflicting assignment or account.
+
+## /api/staff/:staffId/salary
+
+method: PUT
+
+input: salary (positive integer)
+
+output: 204
+
+error on: Invalid input, unauthorized role or profile, unavailable employee, or conflicting assignment or account.
+
+## /api/staff/:staffId
+
+method: DELETE
+
+input: staffId
+
+output: 204; closes employment and disables sign-in
+
+error on: Invalid input, unauthorized role or profile, unavailable employee, or conflicting assignment or account.

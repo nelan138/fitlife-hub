@@ -95,6 +95,7 @@
 
       <StaffEmploymentForm
         v-if="executive"
+        :branches="data.branches"
         @changed="refresh()"
       />
 
@@ -108,7 +109,7 @@
 
         <form
           class="club-form max-w-xl"
-          @submit.prevent="month = selectedMonth"
+          @submit.prevent="applyPeriod"
         >
           <label class="club-field">
             <span>Commission month</span>
@@ -122,6 +123,19 @@
             >
           </label>
 
+          <label class="club-field">
+            <span>Commission rate (%)</span>
+
+            <input
+              v-model.number="selectedRate"
+              type="number"
+              min="0"
+              max="100"
+              step="1"
+              required
+            >
+          </label>
+
           <button
             type="submit"
             class="club-button"
@@ -130,7 +144,10 @@
           </button>
         </form>
 
-        <div class="grid gap-7 xl:grid-cols-2">
+        <div
+          v-if="rate !== null"
+          class="grid gap-7 xl:grid-cols-2"
+        >
           <ReportingTable
             title="Commission by branch"
             :description="monthLabel"
@@ -203,16 +220,17 @@ const { user } = useUserSession()
 const executive = computed(() => user.value?.role === 'executive')
 const month = ref(reportingToday().slice(0, 7))
 const selectedMonth = ref(month.value)
+const selectedRate = ref<number | null>(null)
+const rate = ref<number | null>(null)
+const store = useStaffStore()
 const search = ref('')
 const branchId = ref('')
 const employmentStatus = ref('active')
 const directoryColumns = computed(() => executive.value
   ? ['Employee', 'Role', 'Current branch', 'Phone', 'Status']
   : ['Employee', 'Role', 'Current branch', 'Phone'])
-const { data, error, refresh, status } = await useFetch<StaffDirectory>('/api/reporting/staff', {
-  key: 'staff-directory-' + user.value?.profileId,
-  query: { month }
-})
+const { data, error, refresh, status } = await useAsyncData('staff-directory-' + user.value?.profileId,
+  () => store.directory(month.value, executive.value ? rate.value : null), { watch: [month, rate] })
 const monthLabel = computed(() => reportingMonthLabel(month.value))
 const trainerTotals = computed(() => {
   type Earning = StaffDirectory['trainerCommissions'][number]
@@ -241,5 +259,9 @@ const employees = computed(() => {
 
 function fold(value: string) {
   return value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd')
+}
+function applyPeriod() {
+  month.value = selectedMonth.value
+  rate.value = typeof selectedRate.value === 'number' ? selectedRate.value : null
 }
 </script>

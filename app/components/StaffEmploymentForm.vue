@@ -18,13 +18,7 @@
       </button>
     </div>
 
-    <ReportingError
-      v-if="error"
-      :error="error"
-      @retry="refresh()"
-    />
-
-    <template v-if="open && data && !error">
+    <template v-if="open">
       <form
         class="club-form"
         @submit.prevent="save"
@@ -86,7 +80,7 @@
               >Choose a branch</option>
 
               <option
-                v-for="branch in data.branches"
+                v-for="branch in branches"
                 :key="branch.id"
                 :value="branch.id"
               >{{ branch.name }}</option>
@@ -99,7 +93,7 @@
               v-model.number="form.salary"
               type="number"
               min="1"
-              max="999999999999"
+              max="2147483647"
               required
             >
           </label>
@@ -189,27 +183,24 @@
 </template>
 
 <script setup lang="ts">
-import type { EmploymentFormData } from '#shared/types/employment'
+import type { StaffProfile } from '#shared/types/reporting'
+import { staffHire, staffContact } from '#shared/staff-input'
 import { commerceFailure } from '~/utils/commerce'
 
-const props = defineProps<{ staffId?: number }>()
+const props = defineProps<{ employee?: StaffProfile['employee'], branches?: { id: number, name: string }[] }>()
 const emit = defineEmits<{ changed: [] }>()
 const { user } = useUserSession()
-const endpoint = computed(() => props.staffId ? '/api/employment/' + props.staffId : '/api/employment')
-const { data, error, refresh } = await useFetch<EmploymentFormData>(endpoint)
-const employee = computed(() => data.value?.employee)
+const staffId = computed(() => props.employee?.id)
+const store = useStaffStore()
 const open = ref(false)
 const confirming = ref(false)
 const busy = ref(false)
 const message = ref('')
 const failed = ref(false)
-const form = reactive({
-  name: '', phone: '', email: '', password: '', job: '', branchId: null as number | null, salary: null as number | null
+const form = ref({
+  name: props.employee?.name ?? '', phone: props.employee?.phone ?? '', email: props.employee?.email ?? '',
+  password: '', job: '', branchId: null as number | null, salary: null as number | null
 })
-watch(employee, (contact) => {
-  if (contact) Object.assign(form, { name: contact.name, phone: contact.phone, email: contact.email || '' })
-}, { immediate: true })
-let hireRequest = ''
 
 async function save() {
   if (busy.value) return
@@ -217,22 +208,18 @@ async function save() {
   failed.value = false
   message.value = ''
   try {
-    const contact = { name: form.name, phone: form.phone, email: form.email, password: form.password || undefined }
-    if (props.staffId) {
-      await $fetch(endpoint.value, { method: 'PUT', body: contact })
-      await refresh()
+    const { name, phone, email, password, branchId, salary, job } = form.value
+    const contact = { name, phone, email: email || null, password: password || undefined }
+    if (staffId.value) {
+      await store.update(staffId.value, staffContact.parse(contact))
       message.value = 'Employee contact details saved.'
       emit('changed')
     } else {
-      hireRequest ||= crypto.randomUUID()
-      const result = await $fetch('/api/employment', {
-        method: 'POST', body: { ...contact, branchId: form.branchId, salary: form.salary, job: form.job, requestId: hireRequest }
-      })
-      hireRequest = ''
+      const result = await store.hire(staffHire.parse({ ...contact, branchId, salary, job }))
       emit('changed')
       await navigateTo('/staff/' + result.id)
     }
-    form.password = ''
+    form.value.password = ''
   } catch (error) {
     failed.value = true
     message.value = commerceFailure(error)
@@ -242,15 +229,15 @@ async function save() {
 }
 
 async function endEmployment() {
-  if (!props.staffId || !confirming.value || busy.value) return
+  if (!staffId.value || !confirming.value || busy.value) return
   busy.value = true
   message.value = ''
   try {
-    await $fetch(endpoint.value, { method: 'DELETE', body: { confirm: true } })
+    await store.end(staffId.value)
     confirming.value = false
     open.value = false
-    await refresh()
     emit('changed')
+    await navigateTo('/staff')
   } catch (error) {
     failed.value = true
     message.value = commerceFailure(error)

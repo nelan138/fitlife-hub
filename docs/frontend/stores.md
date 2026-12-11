@@ -61,3 +61,15 @@ states: none
 methods:
 1. read(): visible catalog entries.
 2. save(input): saved ID or tier name.
+
+## staff
+states: none
+
+methods:
+1. directory(month, rate): visible employees and branch and trainer commission totals.
+2. profile(id, month, rate, executive): visible contact details, assignments and trainer performance.
+3. hire(body): creates an employee and returns the ID.
+4. update(id, body): saves employee contact information.
+5. salary(id, salary): sets the employee salary.
+6. transfer(id, branchId, startDate): transfers the employee.
+7. end(id): ends employment and disables sign-in.
