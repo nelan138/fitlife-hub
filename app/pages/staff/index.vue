@@ -1,5 +1,5 @@
 <template>
-  <StaffPortal title="Staff directory">
+  <NuxtLayout name="staff" title="Staff directory">
     <ReportingError
       v-if="error"
       :error="error"
@@ -190,7 +190,7 @@
         </div>
       </section>
     </div>
-  </StaffPortal>
+  </NuxtLayout>
 </template>
 
 <script setup lang="ts">

@@ -1,5 +1,5 @@
 <template>
-  <StaffPortal title="Member bookings">
+  <NuxtLayout name="staff" title="Member bookings">
     <section class="club-panel">
       <ClubMemberPicker @select="memberId = $event" />
     </section>
@@ -41,7 +41,7 @@
         @booked="refresh()"
       />
     </template>
-  </StaffPortal>
+  </NuxtLayout>
 </template>
 
 <script setup lang="ts">

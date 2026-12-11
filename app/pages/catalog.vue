@@ -1,5 +1,5 @@
 <template>
-  <StaffPortal title="Club catalog">
+  <NuxtLayout name="staff" title="Club catalog">
     <nav
       aria-label="Catalog sections"
       class="flex flex-wrap gap-2"
@@ -296,7 +296,7 @@
         </div>
       </form>
     </section>
-  </StaffPortal>
+  </NuxtLayout>
 </template>
 
 <script setup lang="ts">

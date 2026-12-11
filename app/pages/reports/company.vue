@@ -1,5 +1,5 @@
 <template>
-  <StaffPortal title="Company reports">
+  <NuxtLayout name="staff" title="Company reports">
     <form
       class="club-form"
       @submit.prevent="load"
@@ -85,7 +85,7 @@
       :busy="updating"
       @run="maintain"
     />
-  </StaffPortal>
+  </NuxtLayout>
 </template>
 
 <script setup lang="ts">

@@ -1,5 +1,5 @@
 <template>
-  <MemberPortal title="Branches and plans">
+  <NuxtLayout name="member" title="Branches and plans">
     <p
       v-if="error"
       role="alert"
@@ -113,7 +113,7 @@
         </p>
       </section>
     </div>
-  </MemberPortal>
+  </NuxtLayout>
 </template>
 
 <script setup lang="ts">

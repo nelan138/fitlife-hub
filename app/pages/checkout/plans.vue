@@ -1,7 +1,7 @@
 <template>
-  <StaffPortal title="Service plan checkout">
+  <NuxtLayout name="staff" title="Service plan checkout">
     <CommerceCheckout kind="plan" />
-  </StaffPortal>
+  </NuxtLayout>
 </template>
 
 <script setup lang="ts">

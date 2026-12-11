@@ -1,5 +1,5 @@
 <template>
-  <StaffPortal title="Member follow-up">
+  <NuxtLayout name="staff" title="Member follow-up">
     <form
       class="club-form"
       @submit.prevent="load"
@@ -89,7 +89,7 @@
         </tr>
       </ReportingTable>
     </div>
-  </StaffPortal>
+  </NuxtLayout>
 </template>
 
 <script setup lang="ts">

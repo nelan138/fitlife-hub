@@ -1,5 +1,5 @@
 <template>
-  <StaffPortal title="Staff profile">
+  <NuxtLayout name="staff" title="Staff profile">
     <NuxtLink
       v-if="['manager', 'executive'].includes(user?.role ?? '')"
       to="/staff"
@@ -180,7 +180,7 @@
         @changed="refresh()"
       />
     </div>
-  </StaffPortal>
+  </NuxtLayout>
 </template>
 
 <script setup lang="ts">

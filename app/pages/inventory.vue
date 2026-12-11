@@ -1,5 +1,5 @@
 <template>
-  <StaffPortal title="Branch inventory">
+  <NuxtLayout name="staff" title="Branch inventory">
     <label class="club-field">
       Branch
       <select v-model="selectedBranch" :disabled="busy" @change="closeForm">
@@ -247,7 +247,7 @@
         </form>
       </section>
     </div>
-  </StaffPortal>
+  </NuxtLayout>
 </template>
 
 <script setup lang="ts">

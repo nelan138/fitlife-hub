@@ -1,5 +1,5 @@
 <template>
-  <StaffPortal title="Members">
+  <NuxtLayout name="staff" title="Members">
     <section class="club-panel space-y-6">
       <div class="flex flex-wrap items-center justify-between gap-4">
         <h2 class="font-headline text-2xl font-semibold">
@@ -41,7 +41,7 @@
         @cancel="registering = false"
       />
     </section>
-  </StaffPortal>
+  </NuxtLayout>
 </template>
 
 <script setup lang="ts">

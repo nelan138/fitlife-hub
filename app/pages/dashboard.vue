@@ -1,14 +1,14 @@
 <template>
-  <MemberPortal
+  <NuxtLayout name="member"
     v-if="user?.role === 'member'"
     v-slot="{ data }"
     title="Member dashboard"
     feature-heading
   >
     <MemberOverview :data="data" />
-  </MemberPortal>
+  </NuxtLayout>
 
-  <StaffPortal
+  <NuxtLayout name="staff"
     v-else-if="user"
     :title="roleNames[user.role]"
   >
@@ -35,7 +35,7 @@
         />
       </NuxtLink>
     </nav>
-  </StaffPortal>
+  </NuxtLayout>
 </template>
 
 <script setup lang="ts">

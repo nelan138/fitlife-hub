@@ -6,13 +6,6 @@ slots: none
 
 emit: none
 
-## StaffPortal
-
-props: title (workspace title)
-
-slots: default (page content)
-
-emit: none
 
 ## MemberBookings
 
@@ -70,13 +63,6 @@ slots: none
 
 emit: none
 
-## MemberPortal
-
-props: title, featureHeading (optional)
-
-slots: default (member dashboard data)
-
-emit: none
 
 ## TrainingBookingForm
 

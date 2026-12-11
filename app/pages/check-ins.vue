@@ -1,5 +1,5 @@
 <template>
-  <StaffPortal title="Branch check-ins">
+  <NuxtLayout name="staff" title="Branch check-ins">
     <form
       class="club-form"
       @submit.prevent="load"
@@ -68,7 +68,7 @@
       :busy="updating"
       @run="maintain"
     />
-  </StaffPortal>
+  </NuxtLayout>
 </template>
 
 <script setup lang="ts">

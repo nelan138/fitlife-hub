@@ -1,5 +1,5 @@
 <template>
-  <StaffPortal title="Branch invoices">
+  <NuxtLayout name="staff" title="Branch invoices">
     <div class="space-y-6">
       <section class="club-panel space-y-5">
         <div class="flex flex-wrap items-start justify-between gap-4">
@@ -216,7 +216,7 @@
         </button>
       </div>
     </div>
-  </StaffPortal>
+  </NuxtLayout>
 </template>
 
 <script setup lang="ts">

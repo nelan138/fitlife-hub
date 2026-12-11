@@ -1,5 +1,5 @@
 <template>
-  <MemberPortal
+  <NuxtLayout name="member"
     v-if="user?.role === 'member'"
     v-slot="{ data }"
     title="My profile"
@@ -33,9 +33,9 @@
         :data="data"
       />
     </div>
-  </MemberPortal>
+  </NuxtLayout>
 
-  <StaffPortal
+  <NuxtLayout name="staff"
     v-else
     :title="member?.HoTen ?? 'Member record'"
   >
@@ -152,7 +152,7 @@
         </ReportingTable>
       </template>
     </section>
-  </StaffPortal>
+  </NuxtLayout>
 </template>
 
 <script setup lang="ts">
