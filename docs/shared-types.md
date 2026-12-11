@@ -1,0 +1,311 @@
+## MemberLookupQuery
+
+Tables involved: `HoiVien`
+
+Properties: Exactly one string field. `memberId` matches `MaHV`, `phone` matches `SDT`, and `citizenId` matches `CCCD`. Phone and citizen ID preserve leading zeros.
+
+Used by: `GET /api/members`
+
+## MemberLookupResult
+
+Tables involved: `HoiVien`
+
+Properties: `MaHV` (numeric member ID), `HoTen` (full name), `SDT` (phone), `CCCD` (citizen ID), `TenHang` (tier name or null), `DiemLoyalty` (points), and `TongChiTieu12T` (spending in the past 12 months).
+
+Used by: `GET /api/members` returns an array of this type.
+
+## DateQuery
+
+Tables involved: CongTac, ChiNhanh, LichHenPT, CheckIn
+
+Properties: date (YYYY-MM-DD)
+
+Used by: `GET /api/branches/:branchId/check-ins`, `GET /api/trainers/:trainerId/availability`, `GET /api/trainers/:trainerId/branches`, `GET /api/branches/:branchId/occupancy`
+
+## PeriodQuery
+
+Tables involved: HoaDon, LichHenPT
+
+Properties: from and to (inclusive YYYY-MM-DD dates in chronological order)
+
+Used by: `GET /api/branches/:branchId/revenue`, `GET /api/branches/:branchId/best-sellers`, `GET /api/branches/:branchId/trainer-performance`, `GET /api/reports/revenue`
+
+## CommissionQuery
+
+Tables involved: LichHenPT, ChiTietHD_GDV, GoiDichVu
+
+Properties: month (1–12), year (1–9999), rate (integer percentage 0–100), each as a digit string
+
+Used by: `GET /api/reports/commissions`, `GET /api/trainers/:trainerId/statement`
+
+## FollowUpQuery
+
+Tables involved: HoaDon, CheckIn
+
+Properties: expiringDays and absentDays (nonnegative integer day counts as digit strings, within the SQL INT and DATE ranges)
+
+Used by: `GET /api/branches/:branchId/member-follow-ups`
+
+## ProductQuery
+
+Tables involved: SanPham, TonKho
+
+Properties: keyword (up to 100 characters, empty string matches all)
+
+Used by: `GET /api/branches/:branchId/products`
+
+## GateEntry
+
+Tables involved: CheckIn
+
+Properties: branchId (positive integer), device (1–10 printable ASCII characters with a non-space character)
+
+Used by: `POST /api/members/:memberId/check-ins`
+
+## BookingRequest
+
+Tables involved: HoaDon, ChiTietHD_GDV, GoiDichVu, LichHenPT
+
+Properties: memberId, invoiceId, planId, trainerId, branchId (positive integers), startsAt (local YYYY-MM-DDTHH:00:00)
+
+Used by: `POST /api/bookings`
+
+## BookingRating
+
+Tables involved: LichHenPT
+
+Properties: score (integer from 1 to 5)
+
+Used by: `PUT /api/members/:memberId/bookings/:bookingId/rating`
+
+## StockAdjustment
+
+Tables involved: TonKho
+
+Properties: quantity (signed, nonzero integer stock change)
+
+Used by: `POST /api/branches/:branchId/products/:productId/adjustments`
+
+## EmployeeTransfer
+
+Tables involved: CongTac, NhanVien
+
+Properties: branchId (destination), startDate (YYYY-MM-DD)
+
+Used by: `POST /api/staff/:staffId/transfers`
+
+## InvoiceRequest
+
+Tables involved: HoaDon, ChiTietHD_GDV, ChiTietHD_SP, TonKho
+
+Properties: memberId, branchId, discount (nonnegative integer), paymentMethod (Tiền mặt, VNPay, or Thẻ), kind and nonempty items. Gói dịch vụ items contain planId and startDate. Sản phẩm items contain productId and quantity (1–32767).
+
+Used by: `POST /api/invoices`
+
+## MemberEligibility
+
+Tables involved: HoiVien, HoaDon, ChiTietHD_GDV, GoiDichVu
+
+Properties: `CoQuyen: boolean`
+
+Used by: `GET /api/members/:memberId/eligibility`
+
+## MemberVisit
+
+Tables involved: CheckIn
+
+Properties: `MaCN: number`, `ThoiGianVao: string`, `ThoiGianRa: string|null`
+
+Used by: `GET /api/members/:memberId/history`, `POST /api/members/:memberId/check-ins`, `POST /api/members/:memberId/check-out`, `PUT /api/members/:memberId/bookings/:bookingId/cancellation`, `PUT /api/members/:memberId/bookings/:bookingId/rating`
+
+## TrainingBooking
+
+Tables involved: LichHenPT, HoaDon
+
+Properties: `MaLH: number`, `NgayGioTap: string`, `TrangThai: string`, `DiemDanhGia: number|null`, `MaNV: number`, `MaCN: number`
+
+Used by: `GET /api/members/:memberId/history`, `POST /api/members/:memberId/check-ins`, `POST /api/members/:memberId/check-out`, `PUT /api/members/:memberId/bookings/:bookingId/cancellation`, `PUT /api/members/:memberId/bookings/:bookingId/rating`
+
+## MemberHistory
+
+Tables involved: CheckIn, LichHenPT, HoaDon
+
+Properties: `visits: MemberVisit[]`, `bookings: TrainingBooking[]`
+
+Used by: `GET /api/members/:memberId/history`
+
+## DailyVisit
+
+Tables involved: CheckIn, HoiVien
+
+Properties: `KhungGio: number`, `MaHV: number`, `HoTen: string`, `ThoiGianVao: string`, `ThoiGianRa: string|null`
+
+Used by: `GET /api/branches/:branchId/check-ins`
+
+## TrainerSlot
+
+Tables involved: CongTac, ChiNhanh, LichHenPT
+
+Properties: `GioTrong: number`
+
+Used by: `GET /api/trainers/:trainerId/availability`, `POST /api/bookings`
+
+## TrainerBranch
+
+Tables involved: CongTac
+
+Properties: `MaCN: number`
+
+Used by: `GET /api/trainers/:trainerId/branches`
+
+## BranchProduct
+
+Tables involved: SanPham, TonKho
+
+Properties: `MaSP: number`, `TenSP: string`, `LoaiSP: string`, `GiaBan: number`, `SoLuongTon: number`
+
+Used by: `GET /api/branches/:branchId/products`
+
+## StockItem
+
+Tables involved: SanPham, TonKho
+
+Properties: `MaSP: number`, `TenSP: string`, `LoaiSP: string`, `SoLuongTon: number`
+
+Used by: `GET /api/branches/:branchId/inventory`
+
+## BranchRevenue
+
+Tables involved: HoaDon, ChiTietHD_GDV, ChiTietHD_SP
+
+Properties: `DoanhThu: number|null`
+
+Used by: `GET /api/branches/:branchId/revenue`
+
+## CompanyRevenue
+
+Tables involved: ChiNhanh, HoaDon, ChiTietHD_GDV, ChiTietHD_SP
+
+Properties: `MaCN: number`, `TenCN: string`, `DoanhThu: number`
+
+Used by: `GET /api/reports/revenue`
+
+## OccupancyHour
+
+Tables involved: ChiNhanh, CheckIn
+
+Properties: `KhungGio: number`, `SoHoiVien: number`, `TyLeLapDay: number`
+
+Used by: `GET /api/branches/:branchId/occupancy`
+
+## TopPlan
+
+Tables involved: HoaDon, ChiTietHD_GDV, GoiDichVu
+
+Properties: `TenGoi: string`, `DoanhThu: number`
+
+Used by: `GET /api/reports/top-plans`
+
+## PlanSales
+
+Tables involved: HoaDon, ChiTietHD_GDV, GoiDichVu
+
+Properties: `MaGoi: number`, `TenGoi: string`, `SoLuongBan: number`
+
+Used by: `GET /api/branches/:branchId/best-sellers`
+
+## ProductSales
+
+Tables involved: HoaDon, ChiTietHD_SP, SanPham
+
+Properties: `MaSP: number`, `TenSP: string`, `SoLuongBan: number`
+
+Used by: `GET /api/branches/:branchId/best-sellers`
+
+## BestSellerReport
+
+Tables involved: HoaDon, ChiTietHD_GDV, GoiDichVu, ChiTietHD_SP, SanPham
+
+Properties: `plans: PlanSales[]`, `products: ProductSales[]`
+
+Used by: `GET /api/branches/:branchId/best-sellers`
+
+## ExpiringMembership
+
+Tables involved: HoaDon, ChiTietHD_GDV, GoiDichVu
+
+Properties: `MaHV: number`, `NgayHetHan: string`
+
+Used by: `GET /api/branches/:branchId/member-follow-ups`
+
+## InactiveMember
+
+Tables involved: HoaDon, CheckIn
+
+Properties: `MaHV: number`, `LanVaoCuoi: string|null`
+
+Used by: `GET /api/branches/:branchId/member-follow-ups`
+
+## FollowUpReport
+
+Tables involved: HoaDon, ChiTietHD_GDV, GoiDichVu, CheckIn
+
+Properties: `expiring: ExpiringMembership[]`, `inactive: InactiveMember[]`
+
+Used by: `GET /api/branches/:branchId/member-follow-ups`
+
+## TierDistribution
+
+Tables involved: HoiVien
+
+Properties: `Hang: string`, `SoHoiVien: number`, `TyLe: number`
+
+Used by: `GET /api/reports/member-tiers`
+
+## TrainerPerformance
+
+Tables involved: LichHenPT, NhanVien
+
+Properties: `MaNV: number`, `HoTen: string`, `SoBuoiDay: number`, `DiemTrungBinh: number|null`
+
+Used by: `GET /api/branches/:branchId/trainer-performance`
+
+## MonthlyCommission
+
+Tables involved: LichHenPT, ChiTietHD_GDV, GoiDichVu
+
+Properties: `MaNV: number`, `MaCN: number`, `SoBuoi: number`, `HoaHong: number`
+
+Used by: `GET /api/reports/commissions`
+
+## TrainerCommission
+
+Tables involved: LichHenPT, ChiTietHD_GDV, GoiDichVu
+
+Properties: `MaCN: number`, `SoBuoi: number`, `HoaHong: number`
+
+Used by: `GET /api/trainers/:trainerId/statement`
+
+## WorkAssignment
+
+Tables involved: CongTac, ChiNhanh
+
+Properties: `MaCN: number`, `TenCN: string`, `NgayBatDau: string`, `NgayKetThuc: string|null`
+
+Used by: `GET /api/trainers/:trainerId/statement`
+
+## TrainerStatement
+
+Tables involved: LichHenPT, ChiTietHD_GDV, GoiDichVu, CongTac, ChiNhanh
+
+Properties: `commission: TrainerCommission[]`, `assignments: WorkAssignment[]`
+
+Used by: `GET /api/trainers/:trainerId/statement`
+
+## CreatedInvoice
+
+Tables involved: HoaDon
+
+Properties: `MaHD: number`
+
+Used by: `POST /api/invoices`

@@ -1,36 +1,21 @@
 # FitLife Hub
 
-## Run locally
+## Local database
 
-On x86-64 Linux, start Docker and use Node.js 22.12+ with npm. From the project directory run:
+On x86-64 Linux with `flock` (util-linux), start Docker and install the project dependencies with Node.js 22.12+ and npm. From the project directory run:
 
 ```bash
-npm run local
+npm ci
+npm run db:setup
 ```
 
-The first run downloads SQL Server 2022 Developer and installs missing Node dependencies. The launcher creates the `FitLifeHub` database, connects with a dedicated application login, and starts Nuxt. Open the local URL printed by Nuxt. Visit `/api/health/db` to check the connection from the app. It should return `{"database":"FitLifeHub"}`.
+Setup starts SQL Server 2022 Developer on `127.0.0.1:1433`, creates `FitLifeHubLocal`, installs the 14 tables and 33 stored procedures, and tests the `fitlife_app` login. Setup stops the container when it finishes. New databases start empty. Rerun the same command to refresh the procedures while preserving data.
 
-Credentials are generated once in the Git-ignored `.env.sqlserver` file. Keep it with the database volume. SQL Server listens on the loopback interface. Application data persists across restarts in the Docker volume `fitlife_hub_sqlserver-data`.
+Credentials are stored in the Git-ignored `.env.sqlserver`. Keep this file with the Docker volume `fitlife_hub_sqlserver-data`. Stopping the container preserves the volume.
 
-To stop, press Ctrl+C in the Nuxt terminal, then run `docker stop fitlife_hub-sqlserver-1`. Run `npm run local` again to resume.
+## Run Nuxt locally
 
-## Local sample accounts
-
-Sign in at `/login` with a [local sample account](docs/data/accounts.md) to open the workspace for that role.
-
-## Database setup
-
-The launcher creates the 16 tables from the report’s physical design, installs the website extensions and loads one stored procedure per file. It seeds the 12 branches and sample accounts once. [Table definitions](server/sql/create-tables.sql) · [Website extensions](server/sql/app-support.sql) · [Procedures by feature](server/sql/procedures)
-
-Run `npm run local -- --setup-only` to apply schema updates while Nuxt is running. New gate scans use whole seconds. If an existing database contains scans with milliseconds, setup keeps their original precision.
-
-The app records club activity in Vietnam local time. While the server runs, a minute timer closes forgotten gate visits at the branch’s closing time and advances the 12-month loyalty window when a new day starts. Startup catches up after downtime. Staff record the payment method taken at the desk and can print the receipt.
-
-## Verification
-
-With the local SQL container running, `npm run test:workflows` builds the app, applies the database scripts twice to a disposable database, and tests the six roles through HTTP. It removes that test database on exit. Run `npm run lint` and `npm run typecheck` for the code checks.
-
-[Role routes](docs/web/routes.md) · [Website specification](docs/context/website_spec.md)
+Run `npm run local` to set up the database and launch Nuxt with the application credentials. SQL Server runs for the lifetime of the launcher. Ctrl+C stops Nuxt and the SQL Server container. The next run starts the same database again. Docker’s restart policy is `no`. Run one local launcher at a time.
 
 ## Production sessions
 

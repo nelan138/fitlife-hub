@@ -1,0 +1,273 @@
+# Backend API
+
+All routes require a signed-in session. Member and trainer access to personal records is limited to their own profile. Branch-scoped staff routes verify the employee’s current assignment. Commission reports use the supplied percentage for the calculation.
+
+## /api/members
+
+method: GET
+
+input: A reception or branch manager session and exactly one `MemberLookupQuery` field. Use `memberId` (digits representing an integer from 1 to 2147483647), `phone` (10 digits), or `citizenId` (12 digits). For example, `GET /api/members?memberId=42`.
+
+output: `200` with a `MemberLookupResult[]` containing the matching member, or `[]` when no member matches.
+
+error on: `400` for missing, repeated, unknown, or invalid fields, `401` for a missing session, `403` for other roles, and `500` for a database failure.
+
+## /api/members/:memberId/history
+
+method: GET
+
+input: Session role: member, reception, manager. Positive integer path parameters: memberId.
+
+output: 200 with `MemberHistory`
+
+error on: 400 for invalid input, 401 for a missing session, 403 for denied access, 500 for a database failure.
+
+## /api/members/:memberId/eligibility
+
+method: GET
+
+input: Session role: member, reception, manager. Positive integer path parameters: memberId.
+
+output: 200 with `MemberEligibility`
+
+error on: 400 for invalid input, 401 for a missing session, 403 for denied access, 500 for a database failure.
+
+## /api/branches/:branchId/check-ins
+
+method: GET
+
+input: Session role: reception, manager. Positive integer path parameters: branchId. Query: `DateQuery` (date (YYYY-MM-DD)).
+
+output: 200 with `DailyVisit[]`
+
+error on: 400 for invalid input, 401 for a missing session, 403 for denied access, 500 for a database failure.
+
+## /api/trainers/:trainerId/availability
+
+method: GET
+
+input: Session role: member, reception, trainer. Positive integer path parameters: trainerId. Query: `DateQuery` (date (YYYY-MM-DD)).
+
+output: 200 with `TrainerSlot[]`
+
+error on: 400 for invalid input, 401 for a missing session, 403 for denied access, 500 for a database failure.
+
+## /api/trainers/:trainerId/branches
+
+method: GET
+
+input: Session role: member, reception, trainer, executive. Positive integer path parameters: trainerId. Query: `DateQuery` (date (YYYY-MM-DD)).
+
+output: 200 with `TrainerBranch[]`
+
+error on: 400 for invalid input, 401 for a missing session, 403 for denied access, 500 for a database failure.
+
+## /api/branches/:branchId/products
+
+method: GET
+
+input: Session role: sales, manager. Positive integer path parameters: branchId. Query: `ProductQuery` (keyword (up to 100 characters, empty string matches all)).
+
+output: 200 with `BranchProduct[]`
+
+error on: 400 for invalid input, 401 for a missing session, 403 for denied access, 500 for a database failure.
+
+## /api/branches/:branchId/inventory
+
+method: GET
+
+input: Session role: manager. Positive integer path parameters: branchId.
+
+output: 200 with `StockItem[]`
+
+error on: 400 for invalid input, 401 for a missing session, 403 for denied access, 500 for a database failure.
+
+## /api/branches/:branchId/revenue
+
+method: GET
+
+input: Session role: manager. Positive integer path parameters: branchId. Query: `PeriodQuery` (from and to (inclusive YYYY-MM-DD dates in chronological order)).
+
+output: 200 with `BranchRevenue[]`
+
+error on: 400 for invalid input, 401 for a missing session, 403 for denied access, 500 for a database failure.
+
+## /api/branches/:branchId/occupancy
+
+method: GET
+
+input: Session role: manager. Positive integer path parameters: branchId. Query: `DateQuery` (date (YYYY-MM-DD)).
+
+output: 200 with `OccupancyHour[]`
+
+error on: 400 for invalid input, 401 for a missing session, 403 for denied access, 500 for a database failure.
+
+## /api/branches/:branchId/best-sellers
+
+method: GET
+
+input: Session role: manager. Positive integer path parameters: branchId. Query: `PeriodQuery` (from and to (inclusive YYYY-MM-DD dates in chronological order)).
+
+output: 200 with `BestSellerReport`
+
+error on: 400 for invalid input, 401 for a missing session, 403 for denied access, 500 for a database failure.
+
+## /api/branches/:branchId/trainer-performance
+
+method: GET
+
+input: Session role: manager. Positive integer path parameters: branchId. Query: `PeriodQuery` (from and to (inclusive YYYY-MM-DD dates in chronological order)).
+
+output: 200 with `TrainerPerformance[]`
+
+error on: 400 for invalid input, 401 for a missing session, 403 for denied access, 500 for a database failure.
+
+## /api/branches/:branchId/member-follow-ups
+
+method: GET
+
+input: Session role: manager, reception. Positive integer path parameters: branchId. Query: `FollowUpQuery` (expiringDays and absentDays (nonnegative integer day counts as digit strings, within the SQL INT and DATE ranges)).
+
+output: 200 with `FollowUpReport`
+
+error on: 400 for invalid input, 401 for a missing session, 403 for denied access, 500 for a database failure.
+
+## /api/reports/revenue
+
+method: GET
+
+input: Session role: executive. Query: `PeriodQuery` (from and to (inclusive YYYY-MM-DD dates in chronological order)).
+
+output: 200 with `CompanyRevenue[]`
+
+error on: 400 for invalid input, 401 for a missing session, 403 for denied access, 500 for a database failure.
+
+## /api/reports/top-plans
+
+method: GET
+
+input: Session role: executive.
+
+output: 200 with `TopPlan[]`
+
+error on: 401 for a missing session, 403 for denied access, 500 for a database failure.
+
+## /api/reports/member-tiers
+
+method: GET
+
+input: Session role: executive.
+
+output: 200 with `TierDistribution[]`
+
+error on: 401 for a missing session, 403 for denied access, 500 for a database failure.
+
+## /api/reports/commissions
+
+method: GET
+
+input: Session role: executive. Query: `CommissionQuery` (month (1–12), year (1–9999), rate (integer percentage 0–100), each as a digit string).
+
+output: 200 with `MonthlyCommission[]`
+
+error on: 400 for invalid input, 401 for a missing session, 403 for denied access, 500 for a database failure.
+
+## /api/trainers/:trainerId/statement
+
+method: GET
+
+input: Session role: executive, trainer. Positive integer path parameters: trainerId. Query: `CommissionQuery` (month (1–12), year (1–9999), rate (integer percentage 0–100), each as a digit string).
+
+output: 200 with `TrainerStatement`
+
+error on: 400 for invalid input, 401 for a missing session, 403 for denied access, 500 for a database failure.
+
+## /api/staff/:staffId/transfers
+
+method: POST
+
+input: Session role: executive. Positive integer path parameters: staffId. JSON body: `EmployeeTransfer` (branchId (destination), startDate (YYYY-MM-DD)).
+
+output: 204, empty body
+
+error on: 400 for invalid input, 401 for a missing session, 403 for denied access, 500 for a database failure, 409 for a data conflict.
+
+## /api/branches/:branchId/products/:productId/adjustments
+
+method: POST
+
+input: Session role: manager. Positive integer path parameters: branchId, productId. JSON body: `StockAdjustment` (quantity (signed, nonzero integer stock change)).
+
+output: 204, empty body
+
+error on: 400 for invalid input, 401 for a missing session, 403 for denied access, 500 for a database failure, 409 for a data conflict.
+
+## /api/bookings/:bookingId/completion
+
+method: PUT
+
+input: Session role: trainer. Positive integer path parameters: bookingId.
+
+output: 204, empty body
+
+error on: 400 for invalid input, 401 for a missing session, 403 for denied access, 500 for a database failure, 409 for a data conflict.
+
+## /api/members/:memberId/check-ins
+
+method: POST
+
+input: Session role: member, reception. Positive integer path parameters: memberId. JSON body: `GateEntry` (branchId (positive integer), device (1–10 printable ASCII characters with a non-space character)).
+
+output: 204, empty body
+
+error on: 400 for invalid input, 401 for a missing session, 403 for denied access, 500 for a database failure, 409 for a data conflict.
+
+## /api/members/:memberId/check-out
+
+method: POST
+
+input: Session role: member, reception. Positive integer path parameters: memberId.
+
+output: 204, empty body
+
+error on: 400 for invalid input, 401 for a missing session, 403 for denied access, 500 for a database failure, 409 for a data conflict.
+
+## /api/bookings
+
+method: POST
+
+input: Session role: member or reception. Members book for themselves. Reception books at its assigned branch. JSON body: `BookingRequest` (memberId, invoiceId, planId, trainerId, branchId (positive integers), startsAt (local YYYY-MM-DDTHH:00:00)).
+
+output: 204, empty body
+
+error on: 400 for invalid input, 401 for a missing session, 403 for denied access, 500 for a database failure, 409 for a data conflict.
+
+## /api/members/:memberId/bookings/:bookingId/cancellation
+
+method: PUT
+
+input: Session role: member, reception. Positive integer path parameters: memberId, bookingId.
+
+output: 204, empty body
+
+error on: 400 for invalid input, 401 for a missing session, 403 for denied access, 500 for a database failure, 409 for a data conflict. 404 if the member has no such booking.
+
+## /api/members/:memberId/bookings/:bookingId/rating
+
+method: PUT
+
+input: Session role: member. Positive integer path parameters: memberId, bookingId. JSON body: `BookingRating` (score (integer from 1 to 5)).
+
+output: 204, empty body
+
+error on: 400 for invalid input, 401 for a missing session, 403 for denied access, 500 for a database failure, 409 for a data conflict. 404 if the member has no such booking.
+
+## /api/invoices
+
+method: POST
+
+input: Reception handles plan purchases, sales handles product purchases, and managers handle both at their assigned branch. JSON body: `InvoiceRequest` (memberId, branchId, discount (nonnegative integer), paymentMethod (Tiền mặt, VNPay, or Thẻ), kind and nonempty items. Gói dịch vụ items contain planId and startDate. Sản phẩm items contain productId and quantity (1–32767)).
+
+output: 201 with `CreatedInvoice` after all line items, retail stock changes, and loyalty updates commit. Each successful POST creates a new invoice.
+
+error on: 400 for invalid input, 401 for a missing session, 403 for denied access, 500 for a database failure, 409 for a data conflict.

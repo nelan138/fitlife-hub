@@ -1,0 +1,15 @@
+SET QUOTED_IDENTIFIER ON;
+GO
+
+CREATE OR ALTER PROCEDURE sp_GoiDoanhThuCaoNhat
+AS
+BEGIN
+  SELECT TOP 5 G.TenGoi, SUM(C.DonGia) AS DoanhThu
+  FROM ChiTietHD_GDV C
+  JOIN HoaDon H ON H.MaHD = C.MaHD
+  JOIN GoiDichVu G ON G.MaGoi = C.MaGoi
+  WHERE H.NgayLap >= DATEADD(MONTH, -6, GETDATE())
+  GROUP BY G.TenGoi
+  ORDER BY DoanhThu DESC;
+END;
+GO

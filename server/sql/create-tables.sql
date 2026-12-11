@@ -1,0 +1,131 @@
+-- FitLife Hub - DDL tao 14 bang (theo muc 3.3.2 ban moi: tien dung INT, HoaDon co LoaiHD)
+
+CREATE TABLE ChiNhanh (
+    MaCN INT IDENTITY PRIMARY KEY,
+    TenCN NVARCHAR(100) NOT NULL,
+    DiaChi NVARCHAR(200) NOT NULL,
+    SDT CHAR(10) NOT NULL UNIQUE CHECK (SDT LIKE REPLICATE('[0-9]', 10)),
+    GioMoCua TIME(0) NOT NULL,
+    GioDongCua TIME(0) NOT NULL,
+    SucChua SMALLINT NOT NULL CHECK (SucChua > 0),
+    CHECK (GioMoCua < GioDongCua)
+);
+
+CREATE TABLE DichVu (
+    MaDV INT IDENTITY PRIMARY KEY,
+    TenDV NVARCHAR(50) NOT NULL UNIQUE
+);
+
+CREATE TABLE GoiDichVu (
+    MaGoi INT IDENTITY PRIMARY KEY,
+    TenGoi NVARCHAR(100) NOT NULL,
+    ThoiHan TINYINT NOT NULL CHECK (ThoiHan IN (3, 6, 12)),
+    GiaTien INT NOT NULL CHECK (GiaTien > 0),
+    SoBuoiPT TINYINT NULL CHECK (SoBuoiPT IS NULL OR SoBuoiPT > 0),
+    MaDV INT NOT NULL REFERENCES DichVu(MaDV),
+    MaCN INT NOT NULL REFERENCES ChiNhanh(MaCN)
+);
+
+CREATE TABLE HangHoiVien (
+    TenHang NVARCHAR(20) PRIMARY KEY,
+    NguongChiTieu INT NOT NULL UNIQUE CHECK (NguongChiTieu > 0)
+);
+
+CREATE TABLE HoiVien (
+    MaHV INT IDENTITY PRIMARY KEY,
+    HoTen NVARCHAR(100) NOT NULL,
+    SDT CHAR(10) NOT NULL UNIQUE CHECK (SDT LIKE REPLICATE('[0-9]', 10)),
+    Email VARCHAR(100) NULL,
+    CCCD CHAR(12) NOT NULL UNIQUE CHECK (CCCD LIKE REPLICATE('[0-9]', 12)),
+    GioiTinh NVARCHAR(5) NOT NULL CHECK (GioiTinh IN (N'Nam', N'Nữ', N'Khác')),
+    NgaySinh DATE NOT NULL CHECK (NgaySinh <= CAST(GETDATE() AS DATE)),
+    NgayDangKy DATE NOT NULL DEFAULT CAST(GETDATE() AS DATE),
+    TenHang NVARCHAR(20) NULL REFERENCES HangHoiVien(TenHang),
+    TongChiTieu12T INT NOT NULL DEFAULT 0 CHECK (TongChiTieu12T >= 0),
+    DiemLoyalty INT NOT NULL DEFAULT 0 CHECK (DiemLoyalty >= 0),
+    CHECK (NgaySinh < NgayDangKy)
+);
+
+CREATE TABLE NhanVien (
+    MaNV INT IDENTITY PRIMARY KEY,
+    HoTen NVARCHAR(100) NOT NULL,
+    SDT CHAR(10) NOT NULL CHECK (SDT LIKE REPLICATE('[0-9]', 10)),
+    LuongCoBan INT NOT NULL CHECK (LuongCoBan > 0),
+    ChucVu NVARCHAR(20) NOT NULL
+        CHECK (ChucVu IN (N'HLV', N'Lễ tân', N'Quản lý chi nhánh', N'Nhân viên bán hàng'))
+);
+
+CREATE TABLE CongTac (
+    MaNV INT NOT NULL REFERENCES NhanVien(MaNV),
+    MaCN INT NOT NULL REFERENCES ChiNhanh(MaCN),
+    NgayBatDau DATE NOT NULL,
+    NgayKetThuc DATE NULL,
+    PRIMARY KEY (MaNV, MaCN, NgayBatDau),
+    CHECK (NgayKetThuc IS NULL OR NgayKetThuc >= NgayBatDau)
+);
+
+CREATE TABLE HoaDon (
+    MaHD INT IDENTITY PRIMARY KEY,
+    NgayLap DATETIME2(0) NOT NULL DEFAULT SYSDATETIME(),
+    GiamGia INT NOT NULL DEFAULT 0 CHECK (GiamGia >= 0),
+    HinhThucTT NVARCHAR(10) NOT NULL CHECK (HinhThucTT IN (N'Tiền mặt', N'VNPay', N'Thẻ')),
+    MaHV INT NOT NULL REFERENCES HoiVien(MaHV),
+    MaNV INT NOT NULL REFERENCES NhanVien(MaNV),
+    MaCN INT NOT NULL REFERENCES ChiNhanh(MaCN),
+    LoaiHD NVARCHAR(15) NOT NULL CHECK (LoaiHD IN (N'Gói dịch vụ', N'Sản phẩm'))
+);
+
+CREATE TABLE ChiTietHD_GDV (
+    MaHD INT NOT NULL REFERENCES HoaDon(MaHD),
+    MaGoi INT NOT NULL REFERENCES GoiDichVu(MaGoi),
+    NgayBatDau DATE NOT NULL,
+    DonGia INT NOT NULL CHECK (DonGia > 0),
+    PRIMARY KEY (MaHD, MaGoi)
+);
+
+CREATE TABLE SanPham (
+    MaSP INT IDENTITY PRIMARY KEY,
+    TenSP NVARCHAR(100) NOT NULL,
+    LoaiSP NVARCHAR(20) NOT NULL CHECK (LoaiSP IN (N'Thực phẩm bổ sung', N'Phụ kiện tập luyện')),
+    GiaBan INT NOT NULL CHECK (GiaBan > 0)
+);
+
+CREATE TABLE TonKho (
+    MaCN INT NOT NULL REFERENCES ChiNhanh(MaCN),
+    MaSP INT NOT NULL REFERENCES SanPham(MaSP),
+    SoLuongTon INT NOT NULL DEFAULT 0 CHECK (SoLuongTon >= 0),
+    PRIMARY KEY (MaCN, MaSP)
+);
+
+CREATE TABLE ChiTietHD_SP (
+    MaHD INT NOT NULL REFERENCES HoaDon(MaHD),
+    MaSP INT NOT NULL REFERENCES SanPham(MaSP),
+    SoLuong SMALLINT NOT NULL CHECK (SoLuong > 0),
+    DonGia INT NOT NULL CHECK (DonGia > 0),
+    PRIMARY KEY (MaHD, MaSP)
+);
+
+CREATE TABLE LichHenPT (
+    MaLH INT IDENTITY PRIMARY KEY,
+    NgayGioTap DATETIME2(0) NOT NULL
+        CHECK (DATEPART(MINUTE, NgayGioTap) = 0 AND DATEPART(SECOND, NgayGioTap) = 0),
+    TrangThai NVARCHAR(20) NOT NULL DEFAULT N'Đã đặt'
+        CHECK (TrangThai IN (N'Đã đặt', N'Đã hoàn thành', N'Hủy')),
+    DiemDanhGia TINYINT NULL CHECK (DiemDanhGia BETWEEN 1 AND 5),
+    MaHD INT NOT NULL,
+    MaGoi INT NOT NULL,
+    MaNV INT NOT NULL REFERENCES NhanVien(MaNV),
+    MaCN INT NOT NULL REFERENCES ChiNhanh(MaCN),
+    FOREIGN KEY (MaHD, MaGoi) REFERENCES ChiTietHD_GDV(MaHD, MaGoi),
+    CHECK (DiemDanhGia IS NULL OR TrangThai = N'Đã hoàn thành')
+);
+
+CREATE TABLE CheckIn (
+    MaHV INT NOT NULL REFERENCES HoiVien(MaHV),
+    MaCN INT NOT NULL REFERENCES ChiNhanh(MaCN),
+    ThoiGianVao DATETIME2(0) NOT NULL,
+    ThoiGianRa DATETIME2(0) NULL,
+    ThietBi VARCHAR(10) NOT NULL,
+    PRIMARY KEY (MaHV, MaCN, ThoiGianVao),
+    CHECK (ThoiGianRa IS NULL OR ThoiGianRa > ThoiGianVao)
+);

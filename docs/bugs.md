@@ -1,0 +1,25 @@
+# Confirmed bugs
+
+## Booking with another member’s package
+
+**Where** — The package lookup in [sp_DatLichPT.sql](../server/sql/procedures/sp_DatLichPT.sql).
+
+**What** — The procedure checks that the package is valid but never checks its owner. A booking can use another member’s package.
+
+**Status** — **Resolved.** The booking API rolls back the reservation if it does not appear in the intended member’s booking history.
+
+## Double-booking a trainer
+
+**Where** — The `LichHenPT` table in [create-tables.sql](../server/sql/create-tables.sql#L108).
+
+**What** — The table allows two active bookings with the same trainer (`MaNV`) and start time (`NgayGioTap`). The unique index intended to prevent this is missing.
+
+**Status** — **Resolved.** The booking API checks trainer availability and reserves the slot in one serializable transaction, preventing competing requests from both claiming it.
+
+## Running the spending update twice can deduct the same invoices twice
+
+**Where** — The `TongChiTieu12T` update in [sp_TruHoaDonQuaHan.sql](../server/sql/procedures/sp_TruHoaDonQuaHan.sql).
+
+**What** — Two runs on the same day select the same expired invoices. A second deduction can understate a member’s 12-month spending and lower their tier incorrectly.
+
+**Status** — **Not resolved.** Store the last processed expiry date. In one transaction, lock that record, process all outstanding dates, update spending and tiers, and advance the date. A repeat run then has nothing to deduct.

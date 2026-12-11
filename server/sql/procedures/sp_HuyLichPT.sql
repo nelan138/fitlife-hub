@@ -1,0 +1,14 @@
+SET QUOTED_IDENTIFIER ON;
+GO
+
+CREATE OR ALTER PROCEDURE sp_HuyLichPT
+  @MaLH INT
+AS
+BEGIN
+  UPDATE LichHenPT
+  SET TrangThai = N'Hủy'
+  WHERE MaLH = @MaLH
+    AND TrangThai = N'Đã đặt'
+    AND NgayGioTap > GETDATE();
+END;
+GO

@@ -3,13 +3,14 @@ services:
     image: mcr.microsoft.com/mssql/server:2022-latest
     environment:
       ACCEPT_EULA: "Y"
+      TZ: Asia/Ho_Chi_Minh
       MSSQL_PID: Developer
       MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Set the SQL Server administrator password on the host}
     ports:
       - "127.0.0.1:1433:1433"
     volumes:
       - sqlserver-data:/var/opt/mssql
-    restart: unless-stopped
+    restart: "no"
 
 volumes:
   sqlserver-data:

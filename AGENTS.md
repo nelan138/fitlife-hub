@@ -1,13 +1,23 @@
 # Repository Guidelines
 
+## Changes Requiring a User Decision
+
+- If a necessary change falls outside the agreed scope or differs from what the user would reasonably expect, notify the user, explain why the change is needed and what it would affect, and wait for their decision before making it.
+- Report bugs to the user and wait for confirmation before adding them to the [bug report](docs/bugs.md). Give each bug a heading and three short labeled lines. **Where** links to the file and names the affected object or code block. **What** states the fault and its effect. **Status** reflects site behavior. Use **Resolved** when the site handles the case correctly and name the fix, including an API fix for a SQL issue. Use **Not resolved** when the site still behaves incorrectly and state what needs to change.
+
 ## Where to Record Instructions
 
 - Record new or updated instructions from the user in `AGENTS.md` when they apply across the repository.
 - Put detailed or topic-specific instructions in the appropriate file under `.agents/`. Add or update its link in `AGENTS.md` and state when contributors must read it.
 
+## Local Runtime
+
+- Design the full project to run on the developer's machine, including the Nuxt application and SQL Server database.
+
 ## Backend Structure
 
 - Implement the backend in `server/`.
+- Staff trigger maintenance procedures manually through frontend buttons. Handle member registration, profile updates, and invoice history alongside the frontend and authentication work.
 - Keep `.sql` scripts for creating tables and inserting data directly in `server/sql/`.
 - Place stored procedure scripts in `server/sql/procedures/`.
 - Place API routes in `server/api/`.
@@ -18,6 +28,8 @@
 ## Backend Context
 
 Read the [backend context guide](.agents/context/README.md) and consult the relevant sources before planning or implementing backend work.
+
+Consult the [test-data generator references](.agents/context/db-generator.md) before choosing a generator or planning or implementing test-data seeding.
 
 ## SQL Source of Truth
 
