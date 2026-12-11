@@ -11,7 +11,7 @@ BEGIN
   FROM CheckIn C
   JOIN HoiVien H ON H.MaHV = C.MaHV
   WHERE C.MaCN = @MaCN
-    AND CAST(C.ThoiGianVao AS DATE) = @Ngay
+    AND C.ThoiGianVao >= @Ngay AND C.ThoiGianVao < DATEADD(DAY, 1, @Ngay)
   ORDER BY KhungGio, C.ThoiGianVao;
 END;
 GO

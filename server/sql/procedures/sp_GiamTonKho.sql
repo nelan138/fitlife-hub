@@ -12,5 +12,7 @@ BEGIN
   WHERE MaCN = @MaCN
     AND MaSP = @MaSP
     AND SoLuongTon >= @SoLuong;
+  IF @@ROWCOUNT = 0
+    THROW 50000, N'Kho không đủ hàng.', 1;
 END;
 GO

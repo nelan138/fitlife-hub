@@ -49,6 +49,13 @@ BEGIN
   IF @DaDung >= @SoBuoiPT
     THROW 50000, N'Gói đã dùng hết số buổi PT.', 1;
 
+  -- Hội viên không có lịch khác trùng giờ
+  IF EXISTS (SELECT 1 FROM LichHenPT L JOIN HoaDon H ON H.MaHD = L.MaHD
+             WHERE H.MaHV = (SELECT MaHV FROM HoaDon WHERE MaHD = @MaHD)
+               AND L.NgayGioTap = @NgayGioTap AND L.TrangThai <> N'Hủy')
+    THROW 50000, N'Hội viên đã có lịch khác vào giờ này.', 1;
+
+  -- HLV trùng giờ: unique index trên LichHenPT(MaNV, NgayGioTap) WHERE TrangThai <> N'Hủy' sẽ chặn
   INSERT INTO LichHenPT (NgayGioTap, TrangThai, MaHD, MaGoi, MaNV, MaCN)
   VALUES (@NgayGioTap, N'Đã đặt', @MaHD, @MaGoi, @MaNV, @MaCN);
 END;

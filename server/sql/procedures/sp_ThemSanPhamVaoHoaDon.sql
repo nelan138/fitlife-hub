@@ -16,5 +16,7 @@ BEGIN
     AND H.LoaiHD = N'Sản phẩm'
     AND T.MaSP = @MaSP
     AND T.SoLuongTon >= @SoLuong;
+  IF @@ROWCOUNT = 0
+    THROW 50000, N'Không thêm được sản phẩm: sai loại hóa đơn hoặc kho không đủ hàng.', 1;
 END;
 GO

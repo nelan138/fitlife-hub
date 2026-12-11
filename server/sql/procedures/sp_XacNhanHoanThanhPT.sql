@@ -12,5 +12,7 @@ BEGIN
     AND MaNV = @MaNV
     AND TrangThai = N'Đã đặt'
     AND NgayGioTap <= GETDATE();
+  IF @@ROWCOUNT = 0
+    THROW 50000, N'Không xác nhận được buổi PT này.', 1;
 END;
 GO

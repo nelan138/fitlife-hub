@@ -15,5 +15,7 @@ BEGIN
     AND H.LoaiHD = N'Gói dịch vụ'
     AND G.MaGoi = @MaGoi
     AND @NgayBatDau >= CAST(H.NgayLap AS DATE);
+  IF @@ROWCOUNT = 0
+    THROW 50000, N'Không thêm được gói: sai loại hóa đơn, gói không thuộc chi nhánh hoặc ngày bắt đầu trước ngày lập.', 1;
 END;
 GO

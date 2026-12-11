@@ -8,5 +8,7 @@ BEGIN
   UPDATE CheckIn
   SET ThoiGianRa = GETDATE()
   WHERE MaHV = @MaHV AND ThoiGianRa IS NULL;
+  IF @@ROWCOUNT = 0
+    THROW 50000, N'Hội viên chưa check-in.', 1;
 END;
 GO

@@ -10,9 +10,6 @@ CREATE OR ALTER PROCEDURE sp_LapHoaDon
   @HinhThucTT NVARCHAR(10)
 AS
 BEGIN
-  SET XACT_ABORT ON;
-  DECLARE @MaHD INT;
-
   -- Hóa đơn gói: Lễ tân hoặc Quản lý; hóa đơn sản phẩm: NV bán hàng hoặc Quản lý.
   -- Nhân viên phải đang công tác tại chi nhánh lập hóa đơn.
   IF NOT EXISTS (SELECT 1
@@ -28,8 +25,6 @@ BEGIN
 
   INSERT INTO HoaDon (GiamGia, HinhThucTT, MaHV, MaNV, MaCN, LoaiHD)
   VALUES (@GiamGia, @HinhThucTT, @MaHV, @MaNV, @MaCN, @LoaiHD);
-  SET @MaHD = SCOPE_IDENTITY();
-
-  SELECT @MaHD AS MaHD;
+  SELECT CAST(SCOPE_IDENTITY() AS INT) AS MaHD;
 END;
 GO
