@@ -167,3 +167,15 @@ emit: none
 props: filter
 slots: none
 emit: apply (selected period and date)
+
+## CatalogEntryForm
+
+props: section, singular (item label), catalog, selected (entry key), branchId, busy
+slots: none
+emit: submit (validated catalog entry), invalid (validation message)
+
+## CommerceInvoiceForm
+
+props: cart (lines with current prices, stock, and availability), memberId, branchId, isPlan, busy, ready, today
+slots: none
+emit: edit (changed line), remove (item ID), submit (validated invoice request), invalid (validation message)

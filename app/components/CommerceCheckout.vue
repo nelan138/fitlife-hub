@@ -225,172 +225,28 @@
         </section>
       </div>
 
-      <form
-        id="checkout-invoice"
-        class="club-panel min-w-0 space-y-5"
-        @submit.prevent="confirmPayment"
-      >
-        <h2 class="font-headline text-xl font-semibold">
-          Invoice
-        </h2>
-
-        <p
-          v-if="memberId"
-          class="text-sm text-muted"
-        >
-          Member #{{ memberId }}
-        </p>
-
-        <p
-          v-if="!cart.length"
-          class="text-sm text-muted"
-        >
-          Add {{ isPlan ? 'a plan' : 'a product' }} to start this invoice.
-        </p>
-
-        <ul
-          v-else
-          class="divide-y divide-default border-y border-default"
-        >
-          <li
-            v-for="line in cart"
-            :key="line.item.id"
-            class="space-y-3 py-3"
-          >
-            <div class="flex items-start justify-between gap-3">
-              <div class="min-w-0">
-                <strong class="wrap-anywhere">{{ line.item.name }}</strong>
-
-                <p class="text-sm text-muted">
-                  {{ commerceMoney(priceFor(line)) }} each
-                </p>
-              </div>
-
-              <button
-                type="button"
-                class="text-sm font-semibold text-rose-accent underline"
-                :aria-label="'Remove ' + line.item.name"
-                @click="remove(line.item.id)"
-              >
-                Remove
-              </button>
-            </div>
-
-            <label
-              v-if="isPlan"
-              class="club-field"
-            >
-              Start date
-              <input
-                v-model="line.starts"
-                type="date"
-                :min="catalog?.branch.today"
-                required
-              >
-            </label>
-
-            <label
-              v-else
-              class="club-field"
-            >
-              Quantity
-              <input
-                v-model.number="line.quantity"
-                type="number"
-                inputmode="numeric"
-                min="1"
-                :max="Math.min(stockFor(line), 32767)"
-                step="1"
-                required
-              >
-            </label>
-
-            <div class="flex flex-wrap justify-between gap-3 text-sm">
-              <span class="text-muted">Line total</span>
-
-              <strong>{{ commerceMoney(priceFor(line) * Number(line.quantity)) }}</strong>
-            </div>
-
-            <p
-              v-if="!available.has(line.item.id) || (!isPlan && stockFor(line) < Number(line.quantity))"
-              class="text-sm text-error"
-            >
-              The branch cannot supply this item in the requested quantity.
-            </p>
-          </li>
-        </ul>
-
-        <label class="club-field">
-          Discount (VND)
-          <input
-            v-model.number="discount"
-            type="number"
-            inputmode="numeric"
-            min="0"
-            :max="subtotal"
-            step="1"
-            required
-          >
-        </label>
-
-        <label class="club-field">
-          Payment method
-          <select v-model="payment">
-            <option value="cash">Cash</option>
-
-            <option value="card">Card</option>
-
-            <option value="vnpay">VNPay</option>
-          </select>
-        </label>
-
-        <p class="text-sm text-muted">
-          Confirm after collecting payment at the counter.
-        </p>
-
-        <dl class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 rounded-2xl bg-blush p-4 text-sm text-ink">
-          <dt>Subtotal</dt>
-
-          <dd class="text-right">
-            {{ commerceMoney(subtotal) }}
-          </dd>
-
-          <dt class="text-lg font-semibold">
-            Amount due
-          </dt>
-
-          <dd class="text-right text-lg font-semibold">
-            {{ commerceMoney(total) }}
-          </dd>
-
-          <dt>Loyalty points</dt>
-
-          <dd class="text-right">
-            {{ Math.floor(total / 100000) }}
-          </dd>
-        </dl>
-
-        <UButton
-          color="neutral"
-          type="submit"
-          :disabled="!canPay || busy"
-        >
-          <UIcon
-            name="i-lucide-receipt"
-            class="size-4"
-          />
-
-          Confirm payment
-        </UButton>
-      </form>
+      <CommerceInvoiceForm
+        :is-plan="isPlan"
+        :member-id="memberId"
+        :branch-id="branch.id"
+        :today="catalog?.branch.today"
+        :cart="lines"
+        :busy="busy"
+        :ready="status === 'success' && catalog?.branch.id === branch.id"
+        @edit="edit"
+        @remove="remove"
+        @invalid="toast.add({ title: $event, color: 'error' })"
+        @submit="confirmPayment"
+      />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import type { CommerceItem, CommerceKind, CommerceReceipt, PaymentMethod } from '#shared/types/commerce'
+import type { CommerceItem, CommerceKind, CommerceReceipt } from '#shared/types/commerce'
 
-interface CartLine { item: CommerceItem, quantity: number | string, starts: string }
+import type { CartLine } from './CommerceInvoiceForm.vue'
+import type { InvoiceRequest } from '#shared/types/club'
 
 const props = defineProps<{ kind: CommerceKind }>()
 const { user } = useUserSession()
@@ -413,8 +269,6 @@ const { data: catalog, status, error: catalogError, refresh } = await usePageDat
 
 const query = ref('')
 const cart = ref<CartLine[]>([])
-const discount = ref<number | string>(0)
-const payment = ref<PaymentMethod>('cash')
 const receipt = ref<CommerceReceipt | null>(null)
 const busy = ref(false)
 const createdId = ref<number | null>(null)
@@ -422,16 +276,11 @@ const createdId = ref<number | null>(null)
 const matches = computed(() => filterCommerceItems(catalog.value?.items ?? [], query.value))
 const available = computed(() => new Map(catalog.value?.items.map(item => [item.id, item]) ?? []))
 const loading = computed(() => status.value === 'pending')
-const subtotal = computed(() => cart.value.reduce((sum, line) => sum + priceFor(line) * Number(line.quantity), 0))
-const total = computed(() => Math.max(0, subtotal.value - Number(discount.value)))
-const canPay = computed(() => {
-  const today = catalog.value?.branch.today
-  if (!memberId.value || !cart.value.length || !today || catalogError.value || loading.value) return false
-  if (typeof discount.value !== 'number' || !Number.isSafeInteger(discount.value) || discount.value < 0 || discount.value > subtotal.value) return false
-  return cart.value.every(line => available.value.has(line.item.id) && (isPlan.value
-    ? Boolean(line.starts && line.starts >= today)
-    : typeof line.quantity === 'number' && Number.isInteger(line.quantity) && line.quantity >= 1 && line.quantity <= Math.min(stockFor(line), 32767)))
-})
+const lines = computed(() => cart.value.map((line) => {
+  const item = available.value.get(line.item.id)
+  return { ...line, available: Boolean(item), stock: item?.stock ?? 0, price: item?.price ?? line.item.price }
+}))
+
 function selectMember(id: number | null) {
   if (memberId.value !== id && isPlan.value) cart.value = []
   memberId.value = id
@@ -439,14 +288,6 @@ function selectMember(id: number | null) {
 
 function inCart(id: number) {
   return cart.value.some(line => line.item.id === id)
-}
-
-function priceFor(line: CartLine) {
-  return available.value.get(line.item.id)?.price ?? line.item.price
-}
-
-function stockFor(line: CartLine) {
-  return available.value.get(line.item.id)?.stock ?? 0
 }
 
 function itemDetails(item: CommerceItem) {
@@ -464,16 +305,17 @@ function remove(id: number) {
   cart.value = cart.value.filter(line => line.item.id !== id)
 }
 
-async function confirmPayment() {
-  if (!canPay.value || !memberId.value || busy.value) return
-  if (!branch.value || catalog.value?.branch.id !== branch.value.id) return
+function edit(line: CartLine) {
+  cart.value = cart.value.map(item => item.item.id === line.item.id ? line : item)
+}
+
+async function confirmPayment(input: InvoiceRequest) {
+  if (busy.value || status.value !== 'success' || input.memberId !== memberId.value) return
+  if (branch.value?.id !== input.branchId || catalog.value?.branch.id !== input.branchId) return
+
   busy.value = true
-  const header = { memberId: memberId.value, branchId: branch.value.id, discount: Number(discount.value),
-    paymentMethod: ({ cash: 'Tiền mặt', card: 'Thẻ', vnpay: 'VNPay' } as const)[payment.value] }
   try {
-    const result = await store.create(isPlan.value
-      ? { ...header, kind: 'Gói dịch vụ', items: cart.value.map(line => ({ planId: line.item.id, startDate: line.starts })) }
-      : { ...header, kind: 'Sản phẩm', items: cart.value.map(line => ({ productId: line.item.id, quantity: Number(line.quantity) })) })
+    const result = await store.create(input)
     createdId.value = result.MaHD
     await loadReceipt()
   } catch (error) {
@@ -499,8 +341,6 @@ async function newInvoice() {
   selectMember(null)
   cart.value = []
   query.value = ''
-  payment.value = 'cash'
-  discount.value = 0
   receipt.value = null
   await refresh()
 }
