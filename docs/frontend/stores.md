@@ -66,8 +66,8 @@ methods:
 states: none
 
 methods:
-1. directory(month, rate): visible employees and branch and trainer commission totals.
-2. profile(id, month, rate, executive): visible contact details, assignments and trainer performance.
+1. directory(month, includeCommission): visible employees and branch and trainer commission totals.
+2. profile(id, month, includeCommission, executive): visible contact details, assignments and trainer performance.
 3. hire(body): creates an employee and returns the ID.
 4. update(id, body): saves employee contact information.
 5. salary(id, salary): sets the employee salary.

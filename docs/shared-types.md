@@ -34,7 +34,7 @@ Used by: `GET /api/branches/:branchId/revenue`, `GET /api/branches/:branchId/bes
 
 Tables involved: LichHenPT, ChiTietHD_GDV, GoiDichVu
 
-Properties: month (1–12), year (1–9999), rate (integer percentage 0–100), each as a digit string
+Properties: month (1–12), year (1–9999), optional rate (fixed at 10%), each as a digit string
 
 Used by: `GET /api/reports/commissions`, `GET /api/trainers/:trainerId/statement`
 

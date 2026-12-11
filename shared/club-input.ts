@@ -16,7 +16,7 @@ export const periodQuery = z.strictObject({
 export const commissionQuery = z.strictObject({
   month: digits.pipe(z.int().min(1).max(12)),
   year: digits.pipe(z.int().min(1).max(9999)),
-  rate: digits.pipe(z.int().min(0).max(100))
+  rate: z.literal('10').default('10').transform(Number)
 })
 
 export const followUpQuery = z.strictObject({

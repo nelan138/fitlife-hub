@@ -206,7 +206,7 @@ error on: 401 for a missing session, 403 for denied access, 500 for a database f
 
 method: GET
 
-input: Session role: executive. Query: `CommissionQuery` (month (1–12), year (1–9999), rate (integer percentage 0–100), each as a digit string).
+input: Session role: executive. Query: `CommissionQuery` (month (1–12), year (1–9999), optional rate (fixed at 10%), each as a digit string).
 
 output: 200 with `MonthlyCommission[]`
 
@@ -216,7 +216,7 @@ error on: 400 for invalid input, 401 for a missing session, 403 for denied acces
 
 method: GET
 
-input: Session role: executive, trainer. Positive integer path parameters: trainerId. Query: `CommissionQuery` (month (1–12), year (1–9999), rate (integer percentage 0–100), each as a digit string).
+input: Session role: executive, trainer. Positive integer path parameters: trainerId. Query: `CommissionQuery` (month (1–12), year (1–9999), optional rate (fixed at 10%), each as a digit string).
 
 output: 200 with `TrainerStatement`
 

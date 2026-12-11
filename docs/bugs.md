@@ -86,4 +86,4 @@
 
 **What** — The system-wide PT commission rate is 10%. Each viewer can enter a rate from 0% to 100%, so the same sessions can produce different commission totals.
 
-**Status** — **Not resolved.** Apply the shared 10% rate in both reporting endpoints and remove the editable rate fields.
+**Status** — **Resolved.** Both reporting endpoints enforce 10% and the staff reports apply it automatically.

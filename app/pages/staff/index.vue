@@ -104,12 +104,12 @@
         class="space-y-5 border-t border-default pt-6"
       >
         <h2 class="font-headline text-2xl font-semibold">
-          Trainer commissions
+          Trainer commissions · 10%
         </h2>
 
         <form
           class="club-form max-w-xl"
-          @submit.prevent="applyPeriod"
+          @submit.prevent="month = selectedMonth"
         >
           <label class="club-field">
             <span>Commission month</span>
@@ -123,18 +123,7 @@
             >
           </label>
 
-          <label class="club-field">
-            <span>Commission rate (%)</span>
 
-            <input
-              v-model.number="selectedRate"
-              type="number"
-              min="0"
-              max="100"
-              step="1"
-              required
-            >
-          </label>
 
           <button
             type="submit"
@@ -145,7 +134,6 @@
         </form>
 
         <div
-          v-if="rate !== null"
           class="grid gap-7 xl:grid-cols-2"
         >
           <ReportingTable
@@ -220,8 +208,6 @@ const { user } = useUserSession()
 const executive = computed(() => user.value?.role === 'executive')
 const month = ref(reportingToday().slice(0, 7))
 const selectedMonth = ref(month.value)
-const selectedRate = ref<number | null>(null)
-const rate = ref<number | null>(null)
 const store = useStaffStore()
 const search = ref('')
 const branchId = ref('')
@@ -230,7 +216,7 @@ const directoryColumns = computed(() => executive.value
   ? ['Employee', 'Role', 'Current branch', 'Phone', 'Status']
   : ['Employee', 'Role', 'Current branch', 'Phone'])
 const { data, error, refresh, status } = await useAsyncData('staff-directory-' + user.value?.profileId,
-  () => store.directory(month.value, executive.value ? rate.value : null), { watch: [month, rate] })
+  () => store.directory(month.value, executive.value), { watch: [month] })
 const monthLabel = computed(() => reportingMonthLabel(month.value))
 const trainerTotals = computed(() => {
   type Earning = StaffDirectory['trainerCommissions'][number]
@@ -259,9 +245,5 @@ const employees = computed(() => {
 
 function fold(value: string) {
   return value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd')
-}
-function applyPeriod() {
-  month.value = selectedMonth.value
-  rate.value = typeof selectedRate.value === 'number' ? selectedRate.value : null
 }
 </script>

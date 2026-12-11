@@ -6,14 +6,14 @@ export const useStaffStore = defineStore('staff', function () {
   const request = useRequestFetch()
   const training = useTrainingStore()
 
-  function period(month: string, rate: number) {
-    return { month: String(Number(month.slice(5))), year: month.slice(0, 4), rate: String(rate) }
+  function period(month: string) {
+    return { month: String(Number(month.slice(5))), year: month.slice(0, 4) }
   }
 
-  async function directory(month: string, rate: number | null): Promise<StaffDirectory> {
+  async function directory(month: string, includeCommission: boolean): Promise<StaffDirectory> {
     const [employees, { branches }, commissions] = await Promise.all([
       request<StaffEmployee[]>('/api/staff'), training.branches(),
-      rate === null ? [] : request<MonthlyCommission[]>('/api/reports/commissions', { query: period(month, rate) })
+      !includeCommission ? [] : request<MonthlyCommission[]>('/api/reports/commissions', { query: period(month) })
     ])
     const trainerCommissions = commissions.map(row => ({
       trainerId: row.MaNV, trainer: employees.find(e => e.id === row.MaNV)?.name ?? '#' + row.MaNV,
@@ -27,11 +27,11 @@ export const useStaffStore = defineStore('staff', function () {
     return { employees, branches, trainerCommissions, branchCommissions }
   }
 
-  async function profile(id: number, month: string, rate: number | null, executive: boolean): Promise<StaffProfile> {
+  async function profile(id: number, month: string, includeCommission: boolean, executive: boolean): Promise<StaffProfile> {
     const data = await request<Omit<StaffProfile, 'destinations' | 'earnings'> & { earnings: Omit<StaffProfile['earnings'][number], 'commission'>[] }>('/api/staff/' + id, { query: { month } })
     const [context, statement] = await Promise.all([
       executive ? training.branches() : null,
-      data.overall && rate !== null ? request<TrainerStatement>('/api/trainers/' + id + '/statement', { query: period(month, rate) }) : null
+      data.overall && includeCommission ? request<TrainerStatement>('/api/trainers/' + id + '/statement', { query: period(month) }) : null
     ])
     const earnings = data.earnings.map(row => ({ ...row, commission: statement?.commission.find(c => c.MaCN === row.branchId)?.HoaHong ?? null }))
     const assignments = statement
