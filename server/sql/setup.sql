@@ -9,6 +9,7 @@ END;
 GO
 USE [FitLifeHub];
 IF USER_ID(N'fitlife_app') IS NULL CREATE USER [fitlife_app] FOR LOGIN [fitlife_app];
-IF IS_ROLEMEMBER('db_datareader', 'fitlife_app') = 0 ALTER ROLE db_datareader ADD MEMBER [fitlife_app];
-IF IS_ROLEMEMBER('db_datawriter', 'fitlife_app') = 0 ALTER ROLE db_datawriter ADD MEMBER [fitlife_app];
+-- The application runs granted procedures. Older local installs granted broad table roles.
+IF IS_ROLEMEMBER('db_datareader', 'fitlife_app') = 1 ALTER ROLE db_datareader DROP MEMBER [fitlife_app];
+IF IS_ROLEMEMBER('db_datawriter', 'fitlife_app') = 1 ALTER ROLE db_datawriter DROP MEMBER [fitlife_app];
 GO

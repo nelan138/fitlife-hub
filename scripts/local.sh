@@ -32,7 +32,7 @@ fi
 
 sql_admin() {
   docker exec -i "$container" sh -c \
-    'SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" exec /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -l 2 -b "$@"' sh "$@"
+    'SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" exec /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -I -r1 -l 2 -b "$@"' sh "$@"
 }
 
 echo 'Waiting for SQL Server...'
@@ -51,9 +51,8 @@ password_hex=$(node --env-file="$secrets" -e 'console.log(Buffer.from(process.en
   printf ':setvar PasswordHex "%s"\n' "$password_hex"
   cat server/sql/setup.sql
 } | sql_admin
-sql_admin -d FitLifeHub < server/sql/auth.sql
-sql_admin -d FitLifeHub < server/sql/member-dashboard.sql
-sql_admin -d FitLifeHub < server/sql/sample-accounts.sql
+source scripts/schema.sh
+apply_club_schema FitLifeHub
 
 export FITLIFE_DB_PASSWORD
 FITLIFE_DB_PASSWORD=$(node --env-file="$secrets" -p 'process.env.FITLIFE_DB_PASSWORD')
@@ -67,4 +66,4 @@ node --input-type=module -e '
     await pool.close()
   }
 '
-exec npm run dev
+if [[ "${1:-}" != --setup-only ]]; then exec npm run dev; fi

@@ -4,6 +4,11 @@ SET ANSI_NULLS ON;
 SET XACT_ABORT ON;
 SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;
 BEGIN TRANSACTION;
+IF EXISTS (SELECT 1 FROM dbo.LocalDemoSeeds WITH (UPDLOCK, HOLDLOCK) WHERE Name = 'accounts-v1')
+BEGIN
+    COMMIT;
+    RETURN;
+END;
 DECLARE @samples TABLE (
     Email varchar(100), HoTen nvarchar(100), SDT char(10), ChucVu nvarchar(20), PasswordHash varchar(512)
 );
@@ -41,4 +46,5 @@ BEGIN
 END;
 CLOSE samples;
 DEALLOCATE samples;
+INSERT dbo.LocalDemoSeeds VALUES ('accounts-v1');
 COMMIT;
