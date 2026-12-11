@@ -47,7 +47,7 @@ Consult the [test-data generator references](.agents/context/db-generator.md) be
 - Follow the [frontend component pattern](.agents/patterns/frontend/components.md) when creating or changing components, pages, and layouts.
 - Check the [allowed Vue APIs](.agents/patterns/frontend/components.md#allowed-vue-apis) when writing frontend state or lifecycle code, including in stores.
 - Follow the [Pinia store pattern](.agents/patterns/frontend/stores.md) when creating or updating stores or connecting the frontend to an API.
-- Follow the [frontend style guide](.agents/patterns/frontend/styles.md) when styling pages, layouts, components, or animations. Consult the [Dribbble style reference](.agents/context/dribbble-style.md) when changing shared visual rules.
+- Follow the [frontend style guide](.agents/patterns/frontend/styles.md) when choosing imagery or styling pages, layouts, components, or animations. Consult the [Dribbble style reference](.agents/context/dribbble-style.md) when changing shared visual rules.
 
 ## Code Style
 

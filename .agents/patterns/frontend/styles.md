@@ -47,6 +47,8 @@ Use flat surfaces for the main workspace and reserve decorative gradients for br
 | Controls | Use a 44 px baseline for buttons and inputs, with 48 px for prominent actions. Use a 24–32 px visual height for chips or badges, with more space around interactive controls on touch screens. Pill rounding identifies standalone actions and chips. Use `rounded-xl` for text fields and circular treatment for avatars. |
 | Icons and imagery | Use the project’s Lucide icons, sized 16 px inline, 20 px in controls, or 24 px for standalone actions. Use FitLife or intentionally sourced imagery. Keep preview frames the same ratio within a grid, normally 4:3, with a neutral fallback and centered crop. |
 
+Choose imagery with a soft, feel-good mood and a slightly cute touch. Keep depictions of people exercising simple and understated. A pastel gym bag with a rolled towel can suggest training without showing a workout in detail.
+
 ## Page composition and responsive behavior
 
 - Share the header, main content area, sidebar, and section structure across similar routes. Reuse `UHeader`, `UMain`, `UContainer`, and existing layouts where they fit. Give each page a predictable title, optional supporting text, primary action, and content order. Keep navigation close to the wordmark and account controls at the opposite end of the header. Put page-specific filters next to the results they affect.
