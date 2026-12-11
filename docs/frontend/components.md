@@ -150,23 +150,11 @@ props: receipt
 slots: none
 emit: none
 
-## ReportingRevenue
-
-props: scope, totals, starts, ends
-slots: none
-emit: none
-
 ## ReportingTable
 
 props: title, columns, description (optional), empty (optional empty-state message)
 slots: default (table rows)
 emit: none
-
-## ReportingPeriodPicker
-
-props: filter
-slots: none
-emit: apply (selected period and date)
 
 ## CatalogEntryForm
 

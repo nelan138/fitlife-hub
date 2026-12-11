@@ -23,13 +23,13 @@
         }"
       />
 
-      <main class="club-body">
+      <UMain class="club-body">
         <h1 class="portal-title">
           {{ title }}
         </h1>
 
         <slot />
-      </main>
+      </UMain>
     </div>
   </div>
 </template>

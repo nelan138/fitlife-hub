@@ -25,7 +25,7 @@
       </NuxtLink>
     </div>
 
-    <main class="portal-frame">
+    <UMain class="portal-frame">
       <h1 :class="featureHeading ? 'sr-only' : 'portal-title'">
         {{ title }}
       </h1>
@@ -46,7 +46,7 @@
         v-else-if="data"
         :data="data"
       />
-    </main>
+    </UMain>
   </div>
 </template>
 

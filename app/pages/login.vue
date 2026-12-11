@@ -1,5 +1,5 @@
 <template>
-  <main class="grid min-h-svh grid-rows-[1fr_auto] bg-default md:grid-cols-[53%_47%] md:grid-rows-1">
+  <UMain class="grid min-h-svh grid-rows-[1fr_auto] bg-default md:grid-cols-[53%_47%] md:grid-rows-1">
     <div class="flex min-w-0 flex-col px-6 py-6 sm:px-10 md:px-[5vw] md:py-10">
       <header class="flex flex-wrap items-center gap-x-4 gap-y-1">
         <p class="font-display text-3xl font-extrabold text-highlighted uppercase italic">
@@ -47,7 +47,7 @@
         </p>
       </div>
     </aside>
-  </main>
+  </UMain>
 </template>
 
 <script setup lang="ts">
