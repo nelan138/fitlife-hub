@@ -30,7 +30,7 @@
               type="button"
               :aria-pressed="branch?.id === item.id"
               class="aria-pressed:bg-blush aria-pressed:font-semibold"
-              @click="selected = item.id"
+              @click="selected = String(item.id)"
             >
               {{ item.name }}
             </button>
@@ -64,12 +64,12 @@
         <label class="club-field max-w-xs">
           Service
           <select v-model="serviceId">
-            <option :value="0">All services</option>
+            <option value="">All services</option>
 
             <option
               v-for="service in catalog.services"
               :key="service.id"
-              :value="service.id"
+              :value="String(service.id)"
             >{{ service.name }}</option>
           </select>
         </label>
@@ -114,13 +114,14 @@ definePageMeta({
   roles: ['member']
 })
 
+const filters = usePageFilters()
 const store = useCatalogStore()
 const { data: catalog, error, pending, refresh } = await usePageData('branches-catalog', store.read)
-const query = ref('')
-const selected = ref<number | null>(null)
-const serviceId = ref(0)
+const query = filters.field('q')
+const selected = filters.field('branch')
+const serviceId = filters.field('service')
 const normalize = (name: string) => name.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd')
 const matches = computed(() => catalog.value?.branches.filter(branch => normalize(branch.name + ' ' + branch.address).includes(normalize(query.value))) ?? [])
-const branch = computed(() => matches.value.find(item => item.id === selected.value) ?? matches.value[0])
-const plans = computed(() => catalog.value?.plans.filter(plan => plan.branchId === branch.value?.id && (!serviceId.value || serviceId.value === plan.serviceId)) ?? [])
+const branch = computed(() => matches.value.find(item => String(item.id) === selected.value) ?? matches.value[0])
+const plans = computed(() => catalog.value?.plans.filter(plan => plan.branchId === branch.value?.id && (!serviceId.value || serviceId.value === String(plan.serviceId))) ?? [])
 </script>

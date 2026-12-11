@@ -2,7 +2,7 @@
   <NuxtLayout name="staff" title="Company reports">
     <form
       class="club-form"
-      @submit.prevent="load"
+      @submit.prevent="apply"
     >
       <ReportDateFields
         v-model:from="from"
@@ -90,14 +90,16 @@
 
 <script setup lang="ts">
 definePageMeta({
+  key: route => route.path + JSON.stringify(route.query),
   middleware: 'authorization',
   roles: ['executive'],
   staffLink: { label: 'Company overview', icon: 'i-lucide-chart-column' }
 })
 
+const filters = usePageFilters()
 const store = useReportStore()
-const to = ref(reportingToday())
-const from = ref(to.value.slice(0, 8) + '01')
+const to = ref(filters.read('to', reportingToday()))
+const from = ref(filters.read('from', to.value.slice(0, 8) + '01'))
 const { data, loading, load } = useReportRequest(() => store.company({ from: from.value, to: to.value }))
 const total = computed(() => data.value?.branches.reduce((sum, row) => sum + row.DoanhThu, 0) ?? 0)
 
@@ -118,5 +120,11 @@ async function maintain() {
   } finally {
     updating.value = false
   }
+}
+
+async function apply() {
+  const values = { from: from.value, to: to.value }
+  if (Object.entries(values).every(([key, value]) => filters.read(key) === String(value))) await load()
+  else await filters.update(values)
 }
 </script>

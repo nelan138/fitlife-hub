@@ -196,12 +196,10 @@ definePageMeta({
   validate: route => /^\d+$/.test(String(route.params.id))
 })
 
+const filters = usePageFilters()
 const { user } = useUserSession()
 const route = useRoute()
-const monthParam = route.query.month
-const month = ref(typeof monthParam === 'string' && /^(?!0000|9999)\d{4}-(0[1-9]|1[0-2])$/.test(monthParam)
-  ? monthParam
-  : reportingToday().slice(0, 7))
+const month = filters.field('month', reportingToday().slice(0, 7), /^(?!0000|9999)\d{4}-(0[1-9]|1[0-2])$/)
 const selectedMonth = ref(month.value)
 const store = useStaffStore()
 const employeeId = computed(() => String(route.params.id))

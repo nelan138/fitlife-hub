@@ -93,9 +93,10 @@ definePageMeta({
   staffLink: { label: 'Teaching schedule', icon: 'i-lucide-calendar-days' }
 })
 
+const filters = usePageFilters()
 const { user } = useUserSession()
 const training = useTrainingStore()
-const day = ref('')
+const day = filters.field('date', '', /^\d{4}-\d{2}-\d{2}$/)
 const busyId = ref<number | null>(null)
 const notice = ref('')
 const toast = useToast()

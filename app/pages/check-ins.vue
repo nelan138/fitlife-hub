@@ -2,7 +2,7 @@
   <NuxtLayout name="staff" title="Branch check-ins">
     <form
       class="club-form"
-      @submit.prevent="load"
+      @submit.prevent="apply"
     >
       <BranchIdField v-model="branchId" />
 
@@ -73,15 +73,18 @@
 
 <script setup lang="ts">
 definePageMeta({
+  key: route => route.path + JSON.stringify(route.query),
   middleware: 'authorization',
   roles: ['reception', 'manager'],
   staffLink: { label: 'Check-ins', icon: 'i-lucide-scan-line' }
 })
 
+const filters = usePageFilters()
 const store = useReportStore()
-const branchId = ref<number>()
-const date = ref(reportingToday())
-const hour = ref('All hours')
+const branch = Number(filters.read('branchId'))
+const branchId = ref(Number.isInteger(branch) && branch > 0 && branch <= 2147483647 ? branch : undefined)
+const date = ref(filters.read('date', reportingToday()))
+const hour = filters.field('hour', 'All hours', /^(?:[0-9]|1[0-9]|2[0-3])$/)
 const hours = ['All hours', ...Array.from({ length: 24 }, (_, index) => String(index))]
 const { data, loading, load } = useReportRequest(() => store.visits(Number(branchId.value), date.value))
 const visits = computed(() => data.value?.filter(row => hour.value === 'All hours' || row.KhungGio === Number(hour.value)) ?? [])
@@ -103,4 +106,14 @@ async function maintain() {
     updating.value = false
   }
 }
+
+async function apply() {
+  const values = { branchId: branchId.value, date: date.value }
+  if (Object.entries(values).every(([key, value]) => filters.read(key) === String(value))) await load()
+  else await filters.update(values)
+}
+
+onMounted(() => {
+  if (branchId.value) void load()
+})
 </script>

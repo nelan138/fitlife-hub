@@ -217,11 +217,15 @@ definePageMeta({
   staffLink: { label: 'Invoices', icon: 'i-lucide-receipt-text' }
 })
 
+const filters = usePageFilters()
 const toast = useToast()
-const kind = ref<CommerceKind>('plan')
-const page = ref(1)
-const draftQuery = ref('')
-const query = ref('')
+const kind = computed(() => filters.read('kind') === 'retail' ? 'retail' : 'plan')
+const page = computed(() => {
+  const value = Number(filters.read('page', '1'))
+  return Number.isSafeInteger(value) && value > 0 ? value : 1
+})
+const query = computed(() => filters.read('q'))
+const draftQuery = ref(query.value)
 const store = useCommerceStore()
 const { user } = useUserSession()
 const { data: list, status, error, refresh } = await usePageData('invoice-register-' + user.value?.profileId,
@@ -238,20 +242,18 @@ function closeReceipt() {
 }
 
 function changePage(delta: number) {
-  page.value += delta
+  void filters.update({ page: page.value + delta })
   closeReceipt()
 }
 
 function selectKind(value: CommerceKind) {
   if (kind.value === value) return
-  kind.value = value
-  page.value = 1
+  void filters.update({ kind: value, page: undefined })
   closeReceipt()
 }
 
 function applySearch() {
-  query.value = draftQuery.value.trim()
-  page.value = 1
+  void filters.update({ q: draftQuery.value.trim() || undefined, page: undefined })
   closeReceipt()
 }
 

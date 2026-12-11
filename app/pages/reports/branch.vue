@@ -2,7 +2,7 @@
   <NuxtLayout name="staff" title="Branch reports">
     <form
       class="club-form"
-      @submit.prevent="load"
+      @submit.prevent="apply"
     >
       <BranchIdField v-model="branchId" />
 
@@ -112,15 +112,28 @@
 
 <script setup lang="ts">
 definePageMeta({
+  key: route => route.path + JSON.stringify(route.query),
   middleware: 'authorization',
   roles: ['manager'],
   staffLink: { label: 'Branch overview', icon: 'i-lucide-chart-column' }
 })
 
+const filters = usePageFilters()
 const store = useReportStore()
-const to = ref(reportingToday())
-const from = ref(to.value.slice(0, 8) + '01')
-const date = ref(to.value)
-const branchId = ref<number>()
+const to = ref(filters.read('to', reportingToday()))
+const from = ref(filters.read('from', to.value.slice(0, 8) + '01'))
+const date = ref(filters.read('date', to.value))
+const branch = Number(filters.read('branchId'))
+const branchId = ref(Number.isInteger(branch) && branch > 0 && branch <= 2147483647 ? branch : undefined)
 const { data, loading, load } = useReportRequest(() => store.branch(Number(branchId.value), date.value, { from: from.value, to: to.value }))
+
+async function apply() {
+  const values = { branchId: branchId.value, date: date.value, from: from.value, to: to.value }
+  if (Object.entries(values).every(([key, value]) => filters.read(key) === String(value))) await load()
+  else await filters.update(values)
+}
+
+onMounted(() => {
+  if (branchId.value) void load()
+})
 </script>

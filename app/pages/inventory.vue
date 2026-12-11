@@ -3,7 +3,7 @@
     <label class="club-field">
       Branch
       <select v-model="selectedBranch" :disabled="busy" @change="closeForm">
-        <option v-for="option in context?.branches" :key="option.id" :value="option.id">
+        <option v-for="option in context?.branches" :key="option.id" :value="String(option.id)">
           {{ option.name }}
         </option>
       </select>
@@ -240,23 +240,24 @@ definePageMeta({
   staffLink: { label: 'Inventory', icon: 'i-lucide-package' }
 })
 
+const filters = usePageFilters()
 const toast = useToast()
 const { user } = useUserSession()
 const canManage = computed(() => user.value?.role === 'manager')
-const scope = ref('branch')
+const scope = filters.field('scope', 'branch', /^(branch|all)$/)
 const store = useCommerceStore()
 const training = useTrainingStore()
 const actorKey = user.value?.role + '-' + user.value?.profileId
 const { data: context, error: branchError, refresh: reloadBranches } = await usePageData('counter-branches-' + actorKey, training.branches)
-const selectedBranch = ref(context.value?.branches[0]?.id)
-const branch = computed(() => context.value?.branches.find(item => item.id === selectedBranch.value) ?? context.value?.branches[0])
+const selectedBranch = filters.field('branch', String(context.value?.branches[0]?.id ?? ''))
+const branch = computed(() => context.value?.branches.find(item => String(item.id) === selectedBranch.value) ?? context.value?.branches[0])
 const { data: catalog, status, error, refresh } = await usePageData('inventory-' + actorKey, async () => {
   const current = branch.value
   if (!current) return { branch: { id: 0, name: '' }, items: [] }
   const items = canManage.value ? await store.inventory(current.id, scope.value === 'all') : await store.products(current.id)
   return { branch: current, items }
 }, { watch: [branch, scope] })
-const query = ref('')
+const query = filters.field('q')
 const selectedId = ref<number | null>(null)
 const operation = ref<'receive' | 'adjust'>('receive')
 const quantity = ref<number | string | null>(null)

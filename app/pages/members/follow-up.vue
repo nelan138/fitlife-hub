@@ -2,7 +2,7 @@
   <NuxtLayout name="staff" title="Member follow-up">
     <form
       class="club-form"
-      @submit.prevent="load"
+      @submit.prevent="apply"
     >
       <BranchIdField v-model="branchId" />
 
@@ -94,16 +94,29 @@
 
 <script setup lang="ts">
 definePageMeta({
+  key: route => route.path + JSON.stringify(route.query),
   middleware: 'authorization',
   roles: ['manager', 'reception'],
   staffLink: { label: 'Member follow-up', icon: 'i-lucide-phone' }
 })
 
+const filters = usePageFilters()
 const store = useReportStore()
-const branchId = ref<number>()
-const expiring = ref(7)
-const absent = ref(30)
+const branch = Number(filters.read('branchId'))
+const branchId = ref(Number.isInteger(branch) && branch > 0 && branch <= 2147483647 ? branch : undefined)
+const expiring = ref(Number(filters.read('expiring', '7')))
+const absent = ref(Number(filters.read('absent', '30')))
 const { data, loading, load } = useReportRequest(() => store.followUp(Number(branchId.value), {
   expiringDays: String(expiring.value), absentDays: String(absent.value)
 }))
+
+async function apply() {
+  const values = { branchId: branchId.value, expiring: expiring.value, absent: absent.value }
+  if (Object.entries(values).every(([key, value]) => filters.read(key) === String(value))) await load()
+  else await filters.update(values)
+}
+
+onMounted(() => {
+  if (branchId.value) void load()
+})
 </script>

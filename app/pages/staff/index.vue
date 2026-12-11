@@ -204,14 +204,15 @@ definePageMeta({
   staffLink: { label: 'Staff', icon: 'i-lucide-users-round' }
 })
 
+const filters = usePageFilters()
 const { user } = useUserSession()
 const executive = computed(() => user.value?.role === 'executive')
-const month = ref(reportingToday().slice(0, 7))
+const month = filters.field('month', reportingToday().slice(0, 7), /^(?!0000|9999)\d{4}-(0[1-9]|1[0-2])$/)
 const selectedMonth = ref(month.value)
 const store = useStaffStore()
-const search = ref('')
-const branchId = ref('')
-const employmentStatus = ref('active')
+const search = filters.field('q')
+const branchId = filters.field('branch')
+const employmentStatus = filters.field('status', 'active', /^(active|former|)$/)
 const directoryColumns = computed(() => executive.value
   ? ['Employee', 'Role', 'Current branch', 'Phone', 'Status']
   : ['Employee', 'Role', 'Current branch', 'Phone'])
