@@ -26,6 +26,18 @@ Run `npm run local -- --setup-only` to apply schema updates while Nuxt is runnin
 
 The app records club activity in Vietnam local time. While the server runs, a minute timer closes forgotten gate visits at the branch’s closing time and advances the 12-month loyalty window when a new day starts. Startup catches up after downtime. Staff record the payment method taken at the desk and can print the receipt.
 
+## Bulk sample data (≥ 70,000 rows)
+
+For index benchmarks, load the large data set once after `npm run local` has created the database. It adds about 20,000 members, 80,000 invoices, 70,000 package lines, 70,000 retail lines, 74,000 PT bookings and 168,000 gate visits. All rows follow the report's business rules. Running it again does nothing.
+
+```bash
+source .env.sqlserver
+docker exec -i fitlife_hub-sqlserver-1 /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -C -d FitLifeHub < server/sql/sample-bulk.sql
+docker exec -i fitlife_hub-sqlserver-1 /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -C -d FitLifeHub < server/sql/check-bulk.sql
+```
+
+You can also open both files in SSMS and run them against `FitLifeHub`. Every check in `check-bulk.sql` must report `OK`.
+
 ## Verification
 
 With the local SQL container running, `npm run test:workflows` builds the app, applies the database scripts twice to a disposable database, and tests the six roles through HTTP. It removes that test database on exit. Run `npm run lint` and `npm run typecheck` for the code checks.
