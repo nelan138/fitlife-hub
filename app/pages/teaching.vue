@@ -59,68 +59,39 @@
       Loading your schedule…
     </p>
 
-    <div
-      v-else-if="sessions?.length"
-      class="club-table-wrap"
-    >
-      <table class="club-table">
-        <caption class="sr-only">
-          Assigned training sessions
-        </caption>
-
-        <thead>
-          <tr>
-            <th>Start time</th>
-
-            <th>Member</th>
-
-            <th>Branch</th>
-
-            <th>Status</th>
-
-            <th>Member rating</th>
-
-            <th><span class="sr-only">Session actions</span></th>
-          </tr>
-        </thead>
-
-        <tbody>
-          <tr
-            v-for="session in sessions"
-            :key="session.id"
-          >
-            <td>{{ session.starts }}</td>
-
-            <td>{{ session.member }}</td>
-
-            <td>{{ session.branch }}</td>
-
-            <td>{{ sessionStatus[session.status] }}</td>
-
-            <td>{{ session.rating !== null ? session.rating + ' / 5' : session.status === 'Đã hoàn thành' ? 'Awaiting rating' : '—' }}</td>
-
-            <td>
-              <UButton
-                v-if="session.canComplete"
-                label="Mark complete"
-                variant="outline"
-                :aria-label="'Mark session on ' + session.starts + ' with ' + session.member + ' complete'"
-                :disabled="busyId !== null"
-                :loading="busyId === session.id"
-                @click="complete(session.id)"
-              />
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <p
+    <ReportingTable
       v-else
-      class="text-muted"
+      title="Assigned sessions"
+      :columns="['Start time', 'Member', 'Branch', 'Status', 'Member rating', 'Action']"
+      :empty="sessions?.length ? undefined : 'No assigned sessions in this view.'"
     >
-      No assigned sessions in this view.
-    </p>
+      <tr
+        v-for="session in sessions"
+        :key="session.id"
+      >
+        <td>{{ session.starts }}</td>
+
+        <td>{{ session.member }}</td>
+
+        <td>{{ session.branch }}</td>
+
+        <td>{{ sessionStatus[session.status] }}</td>
+
+        <td>{{ session.rating !== null ? session.rating + ' / 5' : session.status === 'Đã hoàn thành' ? 'Awaiting rating' : '—' }}</td>
+
+        <td>
+          <UButton
+            v-if="session.canComplete"
+            label="Mark complete"
+            variant="outline"
+            :aria-label="'Mark session on ' + session.starts + ' with ' + session.member + ' complete'"
+            :disabled="busyId !== null"
+            :loading="busyId === session.id"
+            @click="complete(session.id)"
+          />
+        </td>
+      </tr>
+    </ReportingTable>
   </StaffPortal>
 </template>
 

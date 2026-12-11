@@ -58,13 +58,16 @@
         </tr>
       </ReportingTable>
     </div>
-    <section v-if="user?.role === 'manager'" class="club-panel">
-      <h2 class="text-xl font-semibold">Branch maintenance</h2>
 
-      <p class="text-sm text-muted">Close open visits at the selected branch once its closing time has passed.</p>
-
-      <UButton label="Close overdue visits" color="neutral" variant="outline" :loading="updating"  :disabled="!branchId" @click="maintain" />
-    </section>
+    <MaintenancePanel
+      v-if="user?.role === 'manager'"
+      :disabled="!branchId"
+      title="Branch maintenance"
+      description="Close open visits at the selected branch once its closing time has passed."
+      action="Close overdue visits"
+      :busy="updating"
+      @run="maintain"
+    />
   </StaffPortal>
 </template>
 

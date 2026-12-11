@@ -34,7 +34,7 @@
 }
 
 @utility portal-title {
-  @apply font-headline text-3xl leading-tight font-semibold tracking-tight sm:text-5xl;
+  @apply font-headline text-3xl leading-tight font-semibold tracking-tight wrap-anywhere sm:text-4xl;
 }
 
 @utility portal-feature {
@@ -42,11 +42,11 @@
 }
 
 @utility portal-switch {
-  @apply inline-flex items-center gap-1 rounded-full bg-elevated p-1 text-xs font-semibold;
+  @apply inline-flex max-w-full flex-wrap items-center gap-1 rounded-full bg-elevated p-1 text-xs font-semibold;
 }
 
 .portal-switch button {
-  @apply min-h-9 rounded-full px-4;
+  @apply min-h-11 rounded-full px-4;
 }
 
 .portal-switch button[aria-pressed='true'] {
@@ -75,7 +75,7 @@
 }
 
 @utility club-form {
-  @apply grid items-end gap-4 sm:grid-cols-2;
+  @apply grid min-w-0 items-end gap-4 sm:grid-cols-2;
 }
 
 @utility club-field {

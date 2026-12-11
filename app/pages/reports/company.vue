@@ -4,28 +4,10 @@
       class="club-form"
       @submit.prevent="load"
     >
-      <UFormField
-        label="From"
-        required
-      >
-        <UInput
-          v-model="from"
-          type="date"
-          required
-        />
-      </UFormField>
-
-      <UFormField
-        label="Through"
-        required
-      >
-        <UInput
-          v-model="to"
-          type="date"
-          :min="from"
-          required
-        />
-      </UFormField>
+      <ReportDateFields
+        v-model:from="from"
+        v-model:to="to"
+      />
 
       <UButton
         type="submit"
@@ -95,13 +77,14 @@
         </tr>
       </ReportingTable>
     </div>
-    <section class="club-panel">
-      <h2 class="text-xl font-semibold">Membership maintenance</h2>
 
-      <p class="text-sm text-muted">Recalculate 12-month spending and membership tiers for all members.</p>
-
-      <UButton label="Refresh spending and tiers" color="neutral" variant="outline" :loading="updating"  @click="maintain" />
-    </section>
+    <MaintenancePanel
+      title="Membership maintenance"
+      description="Recalculate 12-month spending and membership tiers for all members."
+      action="Refresh spending and tiers"
+      :busy="updating"
+      @run="maintain"
+    />
   </StaffPortal>
 </template>
 

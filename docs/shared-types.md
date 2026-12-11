@@ -132,7 +132,7 @@ Tables involved: CheckIn, LichHenPT, HoaDon
 
 Properties: `visits: MemberVisit[]`, `bookings: TrainingBooking[]`
 
-Used by: `GET /api/members/:memberId/history`
+Used by: `GET /api/members/:memberId/history`, `useMemberStore().history()`, staff member detail.
 
 ## DailyVisit
 

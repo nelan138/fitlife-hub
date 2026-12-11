@@ -111,3 +111,23 @@ emit: changed after a successful employment change.
 props: staff profile.
 slots: none.
 emit: saved after a salary change or transfer.
+
+## ReportDateFields
+props: from and to (ISO dates).
+slots: none.
+emit: update:from and update:to when the range changes.
+
+## MaintenancePanel
+props: title, description, action, busy and optional disabled.
+slots: none.
+emit: run when the staff member requests maintenance.
+
+## MemberNextSession
+props: data (member dashboard).
+slots: none.
+emit: none.
+
+## MemberDirectory
+props: data (member dashboard).
+slots: none.
+emit: none.

@@ -6,28 +6,10 @@
     >
       <BranchIdField v-model="branchId" />
 
-      <UFormField
-        label="From"
-        required
-      >
-        <UInput
-          v-model="from"
-          type="date"
-          required
-        />
-      </UFormField>
-
-      <UFormField
-        label="Through"
-        required
-      >
-        <UInput
-          v-model="to"
-          type="date"
-          :min="from"
-          required
-        />
-      </UFormField>
+      <ReportDateFields
+        v-model:from="from"
+        v-model:to="to"
+      />
 
       <UFormField
         label="Occupancy date"

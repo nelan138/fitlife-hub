@@ -33,7 +33,7 @@
     </div>
 
     <aside
-      class="grid min-h-48 place-items-center bg-blush px-6 pt-12 pb-8 text-center md:py-12 md:ps-[6vw] md:pe-[3vw]"
+      class="grid min-h-48 place-items-center rounded-t-[3rem] bg-blush md:rounded-t-none md:rounded-l-[5rem] px-6 pt-12 pb-8 text-center md:py-12 md:ps-[6vw] md:pe-[3vw]"
     >
       <div class="space-y-4">
         <h2

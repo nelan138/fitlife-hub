@@ -2,7 +2,7 @@
   <UHeader
     v-model:open="open"
     title="FitLife Hub"
-    to="/dashboard"
+    to="/"
     toggle-side="left"
     class="static h-auto border-0 bg-default print:hidden"
     :ui="{

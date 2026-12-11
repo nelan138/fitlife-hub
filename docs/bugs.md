@@ -103,3 +103,11 @@
 **What** — Trainers could view aggregates but could not see the rating for a completed session.
 
 **Status** — **Resolved.** Selecting a teaching date displays member ratings for the trainer’s own sessions.
+
+## Branch staff could not close overdue visits
+
+**Where** — [Branch check-ins](../app/pages/check-ins.vue), maintenance panel.
+
+**What** — Open visits remained on the register after the branch closed when a member missed check-out.
+
+**Status** — **Resolved.** Managers can close overdue visits at their assigned branch. Repeating the action skips visits already closed.

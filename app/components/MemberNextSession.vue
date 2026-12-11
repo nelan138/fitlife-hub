@@ -60,7 +60,7 @@
     </div>
 
     <NuxtImg
-      :src="active === 'Membership' ? '/images/club-floor.webp' : '/images/pt-training.webp'"
+      :src="active === 'Membership' ? '/images/club-floor.webp' : '/images/club-bag.webp'"
       alt=""
       width="1280"
       height="880"

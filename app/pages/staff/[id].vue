@@ -110,8 +110,6 @@
             >
           </label>
 
-
-
           <button
             type="submit"
             class="club-button"
