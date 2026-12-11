@@ -54,7 +54,7 @@
 
 **What** — The portal could not load member data, reserve a PT hour, record visits, or update booking status.
 
-**Status** — **Resolved.** Scoped overview and schedule reads supply the screens. Booking, cancellation, rating, completion, and gate controls now submit the documented methods and payloads.
+**Status** — **Resolved.** Scoped overview and schedule reads supply the screens. The booking form shows future slots within the selected branch's opening hours. Booking, cancellation, rating, completion, and gate controls submit the documented methods and payloads.
 
 ## Checkout, inventory and invoice history called retired routes
 

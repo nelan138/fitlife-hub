@@ -182,6 +182,7 @@ const actorKey = user.value?.role + '-' + user.value?.profileId
 const { data: context, error: branchError, refresh: reloadBranches } = await useAsyncData('training-branches-' + actorKey, training.branches)
 
 const branchId = ref<number>()
+const selectedBranch = computed(() => context.value?.branches.find(item => item.id === branchId.value))
 const day = ref('')
 const trainerId = ref<number>()
 const hour = ref<number | null>(null)
@@ -198,10 +199,10 @@ watch(context, (value) => {
 const { data: availability, error: loadError, status, refresh: reloadSlots } = await useAsyncData(
   'training-availability-' + actorKey + '-' + (props.memberId ?? 'own'),
   (_, { signal }): Promise<TrainingAvailability> => {
-    if (!branchId.value || !day.value) return Promise.resolve({ plans: [], slots: [] })
-    return training.availability(props.memberId ?? user.value!.profileId, branchId.value, day.value, signal)
+    if (!selectedBranch.value || !day.value) return Promise.resolve({ plans: [], slots: [] })
+    return training.availability(props.memberId ?? user.value!.profileId, selectedBranch.value, day.value, signal)
   },
-  { watch: [branchId, day] }
+  { watch: [selectedBranch, day] }
 )
 
 const trainers = computed(() => Array.from(
