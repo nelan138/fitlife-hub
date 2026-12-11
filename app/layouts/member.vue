@@ -1,6 +1,6 @@
 <template>
   <div class="min-h-svh bg-default text-highlighted">
-    <PortalHeader :links="links" />
+    <PortalHeader :links="links" :user="user" @sign-out="signOut" />
 
     <div
       v-if="data"
@@ -45,6 +45,7 @@ const props = defineProps<{ title: string, featureHeading?: boolean }>()
 defineSlots<{ default(props: { data: MemberDashboardData }): unknown }>()
 useHead(() => ({ title: props.title + ' · FitLife Hub' }))
 
+const signOut = usePortalSignOut()
 const { user } = useUserSession()
 const training = useTrainingStore()
 const dataKey = `member-dashboard-${user.value?.profileId}`

@@ -42,7 +42,7 @@
         color="neutral"
         size="lg"
         class="min-h-11 rounded-full px-5"
-        @click="signOut"
+        @click="emit('signOut')"
       />
     </template>
 
@@ -61,19 +61,7 @@
 <script setup lang="ts">
 import type { NavigationMenuItem } from '@nuxt/ui'
 
-defineProps<{ links: NavigationMenuItem[] }>()
-
-const { user } = useUserSession()
-const auth = useAuthStore()
-const toast = useToast()
+defineProps<{ links: NavigationMenuItem[], user?: import('#auth-utils').User | null }>()
+const emit = defineEmits<{ signOut: [] }>()
 const open = ref(false)
-
-async function signOut() {
-  try {
-    await auth.signOut()
-    await navigateTo('/login', { replace: true })
-  } catch {
-    toast.add({ title: 'Unable to sign out. Please try again.', color: 'error' })
-  }
-}
 </script>

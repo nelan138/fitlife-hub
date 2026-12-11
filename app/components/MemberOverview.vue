@@ -4,7 +4,17 @@
 
     <MemberDirectory :data="data" />
 
-    <MemberGatePass :data="data" />
+    <MemberGatePass
+      :data="data"
+      :branches="context?.branches ?? []"
+      :branch-error="Boolean(error)"
+      :scanning="scanning"
+      :result="scanResult"
+      @scan="scan"
+      @invalid="scanDenied"
+      @change="scanResult = ''"
+      @retry="refresh()"
+    />
 
     <MemberBookings :data="data" />
 
@@ -72,7 +82,34 @@
 <script setup lang="ts">
 import type { MemberDashboardData } from '#shared/types/member-dashboard'
 
-defineProps<{ data: MemberDashboardData }>()
+const props = defineProps<{ data: MemberDashboardData }>()
+const training = useTrainingStore()
+const toast = useToast()
+const memberId = props.data.member.id
+const { data: context, error, refresh } = await usePageData('training-branches-member-' + memberId, training.branches)
+const scanResult = ref('')
+const scanning = ref(false)
+
+function scanDenied(message: string) {
+  scanResult.value = ''
+  toast.add({ title: 'Scan denied', description: message, color: 'error' })
+}
+
+async function scan(direction: 'entry' | 'exit', branch: number, gate: string) {
+  if (scanning.value) return
+  scanning.value = true
+  scanResult.value = ''
+  try {
+    if (direction === 'entry') await training.enter(memberId, branch, gate)
+    else await training.leave(memberId)
+    scanResult.value = direction === 'entry' ? 'Entry recorded' : 'Exit recorded'
+  } catch (error) {
+    scanDenied(commerceFailure(error))
+  } finally {
+    await refreshNuxtData('member-dashboard-' + memberId)
+    scanning.value = false
+  }
+}
 
 function recentActivity({ history, visits }: MemberDashboardData) {
   const sessions = history.map(session => ({

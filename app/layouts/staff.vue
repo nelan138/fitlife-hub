@@ -3,7 +3,7 @@
     v-if="user"
     class="min-h-svh bg-default text-highlighted"
   >
-    <PortalHeader :links="links" />
+    <PortalHeader :links="links" :user="user" @sign-out="signOut" />
 
     <div class="club-workspace">
       <UNavigationMenu
@@ -34,6 +34,7 @@
 const props = defineProps<{ title: string }>()
 useHead(() => ({ title: props.title + ' · FitLife Hub' }))
 
+const signOut = usePortalSignOut()
 const { user } = useUserSession()
 const links = useStaffNavigation()
 </script>

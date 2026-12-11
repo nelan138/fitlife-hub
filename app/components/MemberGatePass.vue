@@ -19,16 +19,16 @@
         aria-atomic="true"
       >
         <UIcon
-          :name="result ? (result.failed ? 'i-lucide-circle-x' : 'i-lucide-circle-check') : 'i-lucide-scan-line'"
-          :class="result ? (result.failed ? 'text-error' : 'text-success') : 'text-lavender'"
+          :name="result ? 'i-lucide-circle-check' : 'i-lucide-scan-line'"
+          :class="result ? 'text-success' : 'text-lavender'"
           class="size-12"
         />
 
         <h2 class="font-headline text-4xl leading-tight font-semibold lg:text-6xl">
-          {{ result?.title ?? (direction === 'entry' ? 'Scan to enter' : 'Scan to exit') }}
+          {{ result || (direction === 'entry' ? 'Scan to enter' : 'Scan to exit') }}
         </h2>
 
-        <p>{{ result?.detail ?? 'Scan your pass with the gate reader or type the member ID printed below your QR code.' }}</p>
+        <p v-if="!result">Scan your pass with the gate reader or type the member ID printed below your QR code.</p>
       </div>
 
       <p class="text-sm text-lavender">
@@ -52,10 +52,10 @@
             <select
               v-model="branchId"
               required
-              @change="result = null"
+              @change="emit('change')"
             >
               <option
-                v-for="place in context?.branches"
+                v-for="place in branches"
                 :key="place.id"
                 :value="place.id"
               >{{ place.name }}</option>
@@ -68,7 +68,7 @@
               v-model.trim="gate"
               maxlength="10"
               required
-              @input="result = null"
+              @input="emit('change')"
             >
           </label>
 
@@ -76,7 +76,7 @@
             Direction
             <select
               v-model="direction"
-              @change="result = null"
+              @change="emit('change')"
             >
               <option value="entry">Entry</option>
 
@@ -95,7 +95,7 @@
               required
               autocomplete="off"
               placeholder="Scan or enter ID"
-              @input="result = null"
+              @input="emit('change')"
             >
           </label>
         </fieldset>
@@ -113,7 +113,7 @@
           type="button"
           color="neutral"
           variant="outline"
-          @click="reloadBranches()"
+          @click="emit('retry')"
         />
 
         <UButton
@@ -147,40 +147,36 @@
 <script setup lang="ts">
 import type { MemberDashboardData } from '#shared/types/member-dashboard'
 import { renderSVG } from 'uqr'
-import { commerceFailure } from '~/utils/commerce'
+import type { TrainingBranch } from '#shared/types/training'
 
-const training = useTrainingStore()
-const props = defineProps<{ data: MemberDashboardData }>()
-const { data: context, error: branchError, refresh: reloadBranches } = await usePageData('training-branches-member-' + props.data.member.id, training.branches)
-const toast = useToast()
+const props = defineProps<{
+  data: MemberDashboardData
+  branches: TrainingBranch[]
+  branchError: boolean
+  scanning: boolean
+  result: string
+}>()
+const emit = defineEmits<{
+  scan: [direction: 'entry' | 'exit', branchId: number, gate: string]
+  invalid: [message: string]
+  change: []
+  retry: []
+}>()
 const qr = computed(() => 'data:image/svg+xml,' + encodeURIComponent(renderSVG(String(props.data.member.id), { border: 4 })))
 const visit = computed(() => props.data.visits.find(item => !item.exited))
 const selectedBranch = ref<number>()
-const branchId = computed({ get: () => selectedBranch.value ?? visit.value?.branchId ?? context.value?.branches[0]?.id, set: (value: number | undefined) => { selectedBranch.value = value } })
-const branch = computed(() => context.value?.branches.find(item => item.id === branchId.value))
+const branchId = computed({ get: () => selectedBranch.value ?? visit.value?.branchId ?? props.branches[0]?.id, set: (value: number | undefined) => { selectedBranch.value = value } })
+const branch = computed(() => props.branches.find(item => item.id === branchId.value))
 const selectedDirection = ref<'entry' | 'exit'>()
 const direction = computed({ get: () => selectedDirection.value ?? (visit.value ? 'exit' : 'entry'), set: (value: 'entry' | 'exit') => { selectedDirection.value = value } })
 const gate = ref('G01')
 const cardId = ref('')
-const scanning = ref(false)
-const result = ref<{ failed: boolean, title: string, detail: string } | null>(null)
 
-async function scan() {
-  if (scanning.value || !branchId.value) return
-  scanning.value = true
-  result.value = null
-  try {
-    if (Number(cardId.value) !== props.data.member.id) throw new Error('Scan your own member pass.')
-    if (direction.value === 'entry') await training.enter(props.data.member.id, branchId.value, gate.value)
-    else await training.leave(props.data.member.id)
-    result.value = { failed: false, title: direction.value === 'entry' ? 'Entry recorded' : 'Exit recorded', detail: '' }
-    cardId.value = ''
-    selectedDirection.value = undefined
-  } catch (error) {
-    toast.add({ title: 'Scan denied', description: Number(cardId.value) !== props.data.member.id ? 'Scan your own member pass.' : commerceFailure(error), color: 'error' })
-  } finally {
-    await refreshNuxtData('member-dashboard-' + props.data.member.id)
-    scanning.value = false
-  }
+function scan() {
+  if (props.scanning || !branch.value || !gate.value) return
+  if (Number(cardId.value) !== props.data.member.id) return emit('invalid', 'Scan your own member pass.')
+  emit('scan', direction.value, branch.value.id, gate.value)
+  cardId.value = ''
+  selectedDirection.value = undefined
 }
 </script>

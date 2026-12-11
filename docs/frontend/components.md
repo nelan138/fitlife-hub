@@ -1,10 +1,10 @@
 ## PortalHeader
 
-props: links (Nuxt UI navigation items)
+props: links (Nuxt UI navigation items), user (current session user)
 
 slots: none
 
-emit: none
+emit: signOut when the user selects Sign out
 
 
 ## MemberBookings
@@ -57,11 +57,11 @@ emit: update:modelValue (numeric branch ID)
 
 ## MemberGatePass
 
-props: data (member overview)
+props: data (member overview), branches, branchError, scanning, result
 
 slots: none
 
-emit: none
+emit: scan (direction, branch ID and gate), invalid, change, retry
 
 
 ## TrainingBooking
@@ -119,3 +119,51 @@ emit: none.
 props: data (member dashboard).
 slots: none.
 emit: none.
+
+## ClubSection
+
+props: title, description (optional)
+slots: default (section content)
+emit: none
+
+## MemberOverview
+
+props: data (member overview)
+slots: none
+emit: none
+
+## MemberMembership
+
+props: data (member overview)
+slots: none
+emit: none
+
+## MemberInvoices
+
+props: none
+slots: none
+emit: none
+
+## CommerceReceipt
+
+props: receipt
+slots: none
+emit: none
+
+## ReportingRevenue
+
+props: scope, totals, starts, ends
+slots: none
+emit: none
+
+## ReportingTable
+
+props: title, columns, description (optional), empty (optional empty-state message)
+slots: default (table rows)
+emit: none
+
+## ReportingPeriodPicker
+
+props: filter
+slots: none
+emit: apply (selected period and date)

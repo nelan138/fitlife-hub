@@ -1,16 +1,5 @@
 <template>
-  <section class="min-w-0 space-y-3">
-    <h2 class="text-xl font-semibold text-highlighted">
-      {{ title }}
-    </h2>
-
-    <p
-      v-if="description"
-      class="text-sm text-muted"
-    >
-      {{ description }}
-    </p>
-
+  <ClubSection :title="title" :description="description" class="min-w-0 space-y-3">
     <div
       v-if="!empty"
       class="club-table-wrap"
@@ -43,7 +32,7 @@
     >
       {{ empty }}
     </p>
-  </section>
+  </ClubSection>
 </template>
 
 <script setup lang="ts">
