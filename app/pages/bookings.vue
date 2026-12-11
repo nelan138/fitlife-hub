@@ -30,12 +30,12 @@
           v-else
           :key="memberId"
           :sessions="bookings ?? []"
-          :member-id="memberId"
-          @changed="afterCancellation"
+          :busy="busy"
+          @cancel="cancel"
         />
       </section>
 
-      <TrainingBookingForm
+      <TrainingBooking
         :key="memberId"
         :member-id="memberId"
         @booked="refresh()"
@@ -65,10 +65,20 @@ const { data: bookings, error, status, refresh } = await useAsyncData(
   { watch: [memberId] }
 )
 
-async function afterCancellation() {
+async function refreshBookings() {
   await Promise.all([
     refresh(),
     refreshNuxtData('training-availability-reception-' + user.value?.profileId + '-' + memberId.value)
   ])
+}
+
+const { busy, run } = useClubAction()
+async function cancel(id: number) {
+  const member = memberId.value
+  if (!member) return
+  await run(async function () {
+    await training.cancel(member, id)
+    await refreshBookings()
+  }, 'Booking cancelled.')
 }
 </script>

@@ -170,20 +170,27 @@
         v-if="user?.role === 'executive' && data.employee.active"
         :key="data.employee.id"
         :profile="data"
-        @saved="refresh()"
+        :busy="busy"
+        @salary="saveSalary"
+        @transfer="transfer"
       />
 
       <StaffEmploymentForm
         v-if="user?.role === 'executive'"
         :key="'employment-' + data.employee.id"
         :employee="data.employee"
-        @changed="refresh()"
+        :busy="busy"
+        @invalid="toast.add({ title: $event, color: 'error' })"
+        @end="endEmployment"
+        @update="updateContact"
       />
     </div>
   </NuxtLayout>
 </template>
 
 <script setup lang="ts">
+import type { StaffContactInput } from '#shared/staff-input'
+
 definePageMeta({
   middleware: 'authorization',
   roles: ['trainer', 'manager', 'executive', 'sales', 'reception'],
@@ -221,4 +228,42 @@ const earningsColumns = computed(() => {
   return columns
 })
 const monthlyCommission = computed(() => data.value?.earnings.reduce((sum, row) => sum + (row.commission ?? 0), 0) ?? 0)
+const { busy, run } = useClubAction()
+const toast = useToast()
+
+function saveSalary(amount: number) {
+  if (user.value?.role !== 'executive') return
+  const id = Number(employeeId.value)
+  return run(async function () {
+    await store.salary(id, amount)
+    await refresh()
+  }, 'Salary saved.')
+}
+
+function transfer(branchId: number) {
+  if (user.value?.role !== 'executive') return
+  const id = Number(employeeId.value)
+  return run(async function () {
+    await store.transfer(id, branchId, reportingToday())
+    await refresh()
+  }, 'Branch assignment saved.')
+}
+
+function updateContact(input: StaffContactInput) {
+  if (user.value?.role !== 'executive') return
+  const id = Number(employeeId.value)
+  return run(async function () {
+    await store.update(id, input)
+    await refresh()
+  }, 'Contact details saved.')
+}
+
+function endEmployment() {
+  if (user.value?.role !== 'executive') return
+  const id = Number(employeeId.value)
+  return run(async function () {
+    await store.end(id)
+    await navigateTo('/staff')
+  }, 'Employment ended.')
+}
 </script>

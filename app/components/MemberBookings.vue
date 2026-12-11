@@ -22,10 +22,11 @@
 
       <TrainingReservations
         :sessions="data.sessions"
-        @changed="afterCancellation"
+        :busy="busy"
+          @cancel="cancel"
       />
 
-      <TrainingBookingForm
+      <TrainingBooking
         v-if="bookingOpen"
         id="member-booking-form"
         @booked="refreshDashboard"
@@ -72,9 +73,9 @@
 
             <TrainingSessionRating
               v-if="session.status === 'Đã hoàn thành'"
-              :booking-id="session.id"
+              :busy="busy"
               :rating="session.rating"
-              @rated="refreshDashboard"
+              @submit="rate(session.id, $event)"
             />
           </li>
         </ul>
@@ -128,10 +129,28 @@ function refreshDashboard() {
   return refreshNuxtData('member-dashboard-' + props.data.member.id)
 }
 
-function afterCancellation() {
+function refreshBookings() {
   return refreshNuxtData([
     'member-dashboard-' + props.data.member.id,
     'training-availability-member-' + props.data.member.id + '-own'
   ])
+}
+
+const { busy, run } = useClubAction()
+async function cancel(id: number) {
+  const member = props.data.member.id
+  if (!member) return
+  await run(async function () {
+    await training.cancel(member, id)
+    await refreshBookings()
+  }, 'Booking cancelled.')
+}
+const training = useTrainingStore()
+
+async function rate(id: number, score: number) {
+  await run(async function () {
+    await training.rate(props.data.member.id, id, score)
+    await refreshDashboard()
+  }, 'Rating saved.')
 }
 </script>

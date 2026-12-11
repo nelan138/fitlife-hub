@@ -30,50 +30,18 @@
           variant="outline"
           color="neutral"
           :aria-label="'Cancel session on ' + session.starts + ' with ' + session.trainer"
-          :disabled="busyId !== null"
-          :loading="busyId === session.id"
-          @click="cancel(session.id)"
+          :disabled="busy"
+          @click="emit('cancel', session.id)"
         />
       </li>
     </ul>
 
-    <UAlert
-      v-if="notice"
-      :color="failed ? 'error' : 'success'"
-      variant="subtle"
-      :icon="failed ? 'i-lucide-circle-alert' : 'i-lucide-circle-check'"
-      :title="notice"
-      role="status"
-    />
   </section>
 </template>
 
 <script setup lang="ts">
 import type { UpcomingBooking } from '#shared/types/training'
-import { commerceFailure } from '~/utils/commerce'
 
-const props = defineProps<{ sessions: UpcomingBooking[], memberId?: number }>()
-const training = useTrainingStore()
-const emit = defineEmits<{ changed: [] }>()
-const { user } = useUserSession()
-const busyId = ref<number | null>(null)
-const failed = ref(false)
-const notice = ref('')
-
-async function cancel(id: number) {
-  if (busyId.value !== null) return
-  busyId.value = id
-  notice.value = ''
-  try {
-    await training.cancel(props.memberId ?? user.value!.profileId, id)
-    failed.value = false
-    notice.value = 'Booking cancelled. The session credit is available on the PT plan.'
-  } catch (error) {
-    failed.value = true
-    notice.value = commerceFailure(error)
-  } finally {
-    emit('changed')
-    busyId.value = null
-  }
-}
+defineProps<{ sessions: UpcomingBooking[], busy: boolean }>()
+const emit = defineEmits<{ cancel: [id: number] }>()
 </script>

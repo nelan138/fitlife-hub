@@ -172,77 +172,46 @@
       </div>
     </template>
 
-    <p
-      v-if="message"
-      :role="failed ? 'alert' : 'status'"
-      :class="failed ? 'text-error' : 'text-success'"
-    >
-      {{ message }}
-    </p>
+
   </section>
 </template>
 
 <script setup lang="ts">
 import type { StaffProfile } from '#shared/types/reporting'
 import { staffHire, staffContact } from '#shared/staff-input'
-import { commerceFailure } from '~/utils/commerce'
+import type { StaffContactInput, StaffHireInput } from '#shared/staff-input'
 
-const props = defineProps<{ employee?: StaffProfile['employee'], branches?: { id: number, name: string }[] }>()
-const emit = defineEmits<{ changed: [] }>()
+const props = defineProps<{ employee?: StaffProfile['employee'], busy: boolean, branches?: { id: number, name: string }[] }>()
+const emit = defineEmits<{
+  hire: [input: StaffHireInput]
+  update: [input: StaffContactInput]
+  end: []
+  invalid: [message: string]
+}>()
 const { user } = useUserSession()
 const staffId = computed(() => props.employee?.id)
-const store = useStaffStore()
 const open = ref(false)
 const confirming = ref(false)
-const busy = ref(false)
-const message = ref('')
-const failed = ref(false)
 const form = ref({
   name: props.employee?.name ?? '', phone: props.employee?.phone ?? '', email: props.employee?.email ?? '',
   password: '', job: '', branchId: null as number | null, salary: null as number | null
 })
 
-async function save() {
-  if (busy.value) return
-  busy.value = true
-  failed.value = false
-  message.value = ''
-  try {
-    const { name, phone, email, password, branchId, salary, job } = form.value
-    const contact = { name, phone, email: email || null, password: password || undefined }
-    if (staffId.value) {
-      await store.update(staffId.value, staffContact.parse(contact))
-      message.value = 'Employee contact details saved.'
-      emit('changed')
-    } else {
-      const result = await store.hire(staffHire.parse({ ...contact, branchId, salary, job }))
-      emit('changed')
-      await navigateTo('/staff/' + result.id)
-    }
-    form.value.password = ''
-  } catch (error) {
-    failed.value = true
-    message.value = commerceFailure(error)
-  } finally {
-    busy.value = false
+function save() {
+  const { name, phone, email, password, branchId, salary, job } = form.value
+  const contact = { name, phone, email: email || null, password: password || undefined }
+  if (staffId.value) {
+    const result = staffContact.safeParse(contact)
+    if (!result.success) return emit('invalid', result.error.issues[0]!.message)
+    emit('update', result.data)
+  } else {
+    const result = staffHire.safeParse({ ...contact, branchId, salary, job })
+    if (!result.success) return emit('invalid', result.error.issues[0]!.message)
+    emit('hire', result.data)
   }
 }
 
-async function endEmployment() {
-  if (!staffId.value || !confirming.value || busy.value) return
-  busy.value = true
-  message.value = ''
-  try {
-    await store.end(staffId.value)
-    confirming.value = false
-    open.value = false
-    emit('changed')
-    await navigateTo('/staff')
-  } catch (error) {
-    failed.value = true
-    message.value = commerceFailure(error)
-  } finally {
-    busy.value = false
-  }
+function endEmployment() {
+  if (confirming.value) emit('end')
 }
 </script>

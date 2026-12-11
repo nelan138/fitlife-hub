@@ -155,18 +155,15 @@ const { data: context, error: branchError, refresh: reloadBranches } = await use
 const toast = useToast()
 const qr = computed(() => 'data:image/svg+xml,' + encodeURIComponent(renderSVG(String(props.data.member.id), { border: 4 })))
 const visit = computed(() => props.data.visits.find(item => !item.exited))
-const branchId = ref<number>()
+const selectedBranch = ref<number>()
+const branchId = computed({ get: () => selectedBranch.value ?? visit.value?.branchId ?? context.value?.branches[0]?.id, set: (value: number | undefined) => { selectedBranch.value = value } })
 const branch = computed(() => context.value?.branches.find(item => item.id === branchId.value))
-const direction = ref<'entry' | 'exit'>('entry')
+const selectedDirection = ref<'entry' | 'exit'>()
+const direction = computed({ get: () => selectedDirection.value ?? (visit.value ? 'exit' : 'entry'), set: (value: 'entry' | 'exit') => { selectedDirection.value = value } })
 const gate = ref('G01')
 const cardId = ref('')
 const scanning = ref(false)
 const result = ref<{ failed: boolean, title: string, detail: string } | null>(null)
-
-watch([visit, context], ([open, branches]) => {
-  direction.value = open ? 'exit' : 'entry'
-  branchId.value = open?.branchId ?? branchId.value ?? branches?.branches[0]?.id
-}, { immediate: true })
 
 async function scan() {
   if (scanning.value || !branchId.value) return
@@ -178,6 +175,7 @@ async function scan() {
     else await training.leave(props.data.member.id)
     result.value = { failed: false, title: direction.value === 'entry' ? 'Entry recorded' : 'Exit recorded', detail: '' }
     cardId.value = ''
+    selectedDirection.value = undefined
   } catch (error) {
     toast.add({ title: 'Scan denied', description: Number(cardId.value) !== props.data.member.id ? 'Scan your own member pass.' : commerceFailure(error), color: 'error' })
   } finally {

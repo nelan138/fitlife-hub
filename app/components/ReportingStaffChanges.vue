@@ -69,65 +69,23 @@
       </form>
     </div>
 
-    <p
-      v-if="failure"
-      role="alert"
-      class="text-sm font-semibold text-error"
-    >
-      {{ failure }}
-    </p>
-
-    <p
-      v-if="message"
-      role="status"
-      class="text-sm font-semibold text-success"
-    >
-      {{ message }}
-    </p>
   </section>
 </template>
 
 <script setup lang="ts">
 import type { StaffProfile } from '#shared/types/reporting'
 
-const props = defineProps<{ profile: StaffProfile }>()
-const store = useStaffStore()
-const emit = defineEmits<{ saved: [] }>()
+const props = defineProps<{ profile: StaffProfile, busy: boolean }>()
+const emit = defineEmits<{ salary: [amount: number], transfer: [branchId: number] }>()
 const salary = ref<number | null>(props.profile.employee.salary)
 const destination = ref('')
-const busy = ref(false)
-const failure = ref('')
-const message = ref('')
 
-async function saveSalary() {
-  const amount = salary.value
-  if (!amount) return
-  await save(() => store.salary(props.profile.employee.id, amount), 'Base salary updated.')
+function saveSalary() {
+  if (salary.value && Number.isInteger(salary.value) && salary.value > 0) emit('salary', salary.value)
 }
 
-async function transfer() {
+function transfer() {
   const branch = props.profile.destinations.find(item => String(item.id) === destination.value)
-  if (!branch) return
-  if (await save(() => store.transfer(props.profile.employee.id, branch.id, reportingToday()), 'Assignment updated to ' + branch.name + '.')) {
-    destination.value = ''
-  }
-}
-
-async function save(action: () => Promise<unknown>, success: string) {
-  if (busy.value) return false
-  busy.value = true
-  failure.value = ''
-  message.value = ''
-  try {
-    await action()
-    message.value = success
-    emit('saved')
-    return true
-  } catch (error) {
-    failure.value = reportingFailure(error)
-    return false
-  } finally {
-    busy.value = false
-  }
+  if (branch) emit('transfer', branch.id)
 }
 </script>

@@ -96,7 +96,9 @@
       <StaffEmploymentForm
         v-if="executive"
         :branches="data.branches"
-        @changed="refresh()"
+        :busy="busy"
+        @invalid="toast.add({ title: $event, color: 'error' })"
+        @hire="hire"
       />
 
       <section
@@ -194,6 +196,8 @@
 </template>
 
 <script setup lang="ts">
+import type { StaffHireInput } from '#shared/staff-input'
+
 import type { StaffDirectory } from '#shared/types/reporting'
 
 definePageMeta({
@@ -243,5 +247,15 @@ const employees = computed(() => {
 
 function fold(value: string) {
   return value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd')
+}
+const { busy, run } = useClubAction()
+const toast = useToast()
+
+function hire(input: StaffHireInput) {
+  if (!executive.value) return
+  return run(async function () {
+    const employee = await store.hire(input)
+    await navigateTo('/staff/' + employee.id)
+  }, 'Employee hired.')
 }
 </script>

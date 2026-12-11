@@ -64,39 +64,41 @@ slots: none
 emit: none
 
 
+## TrainingBooking
+
+props: memberId (selected member at reception, defaults to the signed-in member)
+slots: none
+emit: booked after a successful reservation
+
 ## TrainingBookingForm
 
-props: memberId (reception’s selected member, otherwise the current member)
-
+props: memberId, context, availability, loading, saving
 slots: none
-
-emit: booked
+emit: search (branch ID and date), submit (validated booking request)
 
 ## TrainingReservations
 
-props: sessions (upcoming bookings), memberId (optional)
-
+props: sessions, busy
 slots: none
-
-emit: changed
+emit: cancel (booking ID)
 
 ## TrainingSessionRating
 
-props: bookingId, rating
-
+props: rating, busy
 slots: none
-
-emit: rated
+emit: submit (whole-number score from 1 to 5)
 
 ## StaffEmploymentForm
-props: optional employee for editing and branches for hiring.
-slots: none.
-emit: changed after a successful employment change.
+
+props: employee (when editing), branches (when hiring), busy
+slots: none
+emit: hire, update, end (confirmed termination), invalid (validation message)
 
 ## ReportingStaffChanges
-props: staff profile.
-slots: none.
-emit: saved after a salary change or transfer.
+
+props: profile, busy
+slots: none
+emit: salary (new salary), transfer (destination branch ID)
 
 ## ReportDateFields
 props: from and to (ISO dates).

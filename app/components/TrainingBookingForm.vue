@@ -8,17 +8,7 @@
       Book a PT session
     </h3>
 
-    <UAlert
-      v-if="branchError"
-      color="error"
-      variant="subtle"
-      icon="i-lucide-circle-alert"
-      title="The branch list could not be loaded."
-      :actions="[{ label: 'Try again', onClick: () => reloadBranches() }]"
-    />
-
     <fieldset
-      v-else
       class="space-y-5"
       :disabled="saving"
     >
@@ -27,6 +17,7 @@
           Branch
           <select
             v-model="branchId"
+            @change="search"
             required
           >
             <option
@@ -43,6 +34,7 @@
           Session date
           <input
             v-model="day"
+            @input="day = ($event.target as HTMLInputElement).value; search()"
             type="date"
             :min="context?.today"
             required
@@ -51,21 +43,12 @@
       </div>
 
       <p
-        v-if="status === 'pending'"
+        v-if="loading"
         role="status"
         class="text-muted"
       >
         Finding available sessions…
       </p>
-
-      <UAlert
-        v-else-if="loadError"
-        color="error"
-        variant="subtle"
-        icon="i-lucide-circle-alert"
-        :title="commerceFailure(loadError)"
-        :actions="[{ label: 'Try again', onClick: () => reloadSlots() }]"
-      />
 
       <template v-else-if="availability">
         <div
@@ -104,7 +87,7 @@
                   v-model="hour"
                   type="radio"
                   :value="slot.slotHour"
-                  :name="'pt-hour-' + actorKey"
+                  :name="'pt-hour-' + memberId"
                   required
                   class="sr-only"
                 >
@@ -159,91 +142,57 @@
       </template>
     </fieldset>
 
-    <UAlert
-      v-if="notice"
-      :color="failed ? 'error' : 'success'"
-      variant="subtle"
-      :icon="failed ? 'i-lucide-circle-alert' : 'i-lucide-circle-check'"
-      :title="notice"
-      role="status"
-    />
   </form>
 </template>
 
 <script setup lang="ts">
-import type { TrainingAvailability, TrainingPlan } from '#shared/types/training'
-import { commerceFailure } from '~/utils/commerce'
+import type { BookingRequest } from '#shared/types/club'
+import type { TrainingAvailability, TrainingContext, TrainingPlan } from '#shared/types/training'
 
-const props = defineProps<{ memberId?: number }>()
-const emit = defineEmits<{ booked: [] }>()
-const { user } = useUserSession()
-const training = useTrainingStore()
-const actorKey = user.value?.role + '-' + user.value?.profileId
-const { data: context, error: branchError, refresh: reloadBranches } = await useAsyncData('training-branches-' + actorKey, training.branches)
-
-const branchId = ref<number>()
-const selectedBranch = computed(() => context.value?.branches.find(item => item.id === branchId.value))
-const day = ref('')
-const trainerId = ref<number>()
+const props = defineProps<{
+  context: TrainingContext
+  memberId: number
+  availability?: TrainingAvailability | null
+  loading: boolean
+  saving: boolean
+}>()
+const emit = defineEmits<{
+  search: [branchId: number, date: string]
+  submit: [request: BookingRequest]
+}>()
+const branchId = ref(props.context.branches[0]?.id)
+const day = ref(props.context.today)
+const trainer = ref<number>()
 const hour = ref<number | null>(null)
-const planKey = ref('')
-const saving = ref(false)
-const notice = ref('')
-const failed = ref(false)
-
-watch(context, (value) => {
-  if (!branchId.value) branchId.value = value?.branches[0]?.id
-  if (!day.value && value) day.value = value.today
-}, { immediate: true })
-
-const { data: availability, error: loadError, status, refresh: reloadSlots } = await useAsyncData(
-  'training-availability-' + actorKey + '-' + (props.memberId ?? 'own'),
-  (_, { signal }): Promise<TrainingAvailability> => {
-    if (!selectedBranch.value || !day.value) return Promise.resolve({ plans: [], slots: [] })
-    return training.availability(props.memberId ?? user.value!.profileId, selectedBranch.value, day.value, signal)
-  },
-  { watch: [selectedBranch, day] }
-)
-
-const trainers = computed(() => Array.from(
-  new Map(availability.value?.slots.map(slot => [slot.trainerId, { id: slot.trainerId, name: slot.trainer }])).values()
-))
-const trainerSlots = computed(() => availability.value?.slots.filter(slot => slot.trainerId === trainerId.value) ?? [])
-const selectedPlan = computed(() => availability.value?.plans.find(plan => keyFor(plan) === planKey.value))
-
-watch(availability, (value) => {
-  if (!trainers.value.some(trainer => trainer.id === trainerId.value)) trainerId.value = trainers.value[0]?.id
-  if (!selectedPlan.value) planKey.value = value?.plans[0] ? keyFor(value.plans[0]) : ''
-  hour.value = null
-}, { immediate: true })
-
-watch([branchId, day], () => {
-  notice.value = ''
-  hour.value = null
+const plan = ref('')
+const trainers = computed(() => Array.from(new Map(props.availability?.slots.map(slot => [slot.trainerId, slot.trainer])).entries())
+  .map(([id, name]) => ({ id, name })))
+const trainerId = computed({
+  get: () => trainers.value.find(item => item.id === trainer.value)?.id ?? trainers.value[0]?.id,
+  set: (value: number | undefined) => { trainer.value = value }
+})
+const trainerSlots = computed(() => props.availability?.slots.filter(slot => slot.trainerId === trainerId.value) ?? [])
+const selectedPlan = computed(() => props.availability?.plans.find(item => keyFor(item) === plan.value) ?? props.availability?.plans[0])
+const planKey = computed({
+  get: () => selectedPlan.value ? keyFor(selectedPlan.value) : '',
+  set: (value: string) => { plan.value = value }
 })
 
-function keyFor(plan: TrainingPlan) {
-  return plan.invoiceId + '/' + plan.planId
+function keyFor(item: TrainingPlan) {
+  return item.invoiceId + '/' + item.planId
 }
 
-async function book() {
-  const plan = selectedPlan.value
-  if (saving.value || !plan || hour.value === null || !trainerId.value || status.value !== 'success') return
-  saving.value = true
-  notice.value = ''
-  const time = String(hour.value).padStart(2, '0') + ':00'
-  try {
-    await training.book({ memberId: props.memberId ?? user.value!.profileId, branchId: branchId.value!, trainerId: trainerId.value,
-      startsAt: day.value + 'T' + time + ':00', planId: plan.planId, invoiceId: plan.invoiceId })
-    failed.value = false
-    notice.value = 'PT session booked for ' + day.value + ' at ' + time + '.'
-    emit('booked')
-  } catch (error) {
-    failed.value = true
-    notice.value = commerceFailure(error)
-  } finally {
-    await reloadSlots()
-    saving.value = false
-  }
+function search() {
+  hour.value = null
+  if (branchId.value && day.value) emit('search', branchId.value, day.value)
+}
+
+function book() {
+  if (!branchId.value || !trainerId.value || !selectedPlan.value || props.loading || props.saving) return
+  if (!trainerSlots.value.some(slot => slot.slotHour === hour.value)) return
+  emit('submit', { memberId: props.memberId, branchId: branchId.value, trainerId: trainerId.value,
+    startsAt: day.value + 'T' + String(hour.value).padStart(2, '0') + ':00:00',
+    planId: selectedPlan.value.planId, invoiceId: selectedPlan.value.invoiceId })
+  hour.value = null
 }
 </script>

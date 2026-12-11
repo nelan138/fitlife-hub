@@ -41,37 +41,15 @@
     />
   </form>
 
-  <p
-    v-if="failure"
-    class="text-sm text-error"
-    role="alert"
-  >
-    {{ failure }}
-  </p>
 </template>
 
 <script setup lang="ts">
-import { commerceFailure } from '~/utils/commerce'
-
-const props = defineProps<{ bookingId: number, rating: number | null }>()
-const training = useTrainingStore()
-const emit = defineEmits<{ rated: [] }>()
-const { user } = useUserSession()
+defineProps<{ rating: number | null, busy: boolean }>()
+const emit = defineEmits<{ submit: [score: number] }>()
 const score = ref<number | ''>('')
-const busy = ref(false)
-const failure = ref('')
 
-async function submit() {
-  if (!score.value || busy.value) return
-  busy.value = true
-  failure.value = ''
-  try {
-    await training.rate(user.value!.profileId, props.bookingId, score.value)
-    emit('rated')
-  } catch (error) {
-    failure.value = commerceFailure(error)
-  } finally {
-    busy.value = false
-  }
+function submit() {
+  if (typeof score.value === 'number' && Number.isInteger(score.value) && score.value >= 1 && score.value <= 5)
+    emit('submit', score.value)
 }
 </script>
