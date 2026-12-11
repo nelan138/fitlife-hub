@@ -31,3 +31,11 @@
 **What** — Profiles had no password hash, and the sign-in form posted to a missing endpoint. Members and staff could not start a session.
 
 **Status** — **Resolved.** The login API verifies the stored hash and creates a session with the profile’s role. Route middleware sends the signed-in user to their workspace.
+
+## Reception could not register or edit members
+
+**Where** — The [registration form](../app/components/ReceptionMemberForm.vue) and the [staff member record](../app/pages/members/%5Bid%5D.vue).
+
+**What** — Registration submitted to a missing endpoint. Reception could look up an existing member but could not open and save their profile for editing.
+
+**Status** — **Resolved.** The [registration API](../server/api/members/index.post.ts) and [update API](../server/api/members/%5BmemberId%5D/index.put.ts) save validated profiles through the member stored procedure. Reception can reopen the saved record and edit it.

@@ -45,3 +45,11 @@ props: kind (plan or retail)
 slots: none
 
 emit: none
+
+## ReceptionMemberForm
+
+props: member (optional MemberProfile to edit), busy (submission in progress)
+
+slots: none
+
+emit: submit (validated MemberProfileInput), invalid (validation message), cancel (close the form)

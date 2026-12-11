@@ -333,3 +333,19 @@ Tables involved: HoiVien, NhanVien
 Properties: role, profileId (member or employee ID), and name.
 
 Used by: `POST /api/auth/login` creates the session. Auth Utils exposes the user to page middleware and portals.
+
+## MemberProfileInput
+
+Tables involved: HoiVien, NhanVien (checks for a conflicting staff sign-in email)
+
+Properties: name (1–100 characters), phone (10 digits), nationalId (12 digits), gender (Nam, Nữ, or Khác), birthDate (YYYY-MM-DD), optional email (up to 100 characters or null), and optional password (8–128 characters, for enabling sign-in).
+
+Used by: `ReceptionMemberForm`, `useMemberStore().register()`, `useMemberStore().update()`, `POST /api/members`, and `PUT /api/members/:memberId`.
+
+## MemberProfile
+
+Tables involved: HoiVien
+
+Properties: The fields of MemberLookupResult plus Email (nullable), GioiTinh, NgaySinh and NgayDangKy (YYYY-MM-DD), and CoTaiKhoan (whether sign-in is enabled).
+
+Used by: `POST /api/members`, `GET /api/members/:memberId`, `PUT /api/members/:memberId`, the member store’s register, profile and update methods, and the reception profile page and form.

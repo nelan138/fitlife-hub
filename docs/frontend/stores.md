@@ -14,3 +14,6 @@ states: None. Each lookup screen owns its result.
 methods:
 
 1. `lookup(query: MemberLookupQuery): Promise<MemberLookupResult[]>` searches by one member ID, phone number, or citizen ID.
+2. `profile(id: number): Promise<MemberProfile>` loads the reception profile for editing.
+3. `register(input: MemberProfileInput): Promise<MemberProfile>` registers a member.
+4. `update(id: number, input: MemberProfileInput): Promise<MemberProfile>` saves the member’s profile.

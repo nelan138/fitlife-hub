@@ -71,6 +71,22 @@
           </dd>
         </div>
       </dl>
+
+      <UButton
+        v-if="editable && !editing"
+        label="Edit member"
+        color="neutral"
+        @click="editing = true"
+      />
+
+      <ReceptionMemberForm
+        v-if="editable && editing"
+        :member="editable"
+        :busy="busy"
+        @submit="update"
+        @invalid="toast.add({ title: $event, color: 'error' })"
+        @cancel="editing = false"
+      />
     </section>
 
     <UButton
@@ -89,7 +105,7 @@
 </template>
 
 <script setup lang="ts">
-import type { MemberLookupResult } from '#shared/types/member'
+import type { MemberLookupResult, MemberProfile, MemberProfileInput } from '#shared/types/member'
 
 definePageMeta({
   middleware: 'authorization',
@@ -105,6 +121,9 @@ const invoices = computed(() => route.query.tab === 'invoices')
 const store = useMemberStore()
 const toast = useToast()
 const member = ref<MemberLookupResult | null>(null)
+const editable = ref<MemberProfile | null>(null)
+const editing = ref(false)
+const busy = ref(false)
 const loading = ref(true)
 const failed = ref(false)
 
@@ -126,13 +145,34 @@ async function loadMember() {
   loading.value = true
   failed.value = false
   try {
-    const matches = await store.lookup({ memberId: String(route.params.id) })
-    member.value = matches[0] ?? null
-  } catch {
+    if (user.value.role === 'reception') {
+      editable.value = await store.profile(Number(route.params.id))
+      member.value = editable.value
+    } else {
+      const matches = await store.lookup({ memberId: String(route.params.id) })
+      member.value = matches[0] ?? null
+    }
+  } catch (error) {
+    if ((error as { statusCode?: number }).statusCode === 404) return
     failed.value = true
     toast.add({ title: 'Couldn’t load this member. Please try again.', color: 'error' })
   } finally {
     loading.value = false
+  }
+}
+
+async function update(input: MemberProfileInput) {
+  if (busy.value || user.value?.role !== 'reception' || !editable.value) return
+  busy.value = true
+  try {
+    editable.value = await store.update(editable.value.MaHV, input)
+    member.value = editable.value
+    editing.value = false
+    toast.add({ title: 'Member details saved.', color: 'success' })
+  } catch (error) {
+    toast.add({ title: memberSaveError(error), color: 'error' })
+  } finally {
+    busy.value = false
   }
 }
 

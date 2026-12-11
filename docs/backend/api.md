@@ -22,6 +22,36 @@ output: `200` with a `MemberLookupResult[]` containing the matching member, or `
 
 error on: `400` for missing, repeated, unknown, or invalid fields, `401` for a missing session, `403` for other roles, and `500` for a database failure.
 
+## /api/members (registration)
+
+method: POST
+
+input: Reception session and a JSON `MemberProfileInput`. A password enables member sign-in and requires an email.
+
+output: 201 with the created `MemberProfile`, including its assigned ID and registration date.
+
+error on: 400 for invalid fields, 401 for no session, 403 for other roles, 409 for duplicate identifiers, an email conflict, or a birth date on or after registration, 415 for a non-JSON body, and 500 for database failures.
+
+## /api/members/:memberId
+
+method: GET
+
+input: Reception session and a positive integer member ID.
+
+output: 200 with a `MemberProfile` for editing.
+
+error on: 400 for an invalid ID, 401 for no session, 403 for other roles, 404 for an unknown member, and 500 for database failures.
+
+## /api/members/:memberId (profile update)
+
+method: PUT
+
+input: Reception session, a positive integer member ID, and a JSON `MemberProfileInput`. Supply a password only when enabling sign-in for the first time. An enabled account requires an email.
+
+output: 200 with the saved `MemberProfile`. The registration date, loyalty balance, tier, and any existing password hash are preserved.
+
+error on: 400 for invalid fields or ID, 401 for no session, 403 for other roles, 404 for an unknown member, 409 for a uniqueness, birth date, or sign-in conflict, 415 for a non-JSON body, and 500 for database failures.
+
 ## /api/members/:memberId/history
 
 method: GET
