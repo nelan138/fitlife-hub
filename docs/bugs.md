@@ -79,3 +79,11 @@
 **What** — Staff profiles, employment changes and commission reports requested unavailable routes. Transfers omitted the effective date.
 
 **Status** — **Resolved.** Staff screens use scoped personnel reads and writes. Transfers and commissions use the existing APIs with their required date and rate.
+
+## PT commission reports allow different rates for the same sessions
+
+**Where** — The [staff directory](../app/pages/staff/index.vue) and [trainer profile](../app/pages/staff/%5Bid%5D.vue) rate fields, and the [commission query](../shared/club-input.ts) used by both reporting endpoints.
+
+**What** — The system-wide PT commission rate is 10%. Each viewer can enter a rate from 0% to 100%, so the same sessions can produce different commission totals.
+
+**Status** — **Not resolved.** Apply the shared 10% rate in both reporting endpoints and remove the editable rate fields.
