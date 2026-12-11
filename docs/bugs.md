@@ -23,3 +23,11 @@
 **What** — Two runs on the same day select the same expired invoices. A second deduction can understate a member’s 12-month spending and lower their tier incorrectly.
 
 **Status** — **Not resolved.** Store the last processed expiry date. In one transaction, lock that record, process all outstanding dates, update spending and tiers, and advance the date. A repeat run then has nothing to deduct.
+
+## Member and staff sign-in
+
+**Where** — The login fields on [HoiVien and NhanVien](../server/sql/create-tables.sql) and the [sign-in handler](../server/api/auth/login/index.post.ts).
+
+**What** — Profiles had no password hash, and the sign-in form posted to a missing endpoint. Members and staff could not start a session.
+
+**Status** — **Resolved.** The login API verifies the stored hash and creates a session with the profile’s role. Route middleware sends the signed-in user to their workspace.

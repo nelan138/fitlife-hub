@@ -119,6 +119,12 @@
 <script setup lang="ts">
 import type { CompanyReport, ReportFilter } from '#shared/types/reporting'
 
+definePageMeta({
+  middleware: 'authorization',
+  roles: ['executive'],
+  staffLink: { label: 'Company overview', icon: 'i-lucide-chart-column' }
+})
+
 const filter = ref<ReportFilter>({ date: reportingToday(), period: 'month' })
 const { user } = useUserSession()
 const { data, error, refresh, status } = await useFetch<CompanyReport>('/api/reporting/company', {

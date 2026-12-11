@@ -105,6 +105,10 @@ async function installDatabase() {
         await transaction.request().batch(schema)
         await transaction.request().input('digest', sql.VarChar(64), digest)
           .query('EXEC sys.sp_addextendedproperty @name=N\'FitLifeSchemaHash\', @value=@digest')
+      } else if (current.digest === '0437a6ff83774d5bd44108a42bfbf82dca2ad38a64b1d6ce1d8edd9dded604c7') {
+        await transaction.request().batch(readFileSync('server/sql/upgrade-login.sql', 'utf8'))
+        await transaction.request().input('digest', sql.VarChar(64), digest)
+          .query("EXEC sys.sp_updateextendedproperty @name=N'FitLifeSchemaHash', @value=@digest")
       } else if (current.digest !== digest) {
         throw new Error('FitLifeHubLocal contains a different schema. Existing data has been preserved.')
       }

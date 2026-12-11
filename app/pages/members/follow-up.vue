@@ -109,6 +109,12 @@
 <script setup lang="ts">
 import type { FollowUpReport } from '#shared/types/reporting'
 
+definePageMeta({
+  middleware: 'authorization',
+  roles: ['manager', 'reception'],
+  staffLink: { label: 'Member follow-up', icon: 'i-lucide-phone' }
+})
+
 const expiryDays = ref(7)
 const inactiveDays = ref(30)
 const criteria = ref({ expiryDays: expiryDays.value, inactiveDays: inactiveDays.value })

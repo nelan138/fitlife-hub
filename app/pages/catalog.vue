@@ -328,6 +328,12 @@
 import type { CatalogSection, ClubCatalog } from '#shared/types/catalog'
 import { commerceFailure } from '~/utils/commerce'
 
+definePageMeta({
+  middleware: 'authorization',
+  roles: ['executive'],
+  staffLink: { label: 'Club catalog', icon: 'i-lucide-library' }
+})
+
 const { data: catalog, error, refresh } = await useFetch<ClubCatalog>('/api/catalog')
 const sections: { key: CatalogSection, label: string, item: string }[] = [
   { key: 'branches', label: 'Branches', item: 'Branch' },

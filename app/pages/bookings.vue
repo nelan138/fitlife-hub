@@ -49,6 +49,12 @@ import type { MemberMatch } from '#shared/types/member-record'
 import type { TrainingBooking } from '#shared/types/training'
 import { commerceFailure } from '~/utils/commerce'
 
+definePageMeta({
+  middleware: 'authorization',
+  roles: ['reception'],
+  staffLink: { label: 'PT bookings', icon: 'i-lucide-calendar-days' }
+})
+
 const { user } = useUserSession()
 const member = ref<MemberMatch | null>(null)
 const memberId = computed(() => member.value?.id ?? null)

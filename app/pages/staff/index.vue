@@ -193,6 +193,12 @@
 <script setup lang="ts">
 import type { StaffDirectory } from '#shared/types/reporting'
 
+definePageMeta({
+  middleware: 'authorization',
+  roles: ['manager', 'executive'],
+  staffLink: { label: 'Staff', icon: 'i-lucide-users-round' }
+})
+
 const { user } = useUserSession()
 const executive = computed(() => user.value?.role === 'executive')
 const month = ref(reportingToday().slice(0, 7))

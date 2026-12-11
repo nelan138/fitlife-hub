@@ -222,6 +222,12 @@
 <script setup lang="ts">
 import type { CommerceKind, CommerceInvoiceSummary, CommerceReceipt as Receipt } from '#shared/types/commerce'
 
+definePageMeta({
+  middleware: 'authorization',
+  roles: ['manager'],
+  staffLink: { label: 'Invoices', icon: 'i-lucide-receipt-text' }
+})
+
 const kind = ref<CommerceKind>('plan')
 const page = ref(1)
 const draftQuery = ref('')

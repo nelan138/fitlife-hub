@@ -36,6 +36,7 @@ CREATE TABLE HoiVien (
     HoTen NVARCHAR(100) NOT NULL,
     SDT CHAR(10) NOT NULL UNIQUE CHECK (SDT LIKE REPLICATE('[0-9]', 10)),
     Email VARCHAR(100) NULL,
+    MatKhauHash VARCHAR(255) NULL,
     CCCD CHAR(12) NOT NULL UNIQUE CHECK (CCCD LIKE REPLICATE('[0-9]', 12)),
     GioiTinh NVARCHAR(5) NOT NULL CHECK (GioiTinh IN (N'Nam', N'Nữ', N'Khác')),
     NgaySinh DATE NOT NULL CHECK (NgaySinh <= CAST(GETDATE() AS DATE)),
@@ -50,9 +51,11 @@ CREATE TABLE NhanVien (
     MaNV INT IDENTITY PRIMARY KEY,
     HoTen NVARCHAR(100) NOT NULL,
     SDT CHAR(10) NOT NULL CHECK (SDT LIKE REPLICATE('[0-9]', 10)),
+    Email VARCHAR(100) NULL,
+    MatKhauHash VARCHAR(255) NULL,
     LuongCoBan INT NOT NULL CHECK (LuongCoBan > 0),
     ChucVu NVARCHAR(20) NOT NULL
-        CHECK (ChucVu IN (N'HLV', N'Lễ tân', N'Quản lý chi nhánh', N'Nhân viên bán hàng'))
+        CHECK (ChucVu IN (N'HLV', N'Lễ tân', N'Quản lý chi nhánh', N'Nhân viên bán hàng', N'Ban giám đốc'))
 );
 
 CREATE TABLE CongTac (

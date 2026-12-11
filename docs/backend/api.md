@@ -1,6 +1,16 @@
 # Backend API
 
-All routes require a signed-in session. Member and trainer access to personal records is limited to their own profile. Branch-scoped staff routes verify the employee’s current assignment. Commission reports use the supplied percentage for the calculation.
+All routes except sign-in require a session. Member and trainer access to personal records is limited to their own profile. Branch-scoped staff routes verify the employee’s current assignment. Commission reports use the supplied percentage for the calculation.
+
+## /api/auth/login
+
+method: POST
+
+input: `LoginRequest` with an email and password. Sign-in is public.
+
+output: 204 with a session cookie. The session exposes `SessionUser` through the Auth Utils session endpoint.
+
+error on: 400 for invalid fields, 401 for incorrect credentials or an ambiguous login email, 415 for a non-JSON body, and 500 for a database failure.
 
 ## /api/members
 

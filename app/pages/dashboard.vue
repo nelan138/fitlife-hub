@@ -17,7 +17,7 @@
       class="grid gap-4 sm:grid-cols-2"
     >
       <NuxtLink
-        v-for="link in staffNavigation(user)"
+        v-for="link in links"
         :key="link.to"
         :to="link.to"
         class="group flex min-h-24 items-center gap-4 rounded-2xl border border-default p-5 hover:bg-blush"
@@ -39,9 +39,11 @@
 </template>
 
 <script setup lang="ts">
-import { roleNames, staffNavigation } from '#shared/access'
-
-definePageMeta({ alias: ['/gate', '/dashboard/gate', '/dashboard/bookings', '/dashboard/profile'] })
+definePageMeta({
+  middleware: 'authorization',
+  alias: ['/gate', '/dashboard/gate', '/dashboard/bookings', '/dashboard/profile']
+})
 
 const { user } = useUserSession()
+const links = useStaffNavigation()
 </script>

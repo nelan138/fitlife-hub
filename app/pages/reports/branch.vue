@@ -94,6 +94,12 @@
 <script setup lang="ts">
 import type { BranchReport, ReportFilter } from '#shared/types/reporting'
 
+definePageMeta({
+  middleware: 'authorization',
+  roles: ['manager'],
+  staffLink: { label: 'Branch overview', icon: 'i-lucide-chart-column' }
+})
+
 const filter = ref<ReportFilter>({ date: reportingToday(), period: 'month' })
 const { user } = useUserSession()
 const { data, error, refresh, status } = await useFetch<BranchReport>('/api/reporting/branch', {

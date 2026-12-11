@@ -3,6 +3,7 @@ export default defineNuxtConfig({
   modules: [
     '@nuxt/eslint',
     '@nuxt/image',
+    '@pinia/nuxt',
     '@nuxt/ui',
     'nuxt-auth-utils'
   ],

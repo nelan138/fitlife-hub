@@ -120,6 +120,11 @@
 import type { ClubCatalog } from '#shared/types/catalog'
 import { commerceMoney } from '~/utils/commerce'
 
+definePageMeta({
+  middleware: 'authorization',
+  roles: ['member']
+})
+
 const { data: catalog, error, refresh } = await useFetch<ClubCatalog>('/api/catalog')
 const query = ref('')
 const selected = ref<number | null>(null)

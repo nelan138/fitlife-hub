@@ -120,7 +120,6 @@
 
 <script setup lang="ts">
 import type { MemberDashboardData } from '#shared/types/member-dashboard'
-import { sessionStatus } from '#shared/types/training'
 
 const props = defineProps<{ data: MemberDashboardData }>()
 const bookingOpen = ref(false)

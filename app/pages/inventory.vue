@@ -265,6 +265,12 @@
 <script setup lang="ts">
 import type { CommerceCatalog, CommerceItem } from '#shared/types/commerce'
 
+definePageMeta({
+  middleware: 'authorization',
+  roles: ['sales', 'manager'],
+  staffLink: { label: 'Inventory', icon: 'i-lucide-package' }
+})
+
 interface StockChange { productId: number, kind: 'receive' | 'adjust', delta: number, requestId: string }
 
 const { user } = useUserSession()

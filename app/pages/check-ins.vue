@@ -107,6 +107,12 @@
 <script setup lang="ts">
 import { commerceFailure } from '~/utils/commerce'
 
+definePageMeta({
+  middleware: 'authorization',
+  roles: ['reception', 'manager'],
+  staffLink: { label: 'Check-ins', icon: 'i-lucide-scan-line' }
+})
+
 const { user } = useUserSession()
 const hour = ref('')
 const query = computed(() => ({ hour: hour.value || undefined }))

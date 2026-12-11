@@ -14,41 +14,29 @@
       <UAuthForm
         title="Sign in"
         description="Use the email linked to your member or staff account."
-        aria-label="Sign in"
         autocapitalize="none"
         :spellcheck="false"
         :as="{ title: 'h1' }"
         :fields="fields"
-        :validate="validate"
+        :schema="loginSchema"
         :submit="{ label: 'Sign in', trailingIcon: 'i-lucide-arrow-right', color: 'neutral', size: 'xl', class: 'min-h-12 justify-between rounded-full px-6' }"
         loading-auto
         class="m-auto max-w-md space-y-8 py-10"
         :ui="{
           header: 'text-left md:text-center',
-          title: 'font-headline text-[clamp(2.75rem,4.2vw,4.5rem)] leading-[1.05] tracking-tight',
+          title: 'font-headline text-4xl md:text-5xl leading-[1.05] tracking-tight',
           description: 'mt-3'
         }"
+        @error="showValidationError"
         @submit="signIn"
-      >
-        <template #validation>
-          <UAlert
-            v-if="errorMessage"
-            role="alert"
-            color="error"
-            variant="subtle"
-            :title="errorMessage"
-          />
-        </template>
-      </UAuthForm>
+      />
     </div>
 
     <aside
-      aria-labelledby="welcome-heading"
-      class="grid min-h-48 place-items-center bg-elevated px-6 pt-12 pb-8 text-center md:py-12 md:ps-[6vw] md:pe-[3vw]"
+      class="grid min-h-48 place-items-center bg-blush px-6 pt-12 pb-8 text-center md:py-12 md:ps-[6vw] md:pe-[3vw]"
     >
       <div class="space-y-4">
         <h2
-          id="welcome-heading"
           class="font-headline text-3xl leading-[1.05] font-semibold tracking-tight text-highlighted md:text-[clamp(3rem,4.8vw,5rem)]"
         >
           Welcome <span class="md:block">back!</span>
@@ -63,10 +51,10 @@
 </template>
 
 <script setup lang="ts">
-import type { AuthFormField, FormSubmitEvent } from '@nuxt/ui'
-import { landingPage } from '#shared/access'
+import type { AuthFormField, FormErrorEvent, FormSubmitEvent } from '@nuxt/ui'
+import { loginSchema, type LoginRequest } from '#shared/types/auth'
 
-definePageMeta({ alias: '/' })
+definePageMeta({ middleware: 'authorization' })
 useHead({ title: 'Sign in · FitLife Hub', htmlAttrs: { lang: 'en' } })
 
 const fields: AuthFormField[] = [
@@ -79,6 +67,7 @@ const fields: AuthFormField[] = [
     icon: 'i-lucide-mail',
     size: 'xl',
     variant: 'subtle',
+    error: false,
     required: true
   },
   {
@@ -90,32 +79,30 @@ const fields: AuthFormField[] = [
     icon: 'i-lucide-lock-keyhole',
     size: 'xl',
     variant: 'subtle',
+    error: false,
     required: true
   }
 ]
 
-const session = useUserSession()
-const errorMessage = ref('')
+const auth = useAuthStore()
+const toast = useToast()
 
-function validate(state: { email?: string, password?: string }) {
-  const errors = []
-  if (!state.email) errors.push({ name: 'email', message: 'Enter your email address.' })
-  if (!state.password) errors.push({ name: 'password', message: 'Enter your password.' })
-  return errors
+function showValidationError(event: FormErrorEvent) {
+  const error = event.errors[0]
+  if (!error) return
+
+  toast.add({ title: error.message, color: 'error' })
+  if (error.id) document.getElementById(error.id)?.focus()
 }
 
-async function signIn({ data }: FormSubmitEvent<object>) {
-  errorMessage.value = ''
-
+async function signIn({ data }: FormSubmitEvent<LoginRequest>) {
   try {
-    await $fetch('/api/auth/login', { method: 'POST', body: data })
-    await session.fetch()
-    if (!session.user.value) throw new Error('Session unavailable')
-
-    await navigateTo(landingPage[session.user.value.role])
+    await auth.signIn(data)
+    await navigateTo('/', { replace: true })
   } catch (error) {
     const status = (error as { statusCode?: number }).statusCode
-    errorMessage.value = status === 401 ? 'Incorrect email or password.' : 'Unable to sign in. Please try again.'
+    const title = status === 401 ? 'Incorrect email or password.' : 'Unable to sign in. Please try again.'
+    toast.add({ title, color: 'error' })
   }
 }
 </script>

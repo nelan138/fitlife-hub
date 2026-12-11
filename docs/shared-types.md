@@ -309,3 +309,27 @@ Tables involved: HoaDon
 Properties: `MaHD: number`
 
 Used by: `POST /api/invoices`
+
+## LoginRequest
+
+Tables involved: HoiVien, NhanVien
+
+Properties: email (up to 100 characters) and password (1–1024 characters).
+
+Used by: `useAuthStore().signIn()` and `POST /api/auth/login`.
+
+## Role
+
+Tables involved: HoiVien, NhanVien
+
+Properties: One of member, reception, trainer, sales, manager, or executive.
+
+Used by: SessionUser, route access metadata, and role-based landing pages.
+
+## SessionUser
+
+Tables involved: HoiVien, NhanVien
+
+Properties: role, profileId (member or employee ID), and name.
+
+Used by: `POST /api/auth/login` creates the session. Auth Utils exposes the user to page middleware and portals.

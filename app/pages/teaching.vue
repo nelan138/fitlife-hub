@@ -121,8 +121,13 @@
 </template>
 
 <script setup lang="ts">
-import { sessionStatus } from '#shared/types/training'
 import { commerceFailure } from '~/utils/commerce'
+
+definePageMeta({
+  middleware: 'authorization',
+  roles: ['trainer'],
+  staffLink: { label: 'Teaching schedule', icon: 'i-lucide-calendar-days' }
+})
 
 const { user } = useUserSession()
 const day = ref('')

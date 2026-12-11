@@ -60,16 +60,20 @@
 
 <script setup lang="ts">
 import type { NavigationMenuItem } from '@nuxt/ui'
-import { roleNames } from '#shared/access'
 
 defineProps<{ links: NavigationMenuItem[] }>()
 
-const { user, clear } = useUserSession()
+const { user } = useUserSession()
+const auth = useAuthStore()
+const toast = useToast()
 const open = ref(false)
 
 async function signOut() {
-  await clear()
-  clearNuxtData()
-  await navigateTo('/login')
+  try {
+    await auth.signOut()
+    await navigateTo('/login', { replace: true })
+  } catch {
+    toast.add({ title: 'Unable to sign out. Please try again.', color: 'error' })
+  }
 }
 </script>

@@ -186,7 +186,12 @@
 <script setup lang="ts">
 import type { StaffProfile } from '#shared/types/reporting'
 
-definePageMeta({ validate: route => /^\d+$/.test(String(route.params.id)) })
+definePageMeta({
+  middleware: 'authorization',
+  roles: ['trainer', 'manager', 'executive', 'sales', 'reception'],
+  ownProfileRoles: ['reception', 'sales', 'trainer'],
+  validate: route => /^\d+$/.test(String(route.params.id))
+})
 
 const { user } = useUserSession()
 const route = useRoute()

@@ -31,11 +31,9 @@
 </template>
 
 <script setup lang="ts">
-import { staffNavigation } from '#shared/access'
-
 const props = defineProps<{ title: string }>()
 useHead(() => ({ title: props.title + ' · FitLife Hub' }))
 
 const { user } = useUserSession()
-const links = computed(() => user.value ? staffNavigation(user.value) : [])
+const links = useStaffNavigation()
 </script>

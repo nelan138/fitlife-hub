@@ -7,6 +7,7 @@
         </h2>
 
         <button
+          v-if="user?.role === 'reception'"
           class="club-secondary"
           type="button"
           :aria-expanded="registering"
@@ -94,7 +95,7 @@
     </section>
 
     <section
-      v-if="registering"
+      v-if="registering && user?.role === 'reception'"
       id="new-member"
       class="club-panel"
     >
@@ -110,6 +111,13 @@
 <script setup lang="ts">
 import type { MemberMatch } from '#shared/types/member-record'
 
+definePageMeta({
+  middleware: 'authorization',
+  roles: ['reception', 'manager'],
+  staffLink: { label: 'Members', icon: 'i-lucide-contact' }
+})
+
+const { user } = useUserSession()
 const registering = ref(false)
 const query = ref('')
 const applied = ref('')

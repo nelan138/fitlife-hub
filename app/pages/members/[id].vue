@@ -61,7 +61,10 @@
         <span class="text-sm">Joined {{ record.member.joined }}</span>
       </div>
 
-      <section class="club-panel">
+      <section
+        v-if="user?.role === 'reception'"
+        class="club-panel"
+      >
         <h2 class="font-headline text-2xl font-semibold">
           Contact and identity
         </h2>
@@ -106,7 +109,13 @@
 <script setup lang="ts">
 import type { ReceptionRecord } from '#shared/types/member-record'
 
-definePageMeta({ validate: route => /^\d+$/.test(String(route.params.id)), key: route => route.path })
+definePageMeta({
+  middleware: 'authorization',
+  roles: ['member', 'reception', 'manager'],
+  ownProfileRoles: ['member'],
+  validate: route => /^\d+$/.test(String(route.params.id)),
+  key: route => route.path
+})
 
 const { user } = useUserSession()
 const route = useRoute()
