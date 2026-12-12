@@ -51,34 +51,44 @@
 </template>
 
 <script setup lang="ts">
-import type { MemberDashboardData } from '#shared/types/member-dashboard'
-
 const props = defineProps<{ title: string, featureHeading?: boolean }>()
 defineSlots<{ default(props: { data: MemberDashboardData }): unknown }>()
-useHead(() => ({ title: props.title + ' · FitLife Hub' }))
+
+useHead(function () {
+  return { title: props.title + ' · FitLife Hub' }
+})
 
 const signOut = usePortalSignOut()
 const { user } = useUserSession()
 const training = useTrainingStore()
 const dataKey = `member-dashboard-${user.value?.profileId}`
-const { data, error, pending, refresh } = await usePageData(dataKey, () => training.overview(user.value!.profileId))
+
+const { data, error, pending, refresh } = await usePageData(dataKey, function () {
+  return training.overview(user.value!.profileId)
+})
 
 const route = useRoute()
 const mounted = ref(false)
-onMounted(() => {
+
+onMounted(function () {
   mounted.value = true
 })
-const activeLink = computed(() => {
+
+const activeLink = computed(function () {
   if (route.path !== '/dashboard' || !mounted.value) return route.path
   if (route.hash === '#history') return '/dashboard#bookings'
   return route.path + route.hash
 })
 
-const links = computed(() => [
-  { label: 'Overview', to: '/dashboard' },
-  { label: 'Schedule', to: '/dashboard#bookings' },
-  { label: 'Profile', to: '/members/' + user.value?.profileId },
-  { label: 'Gate pass', to: '/dashboard#gate' },
-  { label: 'Branches', to: '/branches' }
-].map(link => ({ ...link, active: activeLink.value === link.to })))
+const links = computed(function () {
+  return [
+    { label: 'Overview', to: '/dashboard' },
+    { label: 'Schedule', to: '/dashboard#bookings' },
+    { label: 'Profile', to: '/members/' + user.value?.profileId },
+    { label: 'Gate pass', to: '/dashboard#gate' },
+    { label: 'Branches', to: '/branches' }
+  ].map(function (link) {
+    return { ...link, active: activeLink.value === link.to }
+  })
+})
 </script>

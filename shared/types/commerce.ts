@@ -1,5 +1,10 @@
 export type CommerceKind = 'plan' | 'retail'
+
 export type PaymentMethod = 'cash' | 'card' | 'vnpay'
+
+export type PlanQuery = { memberId?: number }
+
+export type InvoiceQuery = { page?: number, kind?: CommerceKind, q?: string }
 
 export type CommerceItem = {
   id: number

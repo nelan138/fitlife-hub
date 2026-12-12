@@ -1,7 +1,6 @@
 <template>
   <form
     class="club-panel space-y-5"
-    aria-label="Book a PT session"
     @submit.prevent="book"
   >
     <h3 class="font-headline text-xl font-semibold">
@@ -13,64 +12,47 @@
       :disabled="saving"
     >
       <div class="club-form">
-        <label class="club-field">
-          Branch
-          <select
-            v-model="branchId"
-            required
-            @change="search"
-          >
-            <option
-              v-for="branch in context?.branches"
-              :key="branch.id"
-              :value="branch.id"
-            >
-              {{ branch.name }}
-            </option>
-          </select>
-        </label>
+        <UFormField label="Branch">
+          <USelect
+            :model-value="branchId"
+            :items="context.branches"
+            value-key="id"
+            label-key="name"
+            :disabled="saving"
+            @update:model-value="changeBranch"
+          />
+        </UFormField>
 
-        <label class="club-field">
-          Session date
-          <input
-            :value="day"
+        <UFormField label="Session date">
+          <UInput
+            :model-value="day"
             type="date"
-            :min="context?.today"
+            :min="context.today"
             required
-            @input="changeDate"
-          >
-        </label>
+            @update:model-value="changeDate"
+          />
+        </UFormField>
       </div>
 
-      <p
-        v-if="loading"
-        role="status"
-        class="text-muted"
-      >
-        Finding available sessions…
-      </p>
+      <USkeleton
+        v-if="loading && validDate"
+        class="h-44 rounded-xl"
+      />
 
-      <template v-else-if="availability">
+      <template v-else-if="validDate && availability">
         <div
           v-if="trainers.length"
           class="space-y-4"
         >
-          <label class="club-field">
-            Trainer
-            <select
+          <UFormField label="Trainer">
+            <USelect
               v-model="trainerId"
-              required
-              @change="hour = null"
-            >
-              <option
-                v-for="trainer in trainers"
-                :key="trainer.id"
-                :value="trainer.id"
-              >
-                {{ trainer.name }}
-              </option>
-            </select>
-          </label>
+              :items="trainers"
+              value-key="id"
+              label-key="name"
+              :disabled="saving"
+            />
+          </UFormField>
 
           <fieldset class="space-y-2">
             <legend class="font-semibold">
@@ -81,7 +63,7 @@
               <label
                 v-for="slot in trainerSlots"
                 :key="slot.slotHour"
-                class="cursor-pointer rounded-full border border-default px-4 py-2 text-sm font-semibold tabular-nums has-checked:border-ink has-checked:bg-ink has-checked:text-white has-focus-visible:outline-2"
+                class="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-default px-4 py-2 text-sm font-semibold tabular-nums has-checked:border-ink has-checked:bg-ink has-checked:text-white has-focus-visible:outline-2"
               >
                 <input
                   v-model="hour"
@@ -102,40 +84,33 @@
           v-else
           class="text-muted"
         >
-          No available sessions at this branch on the selected date.
+          No available sessions. Try another branch or date.
         </p>
 
-        <label
-          v-if="availability.plans.length"
-          class="club-field"
+        <UFormField
+          v-if="planOptions.length"
+          label="PT plan"
         >
-          PT plan
-          <select
+          <USelect
             v-model="planKey"
-            required
-          >
-            <option
-              v-for="plan in availability.plans"
-              :key="keyFor(plan)"
-              :value="keyFor(plan)"
-            >
-              {{ plan.name }} · {{ plan.remaining }} left · expires {{ plan.expires }} · invoice #{{ plan.invoiceId }}
-            </option>
-          </select>
-        </label>
+            :items="planOptions"
+            :ui="{ value: 'whitespace-normal wrap-anywhere text-left' }"
+            :disabled="saving"
+          />
+        </UFormField>
 
         <p
           v-else
           class="text-muted"
         >
-          No PT plan has sessions remaining on this date.
+          No sessions remain on this date. Try another date or check the plan at reception.
         </p>
 
         <UButton
           type="submit"
           label="Confirm booking"
           icon="i-lucide-calendar-check"
-          class="rounded-full"
+          color="neutral"
           :loading="saving"
           :disabled="hour === null || !selectedPlan || !trainerSlots.length"
         />
@@ -145,8 +120,8 @@
 </template>
 
 <script setup lang="ts">
-import type { BookingRequest } from '#shared/types/club'
-import type { TrainingAvailability, TrainingContext, TrainingPlan } from '#shared/types/training'
+import { dateQuery } from '#shared/club-input'
+import type { TrainingAvailability, TrainingContext } from '#shared/types/training'
 
 const props = defineProps<{
   context: TrainingContext
@@ -155,48 +130,119 @@ const props = defineProps<{
   loading: boolean
   saving: boolean
 }>()
+
 const emit = defineEmits<{
+  invalid: [message: string]
   search: [branchId: number, date: string]
   submit: [request: BookingRequest]
 }>()
+
 const branchId = ref(props.context.branches[0]?.id)
 const day = ref(props.context.today)
 const preferredTrainer = ref<number>()
 const hour = ref<number | null>(null)
 const preferredPlan = ref('')
-const trainers = computed(() => Array.from(new Map(props.availability?.slots.map(slot => [slot.trainerId, slot.trainer])).entries())
-  .map(([id, name]) => ({ id, name })))
-const trainerId = computed({
-  get: () => trainers.value.find(item => item.id === preferredTrainer.value)?.id ?? trainers.value[0]?.id,
-  set: (value: number | undefined) => { preferredTrainer.value = value }
+
+const validDate = computed(function () {
+  return day.value >= props.context.today && dateQuery.safeParse({ date: day.value }).success
 })
-const trainerSlots = computed(() => props.availability?.slots.filter(slot => slot.trainerId === trainerId.value) ?? [])
-const selectedPlan = computed(() => props.availability?.plans.find(item => keyFor(item) === preferredPlan.value) ?? props.availability?.plans[0])
-const planKey = computed({
-  get: () => selectedPlan.value ? keyFor(selectedPlan.value) : '',
-  set: (value: string) => { preferredPlan.value = value }
+
+const trainers = computed(function () {
+  const choices = new Map<number, string>()
+
+  for (const slot of props.availability?.slots ?? []) choices.set(slot.trainerId, slot.trainer)
+
+  return Array.from(choices, function ([id, name]) {
+    return { id, name }
+  })
+})
+
+const trainerId = computed({
+  get() {
+    const selected = trainers.value.find(function (item) {
+      return item.id === preferredTrainer.value
+    })
+
+    return selected?.id ?? trainers.value[0]?.id
+  },
+  set(value: number | undefined) {
+    if (value === trainerId.value) return
+    preferredTrainer.value = value
+    hour.value = null
+  }
+})
+
+const trainerSlots = computed(function () {
+  return props.availability?.slots.filter(function (slot) {
+    return slot.trainerId === trainerId.value
+  }) ?? []
 })
 
 function keyFor(item: TrainingPlan) {
   return item.invoiceId + '/' + item.planId
 }
 
-function changeDate(event: Event) {
-  day.value = (event.target as HTMLInputElement).value
+const planOptions = computed(function () {
+  return props.availability?.plans.map(function (plan) {
+    return {
+      label: plan.name + ' · ' + plan.remaining + ' left · expires ' + plan.expires + ' · invoice #' + plan.invoiceId,
+      value: keyFor(plan)
+    }
+  }) ?? []
+})
+
+const selectedPlan = computed(function () {
+  return props.availability?.plans.find(function (item) {
+    return keyFor(item) === preferredPlan.value
+  }) ?? props.availability?.plans[0]
+})
+
+const planKey = computed({
+  get() {
+    return selectedPlan.value ? keyFor(selectedPlan.value) : ''
+  },
+  set(value: string) {
+    preferredPlan.value = value
+  }
+})
+
+function changeBranch(value: number) {
+  if (value === branchId.value) return
+  branchId.value = value
+  search()
+}
+
+function changeDate(value: string) {
+  if (value === day.value) return
+  day.value = value
   search()
 }
 
 function search() {
   hour.value = null
-  if (branchId.value && day.value) emit('search', branchId.value, day.value)
+  if (!validDate.value) return emit('invalid', 'Choose today or a later session date.')
+  if (branchId.value) emit('search', branchId.value, day.value)
 }
 
 function book() {
+  if (!validDate.value) return emit('invalid', 'Choose today or a later session date.')
   if (!branchId.value || !trainerId.value || !selectedPlan.value || props.loading || props.saving) return
-  if (!trainerSlots.value.some(slot => slot.slotHour === hour.value)) return
-  emit('submit', { memberId: props.memberId, branchId: branchId.value, trainerId: trainerId.value,
-    startsAt: day.value + 'T' + String(hour.value).padStart(2, '0') + ':00:00',
-    planId: selectedPlan.value.planId, invoiceId: selectedPlan.value.invoiceId })
+
+  const slot = trainerSlots.value.find(function (item) {
+    return item.slotHour === hour.value
+  })
+
+  if (!slot) return
+
+  emit('submit', {
+    memberId: props.memberId,
+    branchId: branchId.value,
+    trainerId: trainerId.value,
+    startsAt: day.value + 'T' + String(slot.slotHour).padStart(2, '0') + ':00:00',
+    planId: selectedPlan.value.planId,
+    invoiceId: selectedPlan.value.invoiceId
+  })
+
   hour.value = null
 }
 </script>

@@ -8,11 +8,10 @@
     </section>
 
     <template v-if="memberId">
-      <section class="space-y-4">
-        <h2 class="font-headline text-2xl">
-          Upcoming sessions at this branch
-        </h2>
-
+      <ClubSection
+        title="Upcoming sessions at this branch"
+        class="space-y-4"
+      >
         <USkeleton
           v-if="status === 'pending'"
           class="h-32 rounded-2xl"
@@ -29,10 +28,11 @@
           v-else
           :key="memberId"
           :sessions="bookings ?? []"
+          :cancelling-id="cancellingId"
           :busy="busy"
           @cancel="cancel"
         />
-      </section>
+      </ClubSection>
 
       <TrainingBooking
         :key="memberId"
@@ -44,8 +44,6 @@
 </template>
 
 <script setup lang="ts">
-import type { UpcomingBooking } from '#shared/types/training'
-
 definePageMeta({
   middleware: 'authorization',
   roles: ['reception'],
@@ -55,11 +53,14 @@ definePageMeta({
 const { user } = useUserSession()
 const training = useTrainingStore()
 const memberId = ref<number | null>(null)
+
 const { data: bookings, error, status, refresh } = await usePageData(
   'reception-bookings-' + user.value?.profileId,
-  (_, { signal }): Promise<UpcomingBooking[]> => memberId.value
-    ? training.bookings(memberId.value, signal)
-    : Promise.resolve([]),
+  function (_, { signal }): Promise<UpcomingBooking[]> {
+    return memberId.value
+      ? training.bookings(memberId.value, signal)
+      : Promise.resolve([])
+  },
   { watch: [memberId] }
 )
 
@@ -71,12 +72,17 @@ async function refreshBookings() {
 }
 
 const { busy, run } = useClubAction()
+const cancellingId = ref<number | null>(null)
+
 async function cancel(id: number) {
   const member = memberId.value
-  if (!member) return
+  if (!member || busy.value) return
+
+  cancellingId.value = id
   await run(async function () {
     await training.cancel(member, id)
     await refreshBookings()
   }, 'Booking cancelled.')
+  cancellingId.value = null
 }
 </script>

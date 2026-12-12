@@ -1,5 +1,5 @@
 import type { NuxtApp } from '#app'
-import type { ComputedRef, WatchSource } from 'vue'
+import type { WatchSource } from 'vue'
 
 export function usePageData<T>(
   key: string | ComputedRef<string>,
@@ -20,7 +20,7 @@ export function usePageData<T>(
     }
   }, options)
 
-  onMounted(() => {
+  onMounted(function () {
     if (request.error.value && !reported)
       toast.add({ title: commerceFailure(request.error.value), color: 'error' })
   })

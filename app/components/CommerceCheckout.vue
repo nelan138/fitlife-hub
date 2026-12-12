@@ -13,52 +13,49 @@
         Payment recorded
       </p>
 
-      <CommerceReceipt :receipt="receipt" />
-
-      <UButton
-        type="button"
-        color="neutral"
-        variant="outline"
-        @click="newInvoice"
-      >
-        Start another invoice
-      </UButton>
+      <CommerceReceipt
+        :receipt="receipt"
+        @print="printCommerceReceipt"
+      />
     </template>
 
-    <section
+    <ClubSection
       v-else-if="createdId"
-      class="club-panel space-y-4"
+      title="Payment recorded"
+      :description="'Invoice #' + createdId"
+      class="club-panel"
     >
-      <p>Payment recorded on invoice #{{ createdId }}.</p>
+      <USkeleton
+        v-if="busy"
+        class="h-64 rounded-3xl"
+      />
 
       <UButton
         type="button"
         color="neutral"
         variant="outline"
-        :disabled="busy"
+        :loading="busy"
         @click="loadReceipt"
       >
         View receipt
       </UButton>
-    </section>
+    </ClubSection>
 
     <div v-else>
-      <label class="club-field">
-        Branch
-        <select
-          v-model="selectedBranch"
+      <UFormField
+        v-if="branch"
+        label="Branch"
+      >
+        <USelect
+          :model-value="branch.id"
+          :items="context?.branches"
+          value-key="id"
+          label-key="name"
+          class="w-full"
           :disabled="busy"
-          @change="cart = []"
-        >
-          <option
-            v-for="option in context?.branches"
-            :key="option.id"
-            :value="option.id"
-          >
-            {{ option.name }}
-          </option>
-        </select>
-      </label>
+          @update:model-value="selectBranch"
+        />
+      </UFormField>
 
       <UButton
         v-if="branchError"
@@ -68,23 +65,30 @@
       />
 
       <p v-else-if="!branch">
-        No current branch assignment.
+        Ask your manager to assign you to a branch before checkout.
       </p>
     </div>
 
+    <UButton
+      v-if="createdId"
+      type="button"
+      color="neutral"
+      variant="outline"
+      :disabled="busy"
+      @click="newInvoice"
+    >
+      Start another invoice
+    </UButton>
+
     <div
-      v-if="branch && !createdId && !receipt"
+      v-else-if="branch"
       class="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(22rem,0.85fr)]"
     >
       <div class="min-w-0 space-y-6">
-        <section
-          v-if="!receipt"
-          class="club-panel space-y-4"
+        <ClubSection
+          title="Member"
+          class="club-panel"
         >
-          <h2 class="font-headline text-xl font-semibold">
-            Member
-          </h2>
-
           <MemberLookupForm
             v-if="user?.role === 'sales'"
             id-only
@@ -97,50 +101,34 @@
             v-else
             @select="selectMember"
           />
-        </section>
+        </ClubSection>
 
-        <section
-          class="club-panel space-y-4"
-          aria-label="Local catalog"
+        <ClubSection
+          :title="isPlan ? 'Service plans' : 'Products'"
+          :description="branch.name"
+          class="club-panel"
         >
-          <div class="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h2 class="font-headline text-xl font-semibold">
-                {{ isPlan ? 'Service plans' : 'Products' }}
-              </h2>
-
-              <p
-                v-if="catalog"
-                class="text-sm text-muted"
-              >
-                {{ catalog.branch.name }}
-              </p>
-            </div>
-
+          <template #actions>
             <UButton
               color="neutral"
               variant="outline"
               type="button"
-              :disabled="loading"
+              icon="i-lucide-refresh-cw"
+              label="Refresh"
+              :loading="loading"
+              :disabled="busy"
               @click="refresh()"
-            >
-              <UIcon
-                name="i-lucide-refresh-cw"
-                class="size-4"
-              />
+            />
+          </template>
 
-              Refresh
-            </UButton>
-          </div>
-
-          <label class="club-field">
-            {{ isPlan ? 'Find a plan' : 'Find a product' }}
-            <input
+          <UFormField :label="isPlan ? 'Find a plan' : 'Find a product'">
+            <UInput
               v-model="query"
               type="search"
               placeholder="Name, category or ID"
-            >
-          </label>
+              class="w-full"
+            />
+          </UFormField>
 
           <UButton
             v-if="catalogError"
@@ -149,12 +137,10 @@
             @click="refresh()"
           />
 
-          <p
+          <USkeleton
             v-else-if="loading"
-            role="status"
-          >
-            Loading branch catalog…
-          </p>
+            class="h-48 rounded-2xl"
+          />
 
           <ul
             v-else-if="matches.length"
@@ -191,11 +177,11 @@
                 color="neutral"
                 variant="outline"
                 type="button"
-                :aria-label="(item.renewFrom ? 'Renew ' : 'Add ') + item.name"
-                :disabled="inCart(item.id) || (!isPlan && !item.stock) || (isPlan && memberId === null)"
+                :disabled="busy || inCart(item.id) || (!isPlan && !item.stock) || (isPlan && memberId === null)"
                 @click="add(item)"
               >
                 {{ inCart(item.id) ? 'Added' : item.renewFrom ? 'Renew' : 'Add' }}
+                <span class="sr-only">{{ item.name }}</span>
               </UButton>
             </li>
           </ul>
@@ -207,6 +193,14 @@
           >
             No matching {{ isPlan ? 'plans' : 'products' }}.
           </p>
+
+          <UButton
+            v-if="query && !loading && !matches.length"
+            color="neutral"
+            variant="outline"
+            label="Clear search"
+            @click="query = ''"
+          />
 
           <p
             v-if="isPlan && !memberId"
@@ -222,7 +216,7 @@
           >
             Review invoice ({{ cart.length }})
           </a>
-        </section>
+        </ClubSection>
       </div>
 
       <CommerceInvoiceForm
@@ -243,27 +237,37 @@
 </template>
 
 <script setup lang="ts">
-import type { CommerceItem, CommerceKind, CommerceReceipt } from '#shared/types/commerce'
-
+import type { CommerceKind } from '#shared/types/commerce'
 import type { CartLine } from './CommerceInvoiceForm.vue'
-import type { InvoiceRequest } from '#shared/types/club'
 
 const props = defineProps<{ kind: CommerceKind }>()
 const { user } = useUserSession()
-const isPlan = computed(() => props.kind === 'plan')
+
+const isPlan = computed(function () {
+  return props.kind === 'plan'
+})
+
 const memberId = ref<number | null>(null)
 const toast = useToast()
 const store = useCommerceStore()
+const stock = useBranchStock()
 const training = useTrainingStore()
 const actorKey = user.value?.role + '-' + user.value?.profileId
 const { data: context, error: branchError, refresh: reloadBranches } = await usePageData('counter-branches-' + actorKey, training.branches)
-const selectedBranch = ref(context.value?.branches[0]?.id)
-const branch = computed(() => context.value?.branches.find(item => item.id === selectedBranch.value) ?? context.value?.branches[0])
+const selectedBranch = ref<number>()
+
+const branch = computed(function () {
+  return context.value?.branches.find(function (item) {
+    return item.id === selectedBranch.value
+  }) ?? context.value?.branches[0]
+})
+
 const { data: catalog, status, error: catalogError, refresh } = await usePageData(
-  'checkout-' + actorKey + '-' + props.kind, async () => {
-    if (!branch.value || !context.value) return { branch: { id: 0, name: '', today: '' }, items: [] }
-    const items = isPlan.value ? await store.plans(branch.value.id, memberId.value ?? undefined) : await store.products(branch.value.id)
-    return { branch: { ...branch.value, today: context.value.today }, items }
+  'checkout-' + actorKey + '-' + props.kind, async function () {
+    const current = branch.value
+    if (!current || !context.value) return { branch: { id: 0, name: '', today: '' }, items: [] }
+    const items = isPlan.value ? await store.plans(current.id, memberId.value ?? undefined) : await stock.products(current.id)
+    return { branch: { ...current, today: context.value.today }, items }
   }, { watch: [branch, memberId] }
 )
 
@@ -273,13 +277,33 @@ const receipt = ref<CommerceReceipt | null>(null)
 const busy = ref(false)
 const createdId = ref<number | null>(null)
 
-const matches = computed(() => filterCommerceItems(catalog.value?.items ?? [], query.value))
-const available = computed(() => new Map(catalog.value?.items.map(item => [item.id, item]) ?? []))
-const loading = computed(() => status.value === 'pending')
-const lines = computed(() => cart.value.map((line) => {
-  const item = available.value.get(line.item.id)
-  return { ...line, available: Boolean(item), stock: item?.stock ?? 0, price: item?.price ?? line.item.price }
-}))
+const matches = computed(function () {
+  return filterCommerceItems(catalog.value?.items ?? [], query.value)
+})
+
+const available = computed(function () {
+  return new Map(catalog.value?.items.map(function (item) {
+    return [item.id, item]
+  }) ?? [])
+})
+
+const loading = computed(function () {
+  return status.value === 'pending'
+})
+
+const lines = computed(function () {
+  return cart.value.map(function (line) {
+    const item = available.value.get(line.item.id)
+    return { ...line, available: Boolean(item), stock: item?.stock ?? 0, price: item?.price ?? line.item.price }
+  })
+})
+
+function selectBranch(id: number) {
+  if (branch.value?.id === id) return
+
+  selectedBranch.value = id
+  cart.value = []
+}
 
 function selectMember(id: number | null) {
   if (memberId.value !== id && isPlan.value) cart.value = []
@@ -287,7 +311,9 @@ function selectMember(id: number | null) {
 }
 
 function inCart(id: number) {
-  return cart.value.some(line => line.item.id === id)
+  return cart.value.some(function (line) {
+    return line.item.id === id
+  })
 }
 
 function itemDetails(item: CommerceItem) {
@@ -302,11 +328,15 @@ function add(item: CommerceItem) {
 }
 
 function remove(id: number) {
-  cart.value = cart.value.filter(line => line.item.id !== id)
+  cart.value = cart.value.filter(function (line) {
+    return line.item.id !== id
+  })
 }
 
 function edit(line: CartLine) {
-  cart.value = cart.value.map(item => item.item.id === line.item.id ? line : item)
+  cart.value = cart.value.map(function (item) {
+    return item.item.id === line.item.id ? line : item
+  })
 }
 
 async function confirmPayment(input: InvoiceRequest) {
@@ -319,8 +349,16 @@ async function confirmPayment(input: InvoiceRequest) {
     createdId.value = result.MaHD
     await loadReceipt()
   } catch (error) {
-    if (!commerceRejected(error)) cart.value = []
-    toast.add({ title: commerceRejected(error) ? commerceFailure(error) : 'Payment status unknown. Check the invoice register before starting another sale.', color: 'error' })
+    if (commerceRejected(error)) {
+      toast.add({ title: commerceFailure(error), color: 'error' })
+    } else {
+      cart.value = []
+      const description = user.value?.role === 'manager'
+        ? 'Check the invoice register before starting another sale.'
+        : 'Ask a manager to check the invoice register before starting another sale.'
+      toast.add({ title: 'Payment status unknown', description, color: 'error' })
+    }
+
     await refresh()
   } finally {
     busy.value = false
@@ -329,10 +367,15 @@ async function confirmPayment(input: InvoiceRequest) {
 
 async function loadReceipt() {
   if (!createdId.value) return
+
+  busy.value = true
+
   try {
     receipt.value = await store.receipt(createdId.value)
   } catch (error) {
     toast.add({ title: commerceFailure(error), color: 'error' })
+  } finally {
+    busy.value = false
   }
 }
 

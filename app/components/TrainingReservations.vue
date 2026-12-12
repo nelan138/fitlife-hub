@@ -1,8 +1,5 @@
 <template>
-  <section
-    aria-label="Upcoming bookings"
-    class="space-y-3"
-  >
+  <section class="space-y-3">
     <p
       v-if="!sessions.length"
       class="text-muted"
@@ -26,13 +23,16 @@
         </div>
 
         <UButton
-          label="Cancel session"
           variant="outline"
-          color="neutral"
-          :aria-label="'Cancel session on ' + session.starts + ' with ' + session.trainer"
+          color="error"
           :disabled="busy"
+          :loading="cancellingId === session.id"
           @click="emit('cancel', session.id)"
-        />
+        >
+          Cancel session
+
+          <span class="sr-only">on {{ session.starts }} with {{ session.trainer }}</span>
+        </UButton>
       </li>
     </ul>
   </section>
@@ -41,6 +41,6 @@
 <script setup lang="ts">
 import type { UpcomingBooking } from '#shared/types/training'
 
-defineProps<{ sessions: UpcomingBooking[], busy: boolean }>()
+defineProps<{ sessions: UpcomingBooking[], busy: boolean, cancellingId: number | null }>()
 const emit = defineEmits<{ cancel: [id: number] }>()
 </script>

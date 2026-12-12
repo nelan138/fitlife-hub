@@ -3,12 +3,11 @@
     name="staff"
     title="Members"
   >
-    <section class="club-panel space-y-6">
-      <div class="flex flex-wrap items-center justify-between gap-4">
-        <h2 class="font-headline text-2xl font-semibold">
-          Member directory
-        </h2>
-
+    <ClubSection
+      title="Member directory"
+      class="club-panel space-y-6"
+    >
+      <template #actions>
         <UButton
           v-if="user?.role === 'reception'"
           :label="registering ? 'Close registration' : 'Register a member'"
@@ -17,7 +16,7 @@
           :disabled="busy"
           @click="registering = !registering"
         />
-      </div>
+      </template>
 
       <ClubMemberPicker v-slot="{ member }">
         <UButton
@@ -27,29 +26,24 @@
           variant="outline"
         />
       </ClubMemberPicker>
-    </section>
+    </ClubSection>
 
-    <section
+    <ClubSection
       v-if="registering && user?.role === 'reception'"
+      title="Register a member"
       class="club-panel"
     >
-      <h2 class="font-headline text-2xl font-semibold">
-        Register a member
-      </h2>
-
       <ReceptionMemberForm
         :busy="busy"
         @submit="register"
         @invalid="toast.add({ title: $event, color: 'error' })"
         @cancel="registering = false"
       />
-    </section>
+    </ClubSection>
   </NuxtLayout>
 </template>
 
 <script setup lang="ts">
-import type { MemberProfileInput } from '#shared/types/member'
-
 definePageMeta({
   middleware: 'authorization',
   roles: ['reception', 'manager'],

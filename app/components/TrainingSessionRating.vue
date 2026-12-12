@@ -11,25 +11,14 @@
     class="flex flex-wrap items-end gap-2"
     @submit.prevent="submit"
   >
-    <label class="club-field">
-      Rate this session
-      <select
+    <UFormField label="Rate this session">
+      <USelect
         v-model="score"
-        required
+        placeholder="Choose a score"
+        :items="ratings"
         :disabled="busy"
-      >
-        <option
-          value=""
-          disabled
-        >Choose a score</option>
-
-        <option
-          v-for="value in 5"
-          :key="value"
-          :value="value"
-        >{{ value }} / 5</option>
-      </select>
-    </label>
+      />
+    </UFormField>
 
     <UButton
       type="submit"
@@ -37,15 +26,19 @@
       variant="outline"
       color="neutral"
       :disabled="!score"
-      :loading="busy"
+      :loading="saving"
     />
   </form>
 </template>
 
 <script setup lang="ts">
-defineProps<{ rating: number | null, busy: boolean }>()
+defineProps<{ rating: number | null, busy: boolean, saving: boolean }>()
 const emit = defineEmits<{ submit: [score: number] }>()
-const score = ref<number | ''>('')
+const score = ref<number>()
+
+const ratings = [1, 2, 3, 4, 5].map(function (value) {
+  return { label: value + ' / 5', value }
+})
 
 function submit() {
   if (typeof score.value === 'number' && Number.isInteger(score.value) && score.value >= 1 && score.value <= 5)

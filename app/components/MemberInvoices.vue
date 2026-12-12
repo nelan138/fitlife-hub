@@ -1,7 +1,7 @@
 <template>
-  <section
+  <ClubSection
+    title="My invoices"
     class="space-y-5"
-    aria-label="My invoices"
   >
     <div
       v-if="receipt"
@@ -16,7 +16,10 @@
         Back to my invoices
       </UButton>
 
-      <CommerceReceipt :receipt="receipt" />
+      <CommerceReceipt
+        :receipt="receipt"
+        @print="printCommerceReceipt"
+      />
     </div>
 
     <template v-else>
@@ -32,12 +35,22 @@
         class="h-32 rounded-2xl"
       />
 
-      <p
-        v-else-if="!data?.items?.length"
-        class="text-muted"
+      <div
+        v-else-if="!data?.items.length"
+        class="space-y-3"
       >
-        No invoices yet.
-      </p>
+        <p class="text-muted">
+          {{ page === 1 ? 'No invoices yet.' : 'No more invoices.' }}
+        </p>
+
+        <UButton
+          v-if="page === 1"
+          label="Explore branches and plans"
+          to="/branches"
+          color="neutral"
+          variant="outline"
+        />
+      </div>
 
       <ul
         v-else
@@ -47,30 +60,32 @@
           v-for="row in data?.items ?? []"
           :key="row.id"
         >
-          <button
-            class="flex w-full flex-wrap items-center justify-between gap-4 px-2 py-4 text-left hover:bg-blush"
+          <UButton
+            color="neutral"
+            variant="ghost"
+            class="w-full flex-wrap justify-between gap-4 rounded-xl px-2 py-4 text-left whitespace-normal hover:bg-blush"
+            :loading="opening === row.id"
+            :disabled="opening !== null"
             type="button"
             @click="open(row.id)"
           >
-            <div>
+            <span class="min-w-0 wrap-anywhere">
               <strong>{{ row.kind === 'plan' ? 'Service plan' : 'Retail' }} invoice #{{ row.id }}</strong>
 
-              <p class="text-sm text-muted">
+              <span class="block text-sm text-muted">
                 {{ row.branch }} · {{ row.issued }}
-              </p>
-            </div>
+              </span>
+            </span>
 
-            <span class="font-semibold">{{ commerceMoney(row.total) }}</span>
-          </button>
+            <span class="ml-auto text-right font-semibold tabular-nums">{{ commerceMoney(row.total) }}</span>
+          </UButton>
         </li>
       </ul>
 
-      <p
-        v-if="message"
-        role="status"
-      >
-        {{ message }}
-      </p>
+      <USkeleton
+        v-if="opening !== null"
+        class="h-64 rounded-3xl"
+      />
 
       <div
         v-if="page > 1 || data?.hasMore"
@@ -80,7 +95,7 @@
           color="neutral"
           variant="outline"
           type="button"
-          :disabled="page === 1"
+          :disabled="page === 1 || pending || opening !== null"
           @click="page--"
         >
           Previous
@@ -92,43 +107,40 @@
           color="neutral"
           variant="outline"
           type="button"
-          :disabled="!data?.hasMore"
+          :disabled="!data?.hasMore || pending || opening !== null"
           @click="page++"
         >
           Next
         </UButton>
       </div>
     </template>
-  </section>
+  </ClubSection>
 </template>
 
 <script setup lang="ts">
-import type { CommerceReceipt } from '#shared/types/commerce'
-import { commerceFailure, commerceMoney } from '~/utils/commerce'
-
 const toast = useToast()
 const page = ref(1)
 const receipt = ref<CommerceReceipt | null>(null)
-const message = ref('')
+const opening = ref<number | null>(null)
 const store = useCommerceStore()
 const { user } = useUserSession()
+
 const { data, pending, error, refresh } = await usePageData('member-invoices-' + user.value?.profileId,
-  () => store.invoices(page.value), { watch: [page] })
-let request = 0
+  function () {
+    return store.invoices(page.value)
+  }, { watch: [page] })
 
 async function open(id: number) {
-  const current = ++request
-  message.value = 'Loading invoice…'
+  if (opening.value !== null) return
+
+  opening.value = id
+
   try {
-    const result = await store.receipt(id)
-    if (current === request) {
-      message.value = ''
-      receipt.value = result
-    }
+    receipt.value = await store.receipt(id)
   } catch (error) {
-    if (current !== request) return
-    message.value = ''
     toast.add({ title: commerceFailure(error), color: 'error' })
+  } finally {
+    opening.value = null
   }
 }
 </script>

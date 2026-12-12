@@ -16,6 +16,7 @@
   --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   --color-brand-violet: #5831f1;
   --color-ink: #0d0c22;
+  --color-gate: #0f142b;
   --color-lavender: #d9dff4;
 }
 
@@ -45,11 +46,7 @@
   @apply inline-flex max-w-full flex-wrap items-center gap-1 rounded-full bg-elevated p-1 text-xs font-semibold;
 }
 
-.portal-switch button {
-  @apply min-h-11 rounded-full px-4;
-}
-
-.portal-switch button[aria-pressed='true'] {
+.portal-switch [data-active='true'] {
   @apply bg-default shadow-sm ring ring-default;
 }
 
@@ -78,14 +75,6 @@
   @apply grid min-w-0 items-end gap-4 sm:grid-cols-2;
 }
 
-@utility club-field {
-  @apply flex min-w-0 flex-col gap-2 text-sm font-semibold;
-}
-
-.club-field input:not([type='checkbox'], [type='radio']), .club-field select {
-  @apply min-h-11 w-full min-w-0 rounded-xl border border-accented bg-default px-3 py-2 text-base font-normal text-highlighted outline-offset-2 focus:outline-2 focus:outline-primary;
-}
-
 @utility club-table-wrap {
   @apply relative w-full max-w-full overflow-x-auto;
 }
@@ -102,6 +91,10 @@
   @apply border-b border-muted px-3 py-3.5 align-middle;
 }
 
+@utility numeric {
+  @apply text-right tabular-nums;
+}
+
 .club-table tbody tr:last-child td {
   @apply border-b-0;
 }
@@ -112,10 +105,6 @@
 
 @utility club-options {
   @apply max-h-64 divide-y divide-default overflow-auto rounded-2xl border border-default;
-}
-
-.club-options button {
-  @apply flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 text-left text-sm hover:bg-blush focus-visible:bg-blush;
 }
 
 @media print {

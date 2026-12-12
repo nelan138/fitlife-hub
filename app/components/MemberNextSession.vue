@@ -1,26 +1,29 @@
 <template>
-  <section
-    class="portal-feature"
-    aria-label="Training and membership"
-  >
+  <section class="portal-feature">
     <div class="flex flex-col items-start gap-6">
-      <div
-        class="portal-switch"
-        aria-label="Overview options"
-        role="group"
-      >
-        <button
+      <fieldset class="portal-switch">
+        <legend class="sr-only">
+          Overview options
+        </legend>
+
+        <label
           v-for="tab in tabs"
           :key="tab"
-          :aria-pressed="active === tab"
-          type="button"
-          @click="active = tab"
+          class="inline-flex min-h-11 cursor-pointer items-center rounded-full px-4 has-checked:bg-default has-checked:ring has-checked:ring-default has-focus-visible:outline-2"
         >
-          {{ tab }}
-        </button>
-      </div>
+          <input
+            v-model="active"
+            type="radio"
+            name="overview"
+            :value="tab"
+            class="sr-only"
+          >
 
-      <h2 class="font-headline text-[clamp(2rem,3.65vw,3.5rem)] leading-[1.15] font-semibold tracking-tight text-balance">
+          {{ tab }}
+        </label>
+      </fieldset>
+
+      <h2 class="font-headline text-[clamp(2rem,3.65vw,3rem)] leading-tight font-semibold tracking-tight text-balance">
         <template v-if="active === 'Membership'">
           Your membership at <span class="portal-accent">FitLife Hub</span>
         </template>
@@ -79,11 +82,14 @@ const tabs = ['Training', 'Membership'] as const
 const active = ref<typeof tabs[number]>('Training')
 
 const memberIcons = ['i-lucide-user-round', 'i-lucide-ticket', 'i-lucide-award']
-const trainingIcons = computed(() => props.next
-  ? ['i-lucide-user-round', 'i-lucide-map-pin']
-  : ['i-lucide-calendar-days', 'i-lucide-clock'])
 
-const details = computed(() => {
+const trainingIcons = computed(function () {
+  return props.next
+    ? ['i-lucide-user-round', 'i-lucide-map-pin']
+    : ['i-lucide-calendar-days', 'i-lucide-clock']
+})
+
+const details = computed(function () {
   if (active.value === 'Membership') return props.membershipDetails
   if (props.next) return [props.next.trainer, props.next.branch]
   return ['No upcoming PT sessions', 'Choose a branch and an available hour below.']

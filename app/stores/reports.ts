@@ -1,10 +1,10 @@
-import type { BestSellerReport, BranchRevenue, CompanyRevenue, DailyVisit, FollowUpQuery, FollowUpReport, OccupancyHour, PeriodQuery, TierDistribution, TopPlan, TrainerPerformance } from '#shared/types/club'
-
 export const useReportStore = defineStore('reports', function () {
   const request = useRequestFetch()
 
   function visits(branchId: number, date: string) {
-    return request<DailyVisit[]>('/api/branches/' + branchId + '/check-ins', { query: { date } })
+    const query: DateQuery = { date }
+
+    return request<DailyVisit[]>('/api/branches/' + branchId + '/check-ins', { query })
   }
 
   function followUp(branchId: number, query: FollowUpQuery) {
@@ -13,12 +13,15 @@ export const useReportStore = defineStore('reports', function () {
 
   async function branch(branchId: number, date: string, period: PeriodQuery) {
     const base = '/api/branches/' + branchId
+    const query: DateQuery = { date }
+
     const [revenue, sales, occupancy, trainers] = await Promise.all([
       request<BranchRevenue[]>(base + '/revenue', { query: period }),
       request<BestSellerReport>(base + '/best-sellers', { query: period }),
-      request<OccupancyHour[]>(base + '/occupancy', { query: { date } }),
+      request<OccupancyHour[]>(base + '/occupancy', { query }),
       request<TrainerPerformance[]>(base + '/trainer-performance', { query: period })
     ])
+
     return { revenue, sales, occupancy, trainers }
   }
 
@@ -28,6 +31,7 @@ export const useReportStore = defineStore('reports', function () {
       request<TopPlan[]>('/api/reports/top-plans'),
       request<TierDistribution[]>('/api/reports/member-tiers')
     ])
+
     return { branches, plans, tiers }
   }
 

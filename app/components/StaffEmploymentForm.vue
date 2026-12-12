@@ -1,205 +1,221 @@
 <template>
-  <section
+  <ClubSection
     v-if="!employee || employee.active"
+    :title="staffId ? 'Employee contact and access' : 'Hire an employee'"
     class="club-panel"
   >
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <h2 class="font-headline text-2xl font-semibold">
-        {{ staffId ? 'Employee contact and access' : 'Hire an employee' }}
-      </h2>
+    <UButton
+      v-if="!open"
+      color="neutral"
+      variant="outline"
+      :label="staffId ? 'Manage employee' : 'New employee'"
+      :disabled="!!busy"
+      @click="open = true"
+    />
 
-      <UButton
-        color="neutral"
-        variant="outline"
-        type="button"
-        :aria-expanded="open"
-        @click="open = !open"
-      >
-        {{ open ? 'Close' : staffId ? 'Manage employee' : 'New employee' }}
-      </UButton>
-    </div>
-
-    <template v-if="open">
+    <template v-else>
       <form
         class="club-form"
+        novalidate
         @submit.prevent="save"
       >
-        <label class="club-field">
-          Full name
-          <input
+        <UFormField
+          label="Full name"
+          required
+        >
+          <UInput
             v-model.trim="form.name"
-            required
             maxlength="100"
             autocomplete="name"
-          >
-        </label>
+            class="w-full"
+          />
+        </UFormField>
 
-        <label class="club-field">
-          Phone number
-          <input
+        <UFormField
+          label="Phone number"
+          required
+        >
+          <UInput
             v-model.trim="form.phone"
             type="tel"
-            required
             inputmode="numeric"
             maxlength="10"
-            pattern="[0-9]{10}"
-            title="10 digits"
-          >
-        </label>
+            class="w-full"
+          />
+        </UFormField>
 
         <template v-if="!staffId">
-          <label class="club-field">
-            Role
-            <select
+          <UFormField
+            label="Role"
+            required
+          >
+            <USelect
               v-model="form.job"
-              required
-            >
-              <option
-                value=""
-                disabled
-              >Choose a role</option>
+              :items="roles"
+              placeholder="Choose a role"
+              class="w-full"
+            />
+          </UFormField>
 
-              <option value="reception">Reception</option>
-
-              <option value="trainer">Trainer</option>
-
-              <option value="sales">Sales</option>
-
-              <option value="manager">Branch manager</option>
-            </select>
-          </label>
-
-          <label class="club-field">
-            Starting branch
-            <select
+          <UFormField
+            label="Starting branch"
+            required
+          >
+            <USelectMenu
               v-model="form.branchId"
-              required
-            >
-              <option
-                :value="null"
-                disabled
-              >Choose a branch</option>
+              :items="branches"
+              value-key="id"
+              label-key="name"
+              placeholder="Choose a branch"
+              class="w-full"
+            />
+          </UFormField>
 
-              <option
-                v-for="branch in branches"
-                :key="branch.id"
-                :value="branch.id"
-              >{{ branch.name }}</option>
-            </select>
-          </label>
-
-          <label class="club-field">
-            Monthly base salary (VND)
-            <input
-              v-model.number="form.salary"
+          <UFormField
+            label="Monthly base salary (VND)"
+            required
+          >
+            <UInput
+              v-model="form.salary"
               type="number"
               min="1"
               max="2147483647"
-              required
-            >
-          </label>
+              class="w-full"
+            />
+          </UFormField>
         </template>
 
-        <label class="club-field">
-          Sign-in email
-          <input
+        <UFormField
+          label="Sign-in email"
+          :required="!staffId || !!employee?.email"
+        >
+          <UInput
             v-model.trim="form.email"
             type="email"
             maxlength="100"
-            :required="!staffId || !!employee?.email"
-          >
-        </label>
+            class="w-full"
+          />
+        </UFormField>
 
-        <label
+        <UFormField
           v-if="!staffId || (!employee?.email && form.email)"
-          class="club-field"
+          label="Sign-in password"
+          required
         >
-          Sign-in password
-          <input
+          <UInput
             v-model="form.password"
             type="password"
             minlength="8"
             maxlength="128"
             autocomplete="new-password"
-            required
-          >
-        </label>
+            class="w-full"
+          />
+        </UFormField>
 
-        <div class="sm:col-span-2">
+        <div class="flex flex-wrap gap-3 sm:col-span-2">
           <UButton
             type="submit"
             color="neutral"
-            :disabled="busy"
-          >
-            {{ staffId ? 'Save contact details' : 'Hire employee' }}
-          </UButton>
+            :label="staffId ? 'Save contact details' : 'Hire employee'"
+            :disabled="!!busy"
+            :loading="busy === 'hire' || busy === 'update'"
+          />
+
+          <UButton
+            color="neutral"
+            variant="outline"
+            label="Cancel"
+            :disabled="!!busy"
+            @click="cancel"
+          />
         </div>
       </form>
 
-      <div
+      <UModal
         v-if="canEnd"
-        class="space-y-3 border-t border-default pt-5"
+        :title="'End employment for ' + employee?.name + '?'"
+        description="This employee will lose access immediately."
+        :ui="{ title: 'font-headline text-xl', footer: 'flex-wrap gap-3' }"
       >
         <UButton
-          v-if="!confirming"
-          type="button"
-          color="neutral"
+          label="End employment"
+          color="error"
           variant="outline"
-          @click="confirming = true"
-        >
-          End employment
-        </UButton>
+          :disabled="!!busy"
+        />
 
-        <template v-else>
-          <p>End employment for {{ employee?.name }}? Their sign-in will close immediately.</p>
+        <template #footer="{ close }">
+          <UButton
+            label="Confirm end of employment"
+            color="error"
+            :loading="busy === 'end'"
+            @click="emit('end')"
+          />
 
-          <div class="flex flex-wrap gap-3">
-            <UButton
-              label="Confirm end of employment"
-              color="error"
-              class="rounded-full"
-              :disabled="busy"
-              @click="endEmployment"
-            />
-
-            <UButton
-              color="neutral"
-              variant="outline"
-              type="button"
-              @click="confirming = false"
-            >
-              Keep employee active
-            </UButton>
-          </div>
+          <UButton
+            color="neutral"
+            variant="outline"
+            label="Keep employee active"
+            :disabled="!!busy"
+            @click="close"
+          />
         </template>
-      </div>
+      </UModal>
     </template>
-  </section>
+  </ClubSection>
 </template>
 
 <script setup lang="ts">
-import type { StaffProfile } from '#shared/types/reporting'
 import { staffHire, staffContact } from '#shared/staff-input'
-import type { StaffContactInput, StaffHireInput } from '#shared/staff-input'
+import type { StaffProfile } from '#shared/types/reporting'
 
-const props = defineProps<{ employee?: StaffProfile['employee'], busy: boolean, canEnd?: boolean, branches?: { id: number, name: string }[] }>()
+const props = defineProps<{
+  employee?: StaffProfile['employee']
+  busy: 'salary' | 'transfer' | 'update' | 'end' | 'hire' | null
+  canEnd?: boolean
+  branches?: { id: number, name: string }[]
+}>()
+
 const emit = defineEmits<{
   hire: [input: StaffHireInput]
   update: [input: StaffContactInput]
   end: []
   invalid: [message: string]
 }>()
-const staffId = computed(() => props.employee?.id)
-const open = ref(false)
-const confirming = ref(false)
-const form = ref({
-  name: props.employee?.name ?? '', phone: props.employee?.phone ?? '', email: props.employee?.email ?? '',
-  password: '', job: '', branchId: null as number | null, salary: null as number | null
+
+const staffId = computed(function () {
+  return props.employee?.id
 })
 
+const open = ref(false)
+
+const roles = [
+  { label: 'Reception', value: 'reception' },
+  { label: 'Trainer', value: 'trainer' },
+  { label: 'Sales', value: 'sales' },
+  { label: 'Branch manager', value: 'manager' }
+]
+
+const initial = {
+  name: props.employee?.name ?? '', phone: props.employee?.phone ?? '', email: props.employee?.email ?? '',
+  password: '', job: undefined as string | undefined, branchId: undefined as number | undefined, salary: undefined as number | undefined
+}
+
+const form = ref({ ...initial })
+
+function cancel() {
+  form.value = { ...initial }
+  open.value = false
+}
+
 function save() {
+  if (props.busy) return
+
   const { name, phone, email, password, branchId, salary, job } = form.value
-  const contact = { name, phone, email: email || null, password: password || undefined }
+  if ((!staffId.value || props.employee?.email) && !email) return emit('invalid', 'Enter the sign-in email.')
+  if (!props.employee?.email && email && !password) return emit('invalid', 'Enter a password for the new account.')
+
+  const contact = { name, phone, email: email || null, password: email && password ? password : undefined }
   if (staffId.value) {
     const result = staffContact.safeParse(contact)
     if (!result.success) return emit('invalid', result.error.issues[0]!.message)
@@ -209,9 +225,5 @@ function save() {
     if (!result.success) return emit('invalid', result.error.issues[0]!.message)
     emit('hire', result.data)
   }
-}
-
-function endEmployment() {
-  if (props.canEnd && confirming.value) emit('end')
 }
 </script>

@@ -1,5 +1,3 @@
-import type { MaintenanceResult } from '#shared/types/club'
-
 export const useMaintenanceStore = defineStore('maintenance', function () {
   const request = useRequestFetch()
 

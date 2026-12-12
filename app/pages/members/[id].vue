@@ -6,24 +6,31 @@
     title="My profile"
   >
     <div class="space-y-6">
-      <nav
-        aria-label="Profile sections"
-        class="portal-switch"
-      >
+      <nav class="portal-switch">
         <NuxtLink
           :to="route.path"
-          :aria-current="!invoices ? 'page' : undefined"
-          class="rounded-full px-4 py-2 aria-[current=page]:bg-default"
+          :data-active="!invoices"
+          class="inline-flex min-h-11 items-center rounded-full px-4"
         >
           Membership
+
+          <span
+            v-if="!invoices"
+            class="sr-only"
+          >(current)</span>
         </NuxtLink>
 
         <NuxtLink
           :to="{ path: route.path, query: { tab: 'invoices' } }"
-          :aria-current="invoices ? 'page' : undefined"
-          class="rounded-full px-4 py-2 aria-[current=page]:bg-default"
+          :data-active="invoices"
+          class="inline-flex min-h-11 items-center rounded-full px-4"
         >
           My invoices
+
+          <span
+            v-if="invoices"
+            class="sr-only"
+          >(current)</span>
         </NuxtLink>
       </nav>
 
@@ -43,6 +50,7 @@
     :title="member?.HoTen ?? 'Member record'"
   >
     <NuxtLink
+      v-if="member || loading || failed"
       to="/members"
       class="text-sm font-semibold text-primary"
     >Back to members</NuxtLink>
@@ -52,14 +60,11 @@
       class="h-36 w-full rounded-3xl"
     />
 
-    <section
+    <ClubSection
       v-else-if="member"
+      :title="'Member #' + member.MaHV"
       class="club-panel space-y-5"
     >
-      <h2 class="font-headline text-xl font-semibold">
-        Member #{{ member.MaHV }}
-      </h2>
-
       <dl class="grid gap-5 sm:grid-cols-2">
         <div
           v-for="item in details"
@@ -90,7 +95,7 @@
         @invalid="toast.add({ title: $event, color: 'error' })"
         @cancel="editing = false"
       />
-    </section>
+    </ClubSection>
 
     <UButton
       v-else-if="failed"
@@ -101,9 +106,12 @@
       @click="loadMember"
     />
 
-    <p v-else>
-      Member not found.
-    </p>
+    <UButton
+      v-else
+      to="/members"
+      label="Find another member"
+      color="neutral"
+    />
 
     <section
       v-if="member"
@@ -117,7 +125,12 @@
         @click="loadHistory"
       />
 
-      <template v-if="history">
+      <USkeleton
+        v-if="historyLoading"
+        class="h-36 rounded-3xl"
+      />
+
+      <template v-else-if="history">
         <ReportingTable
           title="Club visits"
           :columns="['Branch', 'Entry', 'Exit']"
@@ -159,21 +172,31 @@
 </template>
 
 <script setup lang="ts">
-import type { MemberLookupResult, MemberProfile, MemberProfileInput } from '#shared/types/member'
-
 definePageMeta({
   middleware: 'authorization',
   roles: ['member', 'reception', 'manager'],
   ownProfileRoles: ['member'],
-  validate: route => /^\d+$/.test(String(route.params.id)) && Number(route.params.id) >= 1 && Number(route.params.id) <= 2147483647,
-  key: route => route.path
+  validate: function (route) {
+    return /^\d+$/.test(String(route.params.id)) && Number(route.params.id) >= 1 && Number(route.params.id) <= 2147483647
+  },
+  key: function (route) {
+    return route.path
+  }
 })
 
 const { user } = useUserSession()
 const route = useRoute()
-const invoices = computed(() => route.query.tab === 'invoices')
+
+const invoices = computed(function () {
+  return route.query.tab === 'invoices'
+})
+
 const store = useMemberStore()
-const { data: history, loading: historyLoading, load: loadHistory } = useReportRequest(() => store.history(Number(route.params.id)))
+
+const { data: history, loading: historyLoading, load: loadHistory } = useReportRequest(function () {
+  return store.history(Number(route.params.id))
+})
+
 const toast = useToast()
 const member = ref<MemberLookupResult | null>(null)
 const editable = ref<MemberProfile | null>(null)
@@ -182,7 +205,7 @@ const busy = ref(false)
 const loading = ref(true)
 const failed = ref(false)
 
-const details = computed(() => {
+const details = computed(function () {
   if (!member.value) return []
 
   return [
@@ -206,9 +229,14 @@ async function loadMember() {
     } else {
       const matches = await store.lookup({ memberId: String(route.params.id) })
       member.value = matches[0] ?? null
+      if (!member.value) toast.add({ title: 'Member not found.', color: 'error' })
     }
   } catch (error) {
-    if ((error as { statusCode?: number }).statusCode === 404) return
+    if ((error as { statusCode?: number }).statusCode === 404) {
+      toast.add({ title: 'Member not found.', color: 'error' })
+      return
+    }
+
     failed.value = true
     toast.add({ title: 'Couldn’t load this member. Please try again.', color: 'error' })
   } finally {

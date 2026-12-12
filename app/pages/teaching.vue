@@ -4,14 +4,12 @@
     title="Teaching schedule"
   >
     <div class="flex flex-wrap items-end gap-3">
-      <label class="club-field">
-        Date
-        <input
+      <UFormField label="Date">
+        <UInput
           v-model="day"
           type="date"
-          aria-describedby="teaching-filter"
-        >
-      </label>
+        />
+      </UFormField>
 
       <UButton
         v-if="day"
@@ -31,10 +29,7 @@
       />
     </div>
 
-    <p
-      id="teaching-filter"
-      class="text-sm text-muted"
-    >
+    <p class="text-sm text-muted">
       {{ day ? 'Showing all your sessions on this date.' : 'Showing your booked sessions. Select a date to see completed or cancelled sessions.' }}
     </p>
 
@@ -63,7 +58,7 @@
       v-else
       title="Assigned sessions"
       :columns="['Start time', 'Member', 'Branch', 'Status', 'Member rating', 'Action']"
-      :empty="sessions?.length ? undefined : 'No assigned sessions in this view.'"
+      :empty="sessions?.length ? undefined : 'No assigned sessions. Try a different date.'"
     >
       <tr
         v-for="session in sessions"
@@ -82,13 +77,15 @@
         <td>
           <UButton
             v-if="session.canComplete"
-            label="Mark complete"
             variant="outline"
-            :aria-label="'Mark session on ' + session.starts + ' with ' + session.member + ' complete'"
             :disabled="busyId !== null"
             :loading="busyId === session.id"
             @click="complete(session.id)"
-          />
+          >
+            Mark complete
+
+            <span class="sr-only">for {{ session.member }} on {{ session.starts }}</span>
+          </UButton>
         </td>
       </tr>
     </ReportingTable>
@@ -96,8 +93,6 @@
 </template>
 
 <script setup lang="ts">
-import { commerceFailure } from '~/utils/commerce'
-
 definePageMeta({
   middleware: 'authorization',
   roles: ['trainer'],
@@ -111,8 +106,11 @@ const day = filters.field('date', '', /^\d{4}-\d{2}-\d{2}$/)
 const busyId = ref<number | null>(null)
 const notice = ref('')
 const toast = useToast()
+
 const { data: sessions, error, pending, refresh } = await usePageData('trainer-schedule-' + user.value?.profileId,
-  () => training.schedule(user.value!.profileId, day.value || undefined), { watch: [day] })
+  function () {
+    return training.schedule(user.value!.profileId, day.value || undefined)
+  }, { watch: [day] })
 
 async function complete(id: number) {
   if (busyId.value !== null) return
