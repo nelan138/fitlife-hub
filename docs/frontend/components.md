@@ -123,7 +123,7 @@ emit: none.
 ## ClubSection
 
 props: title, description (optional)
-slots: default (section content)
+slots: default (section content), actions (optional controls beside the title)
 emit: none
 
 ## MemberOverview

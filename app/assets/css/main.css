@@ -16,6 +16,7 @@
   --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   --color-brand-violet: #5831f1;
   --color-ink: #0d0c22;
+  --color-gate: #0f142b;
   --color-lavender: #d9dff4;
 }
 
@@ -49,7 +50,7 @@
   @apply min-h-11 rounded-full px-4;
 }
 
-.portal-switch button[aria-pressed='true'] {
+.portal-switch [data-active='true'] {
   @apply bg-default shadow-sm ring ring-default;
 }
 
@@ -100,6 +101,10 @@
 
 .club-table td {
   @apply border-b border-muted px-3 py-3.5 align-middle;
+}
+
+.club-table .numeric {
+  @apply text-right tabular-nums;
 }
 
 .club-table tbody tr:last-child td {
