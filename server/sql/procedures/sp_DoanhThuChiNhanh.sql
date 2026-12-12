@@ -8,7 +8,7 @@ CREATE OR ALTER PROCEDURE sp_DoanhThuChiNhanh
 AS
 BEGIN
   -- Mỗi dòng chi tiết là tiền cộng vào, GiamGia của hóa đơn là tiền trừ ra
-  SELECT SUM(T.SoTien) AS DoanhThu
+  SELECT SUM(CAST(T.SoTien AS DECIMAL(18,0))) AS DoanhThu
   FROM (SELECT MaHD, DonGia AS SoTien FROM ChiTietHD_GDV
         UNION ALL
         SELECT MaHD, SoLuong * DonGia FROM ChiTietHD_SP
