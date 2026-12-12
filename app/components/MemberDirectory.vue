@@ -155,15 +155,18 @@ const props = defineProps<{ pages: Shortcut[] }>()
 const emit = defineEmits<{ open: [destination: string] }>()
 const query = ref('')
 const filter = ref('All pages')
+
 const categories = [
   { label: 'All pages', icon: 'i-lucide-layout-grid' },
   { label: 'Training', icon: 'i-lucide-calendar-days' },
   { label: 'Membership', icon: 'i-lucide-contact' }
 ]
 
-const results = computed(() => {
-  return props.pages.filter(page => (filter.value === 'All pages' || page.category === filter.value)
-    && [page.label, page.detail, page.category].join(' ').toLowerCase().includes(query.value.toLowerCase()))
+const results = computed(function () {
+  return props.pages.filter(function (page) {
+    return (filter.value === 'All pages' || page.category === filter.value)
+      && [page.label, page.detail, page.category].join(' ').toLowerCase().includes(query.value.toLowerCase())
+  })
 })
 
 function openFirst() {

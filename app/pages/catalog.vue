@@ -88,6 +88,7 @@ definePageMeta({
 
 const store = useCatalogStore()
 const { data: catalog, error, pending, refresh } = await usePageData('catalog-catalog', store.read)
+
 const sections: { key: CatalogSection, label: string, item: string }[] = [
   { key: 'branches', label: 'Branches', item: 'Branch' },
   { key: 'services', label: 'Services', item: 'Service' },
@@ -95,17 +96,36 @@ const sections: { key: CatalogSection, label: string, item: string }[] = [
   { key: 'products', label: 'Products', item: 'Product' },
   { key: 'tiers', label: 'Membership tiers', item: 'Tier' }
 ]
+
 const section = ref<CatalogSection>('branches')
 const selected = ref('')
 const browseBranch = ref(catalog.value?.branches[0]?.id ?? 0)
 const { busy, run } = useClubAction()
 const toast = useToast()
-const current = computed(() => sections.find(item => item.key === section.value)!)
-const heading = computed(() => current.value.label)
-const singular = computed(() => current.value.item)
-const options = computed(() => (catalog.value?.[section.value] ?? [])
-  .filter(row => section.value !== 'plans' || ('branchId' in row && row.branchId === browseBranch.value))
-  .map(row => ({ key: String('id' in row ? row.id : row.name), name: row.name })))
+
+const current = computed(function () {
+  return sections.find(function (item) {
+    return item.key === section.value
+  })!
+})
+
+const heading = computed(function () {
+  return current.value.label
+})
+
+const singular = computed(function () {
+  return current.value.item
+})
+
+const options = computed(function () {
+  return (catalog.value?.[section.value] ?? [])
+    .filter(function (row) {
+      return section.value !== 'plans' || ('branchId' in row && row.branchId === browseBranch.value)
+    })
+    .map(function (row) {
+      return { key: String('id' in row ? row.id : row.name), name: row.name }
+    })
+})
 
 const newTierNames = computed(function () {
   return ['Silver', 'Gold', 'Platinum'].filter(function (name) {

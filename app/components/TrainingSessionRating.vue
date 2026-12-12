@@ -35,6 +35,7 @@
 defineProps<{ rating: number | null, busy: boolean, saving: boolean }>()
 const emit = defineEmits<{ submit: [score: number] }>()
 const score = ref<number>()
+
 const ratings = [1, 2, 3, 4, 5].map(function (value) {
   return { label: value + ' / 5', value }
 })

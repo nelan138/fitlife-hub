@@ -104,7 +104,9 @@
 import { followUpQuery } from '#shared/club-input'
 
 definePageMeta({
-  key: route => route.path + JSON.stringify(route.query),
+  key: function (route) {
+    return route.path + JSON.stringify(route.query)
+  },
   middleware: 'authorization',
   roles: ['manager', 'reception'],
   staffLink: { label: 'Member follow-up', icon: 'i-lucide-phone' }
@@ -117,6 +119,7 @@ const branch = filters.read('branchId')
 const branchId = ref(/^\d+$/.test(branch) ? Number(branch) : undefined)
 const expiring = ref(filters.read('expiring', '7'))
 const absent = ref(filters.read('absent', '30'))
+
 const days = computed(function () {
   return { expiringDays: String(expiring.value), absentDays: String(absent.value) }
 })
@@ -135,7 +138,7 @@ async function apply() {
   if (filterError.value) return toast.add({ title: filterError.value, color: 'error' })
 
   const values = { branchId: branchId.value, expiring: expiring.value, absent: absent.value }
-  if (Object.entries(values).every(([key, value]) => filters.read(key) === String(value))) await load()
+  if (filters.matches(values)) await load()
   else await filters.update(values)
 }
 

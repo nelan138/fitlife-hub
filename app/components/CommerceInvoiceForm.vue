@@ -177,6 +177,7 @@ const props = defineProps<{
   ready: boolean
   today?: string
 }>()
+
 const emit = defineEmits<{
   edit: [line: CartLine]
   remove: [id: number]
@@ -192,8 +193,16 @@ const payments: { label: string, value: PaymentMethod }[] = [
 
 const discount = ref<number | string>(0)
 const payment = ref<PaymentMethod>('cash')
-const subtotal = computed(() => props.cart.reduce((sum, line) => sum + line.price * Number(line.quantity), 0))
-const total = computed(() => Math.max(0, subtotal.value - Number(discount.value)))
+
+const subtotal = computed(function () {
+  return props.cart.reduce(function (sum, line) {
+    return sum + line.price * Number(line.quantity)
+  }, 0)
+})
+
+const total = computed(function () {
+  return Math.max(0, subtotal.value - Number(discount.value))
+})
 
 function confirmPayment() {
   if (props.busy || !props.ready || !props.memberId || !props.today || !props.cart.length) return
@@ -218,9 +227,14 @@ function confirmPayment() {
     discount: discount.value,
     paymentMethod: { cash: 'Tiền mặt', card: 'Thẻ', vnpay: 'VNPay' }[payment.value]
   }
-  const input = invoiceRequest.safeParse(props.isPlan
-    ? { ...header, kind: 'Gói dịch vụ', items: props.cart.map(line => ({ planId: line.item.id, startDate: line.starts })) }
-    : { ...header, kind: 'Sản phẩm', items: props.cart.map(line => ({ productId: line.item.id, quantity: line.quantity })) })
+
+  const items = props.cart.map(function (line) {
+    if (props.isPlan) return { planId: line.item.id, startDate: line.starts }
+    return { productId: line.item.id, quantity: line.quantity }
+  })
+
+  const kind = props.isPlan ? 'Gói dịch vụ' : 'Sản phẩm'
+  const input = invoiceRequest.safeParse({ ...header, kind, items })
   if (!input.success) return emit('invalid', input.error.issues[0]!.message)
   emit('submit', input.data)
 }

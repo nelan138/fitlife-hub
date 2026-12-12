@@ -12,6 +12,12 @@ export default defineAppConfig({
         itemLabel: 'whitespace-normal wrap-anywhere'
       }
     },
+    selectMenu: {
+      slots: {
+        base: 'min-h-11 min-w-0 w-full rounded-xl',
+        itemLabel: 'whitespace-normal wrap-anywhere'
+      }
+    },
     button: {
       slots: {
         base: 'min-h-11 rounded-full',

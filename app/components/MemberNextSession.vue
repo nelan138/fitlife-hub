@@ -82,11 +82,14 @@ const tabs = ['Training', 'Membership'] as const
 const active = ref<typeof tabs[number]>('Training')
 
 const memberIcons = ['i-lucide-user-round', 'i-lucide-ticket', 'i-lucide-award']
-const trainingIcons = computed(() => props.next
-  ? ['i-lucide-user-round', 'i-lucide-map-pin']
-  : ['i-lucide-calendar-days', 'i-lucide-clock'])
 
-const details = computed(() => {
+const trainingIcons = computed(function () {
+  return props.next
+    ? ['i-lucide-user-round', 'i-lucide-map-pin']
+    : ['i-lucide-calendar-days', 'i-lucide-clock']
+})
+
+const details = computed(function () {
   if (active.value === 'Membership') return props.membershipDetails
   if (props.next) return [props.next.trainer, props.next.branch]
   return ['No upcoming PT sessions', 'Choose a branch and an available hour below.']

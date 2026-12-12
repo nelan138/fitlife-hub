@@ -233,6 +233,7 @@
 </template>
 
 <script setup lang="ts">
+import type { CatalogSection, ClubCatalog } from '#shared/types/catalog'
 import { catalogInput } from '#shared/catalog-input'
 
 const props = defineProps<{
@@ -244,6 +245,7 @@ const props = defineProps<{
   branchId: number
   busy: boolean
 }>()
+
 const emit = defineEmits<{ submit: [input: CatalogInput], invalid: [message: string] }>()
 
 const categories = [
@@ -258,9 +260,18 @@ const defaults = {
   purchased: false, price: null as number | null, category: 'Phụ kiện tập luyện',
   threshold: null as number | null
 }
-const row = props.catalog[props.section].find(item => String('id' in item ? item.id : item.name) === props.selected)
+
+const row = props.catalog[props.section].find(function (item) {
+  return String('id' in item ? item.id : item.name) === props.selected
+})
+
 const form = ref({ ...defaults, ...row })
-const personalTraining = computed(() => props.catalog.services.find(item => item.id === form.value.serviceId)?.name === 'PT 1-1')
+
+const personalTraining = computed(function () {
+  return props.catalog.services.find(function (item) {
+    return item.id === form.value.serviceId
+  })?.name === 'PT 1-1'
+})
 
 function save() {
   if (props.busy) return

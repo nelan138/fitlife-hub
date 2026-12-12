@@ -124,7 +124,8 @@
           type="submit"
           :label="direction === 'entry' ? 'Record entry' : 'Record exit'"
           icon="i-lucide-scan-line"
-          class="rounded-full bg-white px-5 text-ink hover:bg-lavender"
+          color="neutral"
+          class="bg-white text-ink hover:bg-lavender disabled:bg-lavender"
           :loading="scanning"
           :disabled="!branchId || !gate || !cardId"
         />
@@ -162,33 +163,51 @@ const props = defineProps<{
   scanning: boolean
   result: string
 }>()
+
 const emit = defineEmits<{
   scan: [direction: 'entry' | 'exit', branchId: number, gate: string]
   invalid: [message: string]
   change: []
   retry: []
 }>()
-const qr = computed(() => 'data:image/svg+xml,' + encodeURIComponent(renderSVG(String(props.memberId), { border: 4 })))
+
+const qr = computed(function () {
+  return 'data:image/svg+xml,' + encodeURIComponent(renderSVG(String(props.memberId), { border: 4 }))
+})
+
 const selectedBranch = ref<number>()
+
 const branchId = computed({
-  get: () => selectedBranch.value ?? props.visit?.branchId ?? props.branches[0]?.id,
+  get() {
+    return selectedBranch.value ?? props.visit?.branchId ?? props.branches[0]?.id
+  },
   set(value: number | undefined) {
     selectedBranch.value = value
   }
 })
-const branch = computed(() => props.branches.find(item => item.id === branchId.value))
+
+const branch = computed(function () {
+  return props.branches.find(function (item) {
+    return item.id === branchId.value
+  })
+})
+
 const directions: { label: string, value: 'entry' | 'exit' }[] = [
   { label: 'Entry', value: 'entry' },
   { label: 'Exit', value: 'exit' }
 ]
 
 const selectedDirection = ref<'entry' | 'exit'>()
+
 const direction = computed({
-  get: () => selectedDirection.value ?? (props.visit ? 'exit' : 'entry'),
+  get() {
+    return selectedDirection.value ?? (props.visit ? 'exit' : 'entry')
+  },
   set(value: 'entry' | 'exit') {
     selectedDirection.value = value
   }
 })
+
 const gate = ref('G01')
 const cardId = ref('')
 
@@ -196,8 +215,10 @@ function scan() {
   if (props.scanning || !branch.value || !gate.value) return
   if (!/^[0-9]+$/.test(cardId.value)) return emit('invalid', 'Enter the digits printed below your QR code.')
   if (Number(cardId.value) !== props.memberId) return emit('invalid', 'Scan your own member pass.')
+
   const result = gateEntry.safeParse({ branchId: branch.value.id, device: gate.value })
   if (!result.success) return emit('invalid', 'Enter a gate code of up to 10 printable ASCII characters.')
+
   emit('scan', direction.value, result.data.branchId, result.data.device)
   cardId.value = ''
   selectedDirection.value = undefined

@@ -3,10 +3,13 @@ import { periodQuery } from '#shared/club-input'
 const clubDate = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit'
 })
+
 const displayDate = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'UTC', year: 'numeric', month: 'short', day: 'numeric'
 })
+
 const vnd = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })
+
 const titles: Record<string, string> = {
   'HLV': 'Trainer',
   'Lễ tân': 'Reception',

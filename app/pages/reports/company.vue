@@ -105,7 +105,9 @@
 
 <script setup lang="ts">
 definePageMeta({
-  key: route => route.path + JSON.stringify(route.query),
+  key: function (route) {
+    return route.path + JSON.stringify(route.query)
+  },
   middleware: 'authorization',
   roles: ['executive'],
   staffLink: { label: 'Company overview', icon: 'i-lucide-chart-column' }
@@ -121,8 +123,15 @@ const filterError = computed(function () {
   return ''
 })
 
-const { data, loading, load } = useReportRequest(() => store.company({ from: from.value, to: to.value }))
-const total = computed(() => data.value?.branches.reduce((sum, row) => sum + row.DoanhThu, 0) ?? 0)
+const { data, loading, load } = useReportRequest(function () {
+  return store.company({ from: from.value, to: to.value })
+})
+
+const total = computed(function () {
+  return data.value?.branches.reduce(function (sum, row) {
+    return sum + row.DoanhThu
+  }, 0) ?? 0
+})
 
 const maintenance = useMaintenanceStore()
 const toast = useToast()
@@ -146,7 +155,7 @@ async function apply() {
   if (filterError.value) return toast.add({ title: filterError.value, color: 'error' })
 
   const values = { from: from.value, to: to.value }
-  if (Object.entries(values).every(([key, value]) => filters.read(key) === String(value))) await load()
+  if (filters.matches(values)) await load()
   else await filters.update(values)
 }
 

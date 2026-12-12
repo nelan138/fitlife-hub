@@ -44,8 +44,6 @@
 </template>
 
 <script setup lang="ts">
-import type { UpcomingBooking } from '#shared/types/training'
-
 definePageMeta({
   middleware: 'authorization',
   roles: ['reception'],
@@ -55,11 +53,14 @@ definePageMeta({
 const { user } = useUserSession()
 const training = useTrainingStore()
 const memberId = ref<number | null>(null)
+
 const { data: bookings, error, status, refresh } = await usePageData(
   'reception-bookings-' + user.value?.profileId,
-  (_, { signal }): Promise<UpcomingBooking[]> => memberId.value
-    ? training.bookings(memberId.value, signal)
-    : Promise.resolve([]),
+  function (_, { signal }): Promise<UpcomingBooking[]> {
+    return memberId.value
+      ? training.bookings(memberId.value, signal)
+      : Promise.resolve([])
+  },
   { watch: [memberId] }
 )
 
@@ -72,6 +73,7 @@ async function refreshBookings() {
 
 const { busy, run } = useClubAction()
 const cancellingId = ref<number | null>(null)
+
 async function cancel(id: number) {
   const member = memberId.value
   if (!member || busy.value) return

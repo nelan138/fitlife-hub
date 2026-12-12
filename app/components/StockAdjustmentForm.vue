@@ -80,7 +80,8 @@ const operations: { label: string, value: 'receive' | 'adjust' }[] = [
 
 const operation = ref<'receive' | 'adjust'>('receive')
 const quantity = ref<number | string>('')
-const validChange = computed(() => {
+
+const validChange = computed(function () {
   const delta = quantity.value
   if (typeof delta !== 'number' || !Number.isInteger(delta) || delta === 0) return false
   const stock = props.stock + delta

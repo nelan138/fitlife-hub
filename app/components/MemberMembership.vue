@@ -96,7 +96,6 @@
 
 <script setup lang="ts">
 import type { MemberDashboardData } from '#shared/types/member-dashboard'
-import { commerceMoney } from '~/utils/commerce'
 
 defineProps<Pick<MemberDashboardData, 'member' | 'plans'>>()
 </script>

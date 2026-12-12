@@ -197,7 +197,9 @@ definePageMeta({
   middleware: 'authorization',
   roles: ['trainer', 'manager', 'executive', 'sales', 'reception'],
   ownProfileRoles: ['reception', 'sales', 'trainer'],
-  validate: route => /^\d+$/.test(String(route.params.id)) && Number(route.params.id) >= 1 && Number(route.params.id) <= 2147483647
+  validate: function (route) {
+    return /^\d+$/.test(String(route.params.id)) && Number(route.params.id) >= 1 && Number(route.params.id) <= 2147483647
+  }
 })
 
 const filters = usePageFilters()
@@ -206,11 +208,23 @@ const route = useRoute()
 const month = filters.field('month', reportingToday().slice(0, 7), reportMonthPattern)
 const store = useStaffStore()
 const reports = useStaffReports()
-const employeeId = computed(() => String(route.params.id))
-const { data, error, pending, refresh } = await usePageData(computed(() => 'staff-profile-' + user.value?.profileId + '-' + employeeId.value),
-  () => reports.profile(Number(employeeId.value), month.value, user.value?.role === 'trainer' || user.value?.role === 'executive', user.value?.role === 'executive'),
-  { watch: [month] })
-const contact = computed(() => {
+
+const employeeId = computed(function () {
+  return String(route.params.id)
+})
+
+const profileKey = computed(function () {
+  return 'staff-profile-' + user.value?.profileId + '-' + employeeId.value
+})
+
+const { data, error, pending, refresh } = await usePageData(profileKey, function () {
+  const executive = user.value?.role === 'executive'
+  const includeCommission = executive || user.value?.role === 'trainer'
+
+  return reports.profile(Number(employeeId.value), month.value, includeCommission, executive)
+}, { watch: [month] })
+
+const contact = computed(function () {
   const employee = data.value?.employee
   if (!employee) return []
   const fields = [
@@ -222,12 +236,18 @@ const contact = computed(() => {
   if (employee.salary !== null && employee.active) fields.push({ label: 'Base salary', value: reportingMoney(employee.salary) })
   return fields
 })
-const earningsColumns = computed(() => {
+
+const earningsColumns = computed(function () {
   const columns = ['Teaching branch', 'Sessions', 'Average rating', 'Reviews']
   if (user.value?.role !== 'manager') columns.push('Commission')
   return columns
 })
-const monthlyCommission = computed(() => data.value?.earnings.reduce((sum, row) => sum + (row.commission ?? 0), 0) ?? 0)
+
+const monthlyCommission = computed(function () {
+  return data.value?.earnings.reduce(function (sum, row) {
+    return sum + (row.commission ?? 0)
+  }, 0) ?? 0
+})
 
 type StaffAction = 'salary' | 'transfer' | 'update' | 'end'
 

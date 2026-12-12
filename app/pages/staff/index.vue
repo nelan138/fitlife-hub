@@ -209,13 +209,18 @@ definePageMeta({
 
 const filters = usePageFilters()
 const { user } = useUserSession()
-const executive = computed(() => user.value?.role === 'executive')
+
+const executive = computed(function () {
+  return user.value?.role === 'executive'
+})
+
 const month = filters.field('month', reportingToday().slice(0, 7), reportMonthPattern)
 const store = useStaffStore()
 const reports = useStaffReports()
 const search = filters.field('q')
 const branchId = filters.field('branch', 'all', /^(?:unassigned|[1-9]\d*)$/)
 const statusFilter = filters.field('status', 'active', /^(active|former|all)?$/)
+
 const employmentStatus = computed({
   get() {
     return statusFilter.value || 'all'
@@ -230,19 +235,30 @@ const statuses = [
   { value: 'former', label: 'Former staff' },
   { value: 'all', label: 'All staff' }
 ]
-const directoryColumns = computed(() => executive.value
-  ? ['Employee', 'Role', 'Current branch', 'Phone', 'Status']
-  : ['Employee', 'Role', 'Current branch', 'Phone'])
+
+const directoryColumns = computed(function () {
+  return executive.value
+    ? ['Employee', 'Role', 'Current branch', 'Phone', 'Status']
+    : ['Employee', 'Role', 'Current branch', 'Phone']
+})
+
 const { data, error, pending, refresh } = await usePageData('staff-directory-' + user.value?.profileId,
-  () => reports.directory(month.value, executive.value), { watch: [month] })
+  function () {
+    return reports.directory(month.value, executive.value)
+  }, { watch: [month] })
+
 const branches = computed(function () {
   const items = [{ value: 'all', label: 'All branches' }]
   for (const branch of data.value?.branches ?? []) items.push({ value: String(branch.id), label: branch.name })
   items.push({ value: 'unassigned', label: 'Unassigned' })
   return items
 })
-const monthLabel = computed(() => reportingMonthLabel(month.value))
-const trainerTotals = computed(() => {
+
+const monthLabel = computed(function () {
+  return reportingMonthLabel(month.value)
+})
+
+const trainerTotals = computed(function () {
   type Earning = StaffDirectory['trainerCommissions'][number]
   type TrainerTotal = Pick<Earning, 'trainerId' | 'trainer' | 'sessions' | 'commission'> & { branches: Earning[] }
   const totals = new Map<number, TrainerTotal>()
@@ -255,11 +271,14 @@ const trainerTotals = computed(() => {
     trainer.branches.push(row)
     totals.set(row.trainerId, trainer)
   }
-  return [...totals.values()].sort((a, b) => b.commission - a.commission || a.trainer.localeCompare(b.trainer, 'vi'))
+  return [...totals.values()].sort(function (a, b) {
+    return b.commission - a.commission || a.trainer.localeCompare(b.trainer, 'vi')
+  })
 })
-const employees = computed(() => {
+
+const employees = computed(function () {
   const needle = normalizeSearch(search.value.trim())
-  return data.value?.employees.filter((employee) => {
+  return data.value?.employees.filter(function (employee) {
     const branch = employee.branchId === null ? 'unassigned' : String(employee.branchId)
     const statusMatch = !executive.value || employmentStatus.value === 'all' || employmentStatus.value === (employee.active ? 'active' : 'former')
     const record = [employee.id, employee.name, employee.phone, reportingJob(employee.jobTitle), employee.jobTitle].join(' ')

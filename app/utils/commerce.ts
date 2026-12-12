@@ -1,5 +1,3 @@
-import type { CommerceItem } from '#shared/types/commerce'
-
 const currency = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })
 const payments: Record<string, string> = { 'Tiền mặt': 'Cash', 'Thẻ': 'Card', 'VNPay': 'VNPay' }
 
@@ -17,7 +15,9 @@ export function commercePaymentLabel(method: string) {
 
 export function filterCommerceItems(items: CommerceItem[], query: string) {
   const term = normalizeSearch(query.trim())
-  return items.filter(item => normalizeSearch([item.id, item.name, item.category].join(' ')).includes(term))
+  return items.filter(function (item) {
+    return normalizeSearch([item.id, item.name, item.category].join(' ')).includes(term)
+  })
 }
 
 export function commerceFailure(error: unknown) {

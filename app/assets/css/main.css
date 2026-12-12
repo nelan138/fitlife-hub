@@ -46,10 +46,6 @@
   @apply inline-flex max-w-full flex-wrap items-center gap-1 rounded-full bg-elevated p-1 text-xs font-semibold;
 }
 
-.portal-switch button {
-  @apply min-h-11 rounded-full px-4;
-}
-
 .portal-switch [data-active='true'] {
   @apply bg-default shadow-sm ring ring-default;
 }

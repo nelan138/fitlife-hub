@@ -124,8 +124,11 @@ const receipt = ref<CommerceReceipt | null>(null)
 const opening = ref<number | null>(null)
 const store = useCommerceStore()
 const { user } = useUserSession()
+
 const { data, pending, error, refresh } = await usePageData('member-invoices-' + user.value?.profileId,
-  () => store.invoices(page.value), { watch: [page] })
+  function () {
+    return store.invoices(page.value)
+  }, { watch: [page] })
 
 async function open(id: number) {
   if (opening.value !== null) return

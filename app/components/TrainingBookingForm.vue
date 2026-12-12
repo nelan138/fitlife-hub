@@ -121,7 +121,7 @@
 
 <script setup lang="ts">
 import { dateQuery } from '#shared/club-input'
-import type { TrainingAvailability, TrainingContext, TrainingPlan } from '#shared/types/training'
+import type { TrainingAvailability, TrainingContext } from '#shared/types/training'
 
 const props = defineProps<{
   context: TrainingContext

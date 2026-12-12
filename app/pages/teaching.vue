@@ -93,8 +93,6 @@
 </template>
 
 <script setup lang="ts">
-import { commerceFailure } from '~/utils/commerce'
-
 definePageMeta({
   middleware: 'authorization',
   roles: ['trainer'],
@@ -108,8 +106,11 @@ const day = filters.field('date', '', /^\d{4}-\d{2}-\d{2}$/)
 const busyId = ref<number | null>(null)
 const notice = ref('')
 const toast = useToast()
+
 const { data: sessions, error, pending, refresh } = await usePageData('trainer-schedule-' + user.value?.profileId,
-  () => training.schedule(user.value!.profileId, day.value || undefined), { watch: [day] })
+  function () {
+    return training.schedule(user.value!.profileId, day.value || undefined)
+  }, { watch: [day] })
 
 async function complete(id: number) {
   if (busyId.value !== null) return

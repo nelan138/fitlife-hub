@@ -135,7 +135,9 @@
 import { dateQuery } from '#shared/club-input'
 
 definePageMeta({
-  key: route => route.path + JSON.stringify(route.query),
+  key: function (route) {
+    return route.path + JSON.stringify(route.query)
+  },
   middleware: 'authorization',
   roles: ['manager'],
   staffLink: { label: 'Branch overview', icon: 'i-lucide-chart-column' }
@@ -157,13 +159,15 @@ const filterError = computed(function () {
   return ''
 })
 
-const { data, loading, load } = useReportRequest(() => store.branch(Number(branchId.value), date.value, { from: from.value, to: to.value }))
+const { data, loading, load } = useReportRequest(function () {
+  return store.branch(Number(branchId.value), date.value, { from: from.value, to: to.value })
+})
 
 async function apply() {
   if (filterError.value) return toast.add({ title: filterError.value, color: 'error' })
 
   const values = { branchId: branchId.value, date: date.value, from: from.value, to: to.value }
-  if (Object.entries(values).every(([key, value]) => filters.read(key) === String(value))) await load()
+  if (filters.matches(values)) await load()
   else await filters.update(values)
 }
 

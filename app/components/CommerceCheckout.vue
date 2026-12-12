@@ -237,11 +237,16 @@
 </template>
 
 <script setup lang="ts">
+import type { CommerceKind } from '#shared/types/commerce'
 import type { CartLine } from './CommerceInvoiceForm.vue'
 
 const props = defineProps<{ kind: CommerceKind }>()
 const { user } = useUserSession()
-const isPlan = computed(() => props.kind === 'plan')
+
+const isPlan = computed(function () {
+  return props.kind === 'plan'
+})
+
 const memberId = ref<number | null>(null)
 const toast = useToast()
 const store = useCommerceStore()
@@ -258,7 +263,7 @@ const branch = computed(function () {
 })
 
 const { data: catalog, status, error: catalogError, refresh } = await usePageData(
-  'checkout-' + actorKey + '-' + props.kind, async () => {
+  'checkout-' + actorKey + '-' + props.kind, async function () {
     const current = branch.value
     if (!current || !context.value) return { branch: { id: 0, name: '', today: '' }, items: [] }
     const items = isPlan.value ? await store.plans(current.id, memberId.value ?? undefined) : await stock.products(current.id)
@@ -272,13 +277,26 @@ const receipt = ref<CommerceReceipt | null>(null)
 const busy = ref(false)
 const createdId = ref<number | null>(null)
 
-const matches = computed(() => filterCommerceItems(catalog.value?.items ?? [], query.value))
-const available = computed(() => new Map(catalog.value?.items.map(item => [item.id, item]) ?? []))
-const loading = computed(() => status.value === 'pending')
-const lines = computed(() => cart.value.map((line) => {
-  const item = available.value.get(line.item.id)
-  return { ...line, available: Boolean(item), stock: item?.stock ?? 0, price: item?.price ?? line.item.price }
-}))
+const matches = computed(function () {
+  return filterCommerceItems(catalog.value?.items ?? [], query.value)
+})
+
+const available = computed(function () {
+  return new Map(catalog.value?.items.map(function (item) {
+    return [item.id, item]
+  }) ?? [])
+})
+
+const loading = computed(function () {
+  return status.value === 'pending'
+})
+
+const lines = computed(function () {
+  return cart.value.map(function (line) {
+    const item = available.value.get(line.item.id)
+    return { ...line, available: Boolean(item), stock: item?.stock ?? 0, price: item?.price ?? line.item.price }
+  })
+})
 
 function selectBranch(id: number) {
   if (branch.value?.id === id) return
@@ -293,7 +311,9 @@ function selectMember(id: number | null) {
 }
 
 function inCart(id: number) {
-  return cart.value.some(line => line.item.id === id)
+  return cart.value.some(function (line) {
+    return line.item.id === id
+  })
 }
 
 function itemDetails(item: CommerceItem) {
@@ -308,11 +328,15 @@ function add(item: CommerceItem) {
 }
 
 function remove(id: number) {
-  cart.value = cart.value.filter(line => line.item.id !== id)
+  cart.value = cart.value.filter(function (line) {
+    return line.item.id !== id
+  })
 }
 
 function edit(line: CartLine) {
-  cart.value = cart.value.map(item => item.item.id === line.item.id ? line : item)
+  cart.value = cart.value.map(function (item) {
+    return item.item.id === line.item.id ? line : item
+  })
 }
 
 async function confirmPayment(input: InvoiceRequest) {

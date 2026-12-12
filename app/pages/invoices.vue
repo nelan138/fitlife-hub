@@ -237,22 +237,34 @@ definePageMeta({
 
 const filters = usePageFilters()
 const toast = useToast()
+
 const kinds: { label: string, value: CommerceKind }[] = [
   { label: 'Service plans', value: 'plan' },
   { label: 'Retail', value: 'retail' }
 ]
 
-const kind = computed(() => filters.read('kind') === 'retail' ? 'retail' : 'plan')
-const page = computed(() => {
+const kind = computed(function () {
+  return filters.read('kind') === 'retail' ? 'retail' : 'plan'
+})
+
+const page = computed(function () {
   const value = Number(filters.read('page', '1'))
   return Number.isSafeInteger(value) && value > 0 ? value : 1
 })
-const query = computed(() => filters.read('q'))
+
+const query = computed(function () {
+  return filters.read('q')
+})
+
 const draftQuery = ref(query.value)
 const store = useCommerceStore()
 const { user } = useUserSession()
+
 const { data: list, status, error, refresh } = await usePageData('invoice-register-' + user.value?.profileId,
-  () => store.invoices(page.value, kind.value, query.value), { watch: [page, kind, query] })
+  function () {
+    return store.invoices(page.value, kind.value, query.value)
+  }, { watch: [page, kind, query] })
+
 const receipt = ref<CommerceReceipt | null>(null)
 const opening = ref<number | null>(null)
 const detail = ref<HTMLElement | null>(null)
@@ -284,7 +296,9 @@ async function openReceipt(id: number) {
   const current = ++request
   receipt.value = null
   opening.value = id
-  requestAnimationFrame(() => detail.value?.focus())
+  requestAnimationFrame(function () {
+    return detail.value?.focus()
+  })
   try {
     const result = await store.receipt(id)
     if (request !== current) return

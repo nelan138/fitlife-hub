@@ -121,6 +121,8 @@
 </template>
 
 <script setup lang="ts">
+import type { CommerceReceipt } from '#shared/types/commerce'
+
 defineProps<{ receipt: CommerceReceipt }>()
 
 const emit = defineEmits<{ print: [] }>()

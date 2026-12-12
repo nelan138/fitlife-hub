@@ -65,6 +65,8 @@
 </template>
 
 <script setup lang="ts">
+import type { StaffProfile } from '#shared/types/reporting'
+
 const props = defineProps<{ profile: StaffProfile, busy: 'salary' | 'transfer' | 'update' | 'end' | null }>()
 const emit = defineEmits<{ salary: [amount: number], transfer: [branchId: number], invalid: [message: string] }>()
 const salary = ref(props.profile.employee.salary)

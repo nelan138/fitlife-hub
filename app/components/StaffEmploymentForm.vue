@@ -167,28 +167,40 @@
 
 <script setup lang="ts">
 import { staffHire, staffContact } from '#shared/staff-input'
+import type { StaffProfile } from '#shared/types/reporting'
 
-const props = defineProps<{ employee?: StaffProfile['employee'], busy: 'salary' | 'transfer' | 'update' | 'end' | 'hire' | null, canEnd?: boolean, branches?: { id: number, name: string }[] }>()
+const props = defineProps<{
+  employee?: StaffProfile['employee']
+  busy: 'salary' | 'transfer' | 'update' | 'end' | 'hire' | null
+  canEnd?: boolean
+  branches?: { id: number, name: string }[]
+}>()
+
 const emit = defineEmits<{
   hire: [input: StaffHireInput]
   update: [input: StaffContactInput]
   end: []
   invalid: [message: string]
 }>()
+
 const staffId = computed(function () {
   return props.employee?.id
 })
+
 const open = ref(false)
+
 const roles = [
   { label: 'Reception', value: 'reception' },
   { label: 'Trainer', value: 'trainer' },
   { label: 'Sales', value: 'sales' },
   { label: 'Branch manager', value: 'manager' }
 ]
+
 const initial = {
   name: props.employee?.name ?? '', phone: props.employee?.phone ?? '', email: props.employee?.email ?? '',
   password: '', job: undefined as string | undefined, branchId: undefined as number | undefined, salary: undefined as number | undefined
 }
+
 const form = ref({ ...initial })
 
 function cancel() {

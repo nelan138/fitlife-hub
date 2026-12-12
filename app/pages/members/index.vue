@@ -44,8 +44,6 @@
 </template>
 
 <script setup lang="ts">
-import type { MemberProfileInput } from '#shared/types/member'
-
 definePageMeta({
   middleware: 'authorization',
   roles: ['reception', 'manager'],

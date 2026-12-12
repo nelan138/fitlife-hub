@@ -35,7 +35,10 @@
 
 <script setup lang="ts">
 const props = defineProps<{ title: string }>()
-useHead(() => ({ title: props.title + ' · FitLife Hub' }))
+
+useHead(function () {
+  return { title: props.title + ' · FitLife Hub' }
+})
 
 const signOut = usePortalSignOut()
 const { user } = useUserSession()

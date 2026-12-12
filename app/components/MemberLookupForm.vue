@@ -42,8 +42,6 @@
 </template>
 
 <script setup lang="ts">
-import type { MemberLookupQuery } from '#shared/types/member'
-
 defineProps<{ idOnly?: boolean, loading?: boolean }>()
 
 const emit = defineEmits<{
@@ -60,7 +58,12 @@ const fields: { label: string, value: keyof MemberLookupQuery }[] = [
 
 const field = ref<keyof MemberLookupQuery>('memberId')
 const value = ref('')
-const label = computed(() => fields.find(item => item.value === field.value)?.label)
+
+const label = computed(function () {
+  return fields.find(function (item) {
+    return item.value === field.value
+  })?.label
+})
 
 function changeField(next: keyof MemberLookupQuery) {
   if (field.value === next) return

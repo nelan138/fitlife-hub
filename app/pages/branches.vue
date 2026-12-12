@@ -133,8 +133,6 @@
 </template>
 
 <script setup lang="ts">
-import { commerceMoney } from '~/utils/commerce'
-
 definePageMeta({
   middleware: 'authorization',
   roles: ['member']

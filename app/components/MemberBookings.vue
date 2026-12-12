@@ -128,6 +128,7 @@ const props = defineProps<{
   history: MemberDashboardData['history']
   visits: MemberDashboardData['visits']
 }>()
+
 const training = useTrainingStore()
 const { busy, run } = useClubAction()
 const cancellingId = ref<number | null>(null)

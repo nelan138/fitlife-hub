@@ -13,6 +13,11 @@
           class="inline-flex min-h-11 items-center rounded-full px-4"
         >
           Membership
+
+          <span
+            v-if="!invoices"
+            class="sr-only"
+          >(current)</span>
         </NuxtLink>
 
         <NuxtLink
@@ -21,6 +26,11 @@
           class="inline-flex min-h-11 items-center rounded-full px-4"
         >
           My invoices
+
+          <span
+            v-if="invoices"
+            class="sr-only"
+          >(current)</span>
         </NuxtLink>
       </nav>
 
@@ -162,21 +172,31 @@
 </template>
 
 <script setup lang="ts">
-import type { MemberLookupResult, MemberProfile, MemberProfileInput } from '#shared/types/member'
-
 definePageMeta({
   middleware: 'authorization',
   roles: ['member', 'reception', 'manager'],
   ownProfileRoles: ['member'],
-  validate: route => /^\d+$/.test(String(route.params.id)) && Number(route.params.id) >= 1 && Number(route.params.id) <= 2147483647,
-  key: route => route.path
+  validate: function (route) {
+    return /^\d+$/.test(String(route.params.id)) && Number(route.params.id) >= 1 && Number(route.params.id) <= 2147483647
+  },
+  key: function (route) {
+    return route.path
+  }
 })
 
 const { user } = useUserSession()
 const route = useRoute()
-const invoices = computed(() => route.query.tab === 'invoices')
+
+const invoices = computed(function () {
+  return route.query.tab === 'invoices'
+})
+
 const store = useMemberStore()
-const { data: history, loading: historyLoading, load: loadHistory } = useReportRequest(() => store.history(Number(route.params.id)))
+
+const { data: history, loading: historyLoading, load: loadHistory } = useReportRequest(function () {
+  return store.history(Number(route.params.id))
+})
+
 const toast = useToast()
 const member = ref<MemberLookupResult | null>(null)
 const editable = ref<MemberProfile | null>(null)
@@ -185,7 +205,7 @@ const busy = ref(false)
 const loading = ref(true)
 const failed = ref(false)
 
-const details = computed(() => {
+const details = computed(function () {
   if (!member.value) return []
 
   return [

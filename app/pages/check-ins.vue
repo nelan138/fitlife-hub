@@ -92,7 +92,9 @@
 import { dateQuery } from '#shared/club-input'
 
 definePageMeta({
-  key: route => route.path + JSON.stringify(route.query),
+  key: function (route) {
+    return route.path + JSON.stringify(route.query)
+  },
   middleware: 'authorization',
   roles: ['reception', 'manager'],
   staffLink: { label: 'Check-ins', icon: 'i-lucide-scan-line' }
@@ -104,7 +106,10 @@ const branch = filters.read('branchId')
 const branchId = ref(/^\d+$/.test(branch) ? Number(branch) : undefined)
 const date = ref(filters.read('date', reportingToday()))
 const hour = filters.field('hour', 'All hours', /^(?:[0-9]|1[0-9]|2[0-3])$/)
-const hours = ['All hours', ...Array.from({ length: 24 }, (_, index) => String(index))]
+
+const hours = ['All hours', ...Array.from({ length: 24 }, function (_, index) {
+  return String(index)
+})]
 
 const filterError = computed(function () {
   if (!validBranchId(branchId.value)) return 'Enter a whole branch ID from 1 to 2,147,483,647.'
@@ -112,8 +117,16 @@ const filterError = computed(function () {
   return ''
 })
 
-const { data, loading, load } = useReportRequest(() => store.visits(Number(branchId.value), date.value))
-const visits = computed(() => data.value?.filter(row => hour.value === 'All hours' || row.KhungGio === Number(hour.value)) ?? [])
+const { data, loading, load } = useReportRequest(function () {
+  return store.visits(Number(branchId.value), date.value)
+})
+
+const visits = computed(function () {
+  return data.value?.filter(function (row) {
+    return hour.value === 'All hours' || row.KhungGio === Number(hour.value)
+  }) ?? []
+})
+
 const { user } = useUserSession()
 const maintenance = useMaintenanceStore()
 const toast = useToast()
@@ -138,7 +151,7 @@ async function apply() {
   if (filterError.value) return toast.add({ title: filterError.value, color: 'error' })
 
   const values = { branchId: branchId.value, date: date.value }
-  if (Object.entries(values).every(([key, value]) => filters.read(key) === String(value))) await load()
+  if (filters.matches(values)) await load()
   else await filters.update(values)
 }
 
