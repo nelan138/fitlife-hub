@@ -14,10 +14,7 @@
     name="staff"
     :title="roleNames[user.role]"
   >
-    <nav
-      aria-label="Workspace destinations"
-      class="grid gap-4 sm:grid-cols-2"
-    >
+    <nav class="grid gap-4 sm:grid-cols-2">
       <NuxtLink
         v-for="link in links"
         :key="link.to"

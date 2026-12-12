@@ -1,162 +1,173 @@
 <template>
   <form
     class="club-form border-t border-default pt-5"
+    novalidate
     @submit.prevent="save"
   >
-    <label
+    <UFormField
       v-if="section !== 'tiers' || !selected"
-      class="club-field"
+      label="Name"
+      required
     >
-      Name
-      <select
+      <USelect
         v-if="section === 'tiers'"
         v-model="form.name"
+        :items="newTierNames"
+        placeholder="Choose a tier"
+        class="w-full"
         required
-      >
-        <option
-          v-for="tier in ['Silver', 'Gold', 'Platinum']"
-          :key="tier"
-          :value="tier"
-        >{{ tier }}</option>
-      </select>
+      />
 
-      <input
+      <UInput
         v-else
         v-model.trim="form.name"
         required
+        class="w-full"
         :maxlength="section === 'services' ? 50 : 100"
-      >
-    </label>
+      />
+    </UFormField>
 
     <template v-if="section === 'branches'">
-      <label class="club-field">
-        Address
-        <input
+      <UFormField
+        label="Address"
+        required
+      >
+        <UInput
           v-model.trim="form.address"
+          class="w-full"
           required
           maxlength="200"
-        >
-      </label>
+        />
+      </UFormField>
 
-      <label class="club-field">
-        Phone
-        <input
+      <UFormField
+        label="Phone"
+        required
+      >
+        <UInput
           v-model="form.phone"
+          class="w-full"
           required
           type="tel"
           maxlength="10"
           pattern="[0-9]{10}"
           title="10 digits"
-        >
-      </label>
+        />
+      </UFormField>
 
-      <label class="club-field">
-        Capacity
-        <input
+      <UFormField
+        label="Capacity"
+        required
+      >
+        <UInput
           v-model.number="form.capacity"
+          class="w-full"
           required
           type="number"
           min="1"
           max="32767"
-        >
-      </label>
+        />
+      </UFormField>
 
-      <label class="club-field">
-        Opening time
-        <input
-          v-model="form.opens"
-          required
-          type="time"
-        >
-      </label>
-
-      <label class="club-field">
-        Closing time
-        <input
-          v-model="form.closes"
-          required
-          type="time"
-        >
-      </label>
-
-      <label
-        v-if="!selected && catalog.branches.length"
-        class="club-field"
+      <UFormField
+        label="Opening time"
+        required
       >
-        Copy starting plans from
-        <select
-          v-model="form.template"
+        <UInput
+          v-model="form.opens"
+          class="w-full"
           required
-        >
-          <option
-            v-for="branch in catalog.branches"
-            :key="branch.id"
-            :value="branch.id"
-          >{{ branch.name }}</option>
-        </select>
-      </label>
+          type="time"
+        />
+      </UFormField>
+
+      <UFormField
+        label="Closing time"
+        required
+      >
+        <UInput
+          v-model="form.closes"
+          class="w-full"
+          required
+          type="time"
+        />
+      </UFormField>
+
+      <UFormField
+        v-if="!selected && catalog.branches.length"
+        label="Copy starting plans from"
+        required
+      >
+        <USelect
+          v-model="form.template"
+          :items="catalog.branches"
+          label-key="name"
+          value-key="id"
+          class="w-full"
+          required
+        />
+      </UFormField>
     </template>
 
     <template v-if="section === 'plans'">
-      <label class="club-field">
-        Branch
-        <select
-          v-model="form.branchId"
-          :disabled="form.purchased"
-          required
-        >
-          <option
-            v-for="branch in catalog.branches"
-            :key="branch.id"
-            :value="branch.id"
-          >{{ branch.name }}</option>
-        </select>
-      </label>
-
-      <label class="club-field">
-        Service
-        <select
-          v-model="form.serviceId"
-          :disabled="form.purchased"
-          required
-        >
-          <option
-            v-for="service in catalog.services"
-            :key="service.id"
-            :value="service.id"
-          >{{ service.name }}</option>
-        </select>
-      </label>
-
-      <label class="club-field">
-        Duration
-        <select
-          v-model="form.months"
-          :disabled="form.purchased"
-          required
-        >
-          <option
-            v-for="months in [3, 6, 12]"
-            :key="months"
-            :value="months"
-          >{{ months }} months</option>
-        </select>
-      </label>
-
-      <label
-        v-if="personalTraining"
-        class="club-field"
+      <UFormField
+        label="Branch"
+        required
       >
-        PT sessions
-        <input
+        <USelect
+          v-model="form.branchId"
+          :items="catalog.branches"
+          label-key="name"
+          value-key="id"
+          :disabled="form.purchased"
+          class="w-full"
+          required
+        />
+      </UFormField>
+
+      <UFormField
+        label="Service"
+        required
+      >
+        <USelect
+          v-model="form.serviceId"
+          :items="catalog.services"
+          label-key="name"
+          value-key="id"
+          :disabled="form.purchased"
+          class="w-full"
+          required
+        />
+      </UFormField>
+
+      <UFormField
+        label="Duration (months)"
+        required
+      >
+        <USelect
+          v-model="form.months"
+          :items="[3, 6, 12]"
+          :disabled="form.purchased"
+          class="w-full"
+          required
+        />
+      </UFormField>
+
+      <UFormField
+        v-if="personalTraining"
+        label="PT sessions"
+        required
+      >
+        <UInput
           v-model.number="form.sessions"
           :disabled="form.purchased"
           type="number"
           min="1"
           max="255"
           required
-        >
-      </label>
+          class="w-full"
+        />
+      </UFormField>
 
       <p
         v-if="form.purchased"
@@ -166,86 +177,105 @@
       </p>
     </template>
 
-    <template v-if="section === 'products'">
-      <label class="club-field">
-        Category
-        <select
-          v-model="form.category"
-          required
-        >
-          <option value="Thực phẩm bổ sung">Supplement</option>
-
-          <option value="Phụ kiện tập luyện">Training accessory</option>
-        </select>
-      </label>
-    </template>
-
-    <label
-      v-if="section === 'products' || section === 'plans'"
-      class="club-field"
+    <UFormField
+      v-if="section === 'products'"
+      label="Category"
+      required
     >
-      {{ section === 'products' ? 'Base price (VND)' : 'Plan price (VND)' }}
-      <input
+      <USelect
+        v-model="form.category"
+        :items="categories"
+        required
+        class="w-full"
+      />
+    </UFormField>
+
+    <UFormField
+      v-if="section === 'products' || section === 'plans'"
+      :label="section === 'products' ? 'Base price (VND)' : 'Plan price (VND)'"
+      required
+    >
+      <UInput
         v-model.number="form.price"
         required
         type="number"
         min="1"
         max="2147483647"
-      >
-    </label>
+        class="w-full"
+      />
+    </UFormField>
 
-    <label
+    <UFormField
       v-if="section === 'tiers'"
-      class="club-field"
+      label="Minimum 12-month spend (VND)"
+      required
     >
-      Minimum 12-month spend (VND)
-      <input
+      <UInput
         v-model.number="form.threshold"
         required
         type="number"
         min="1"
         max="2147483647"
-      >
-    </label>
+        class="w-full"
+      />
+    </UFormField>
 
     <div class="flex flex-wrap items-center gap-4 sm:col-span-2">
       <UButton
         type="submit"
         color="neutral"
-        :disabled="busy"
+        :loading="busy"
       >
-        {{ busy ? 'Saving…' : 'Save ' + singular.toLowerCase() }}
+        Save {{ singular.toLowerCase() }}
       </UButton>
     </div>
   </form>
 </template>
 
 <script setup lang="ts">
-import { catalogInput, type CatalogInput } from '#shared/catalog-input'
-import type { CatalogSection, ClubCatalog } from '#shared/types/catalog'
+import { catalogInput } from '#shared/catalog-input'
 
 const props = defineProps<{
   section: CatalogSection
   singular: string
   catalog: ClubCatalog
+  newTierNames: string[]
   selected: string
   branchId: number
   busy: boolean
 }>()
 const emit = defineEmits<{ submit: [input: CatalogInput], invalid: [message: string] }>()
 
+const categories = [
+  { label: 'Supplement', value: 'Thực phẩm bổ sung' },
+  { label: 'Training accessory', value: 'Phụ kiện tập luyện' }
+]
+
 const defaults = {
   id: null as number | null, name: '', address: '', phone: '', opens: '06:00', closes: '22:00',
-  capacity: 80, template: props.catalog.branches[0]?.id, branchId: null as number | null,
+  capacity: 80, template: props.catalog.branches[0]?.id, branchId: props.branchId,
   serviceId: props.catalog.services[0]?.id, months: 3, sessions: null as number | null,
   purchased: false, price: null as number | null, category: 'Phụ kiện tập luyện',
   threshold: null as number | null
 }
 const row = props.catalog[props.section].find(item => String('id' in item ? item.id : item.name) === props.selected)
-const form = ref({ ...defaults, branchId: props.section === 'plans' ? props.branchId : null, ...row })
+const form = ref({ ...defaults, ...row })
 const personalTraining = computed(() => props.catalog.services.find(item => item.id === form.value.serviceId)?.name === 'PT 1-1')
 
 function save() {
+  if (props.busy) return
+
+  if (props.section === 'tiers') {
+    if (props.selected && form.value.name !== props.selected)
+      return emit('invalid', 'Select the tier you want to edit.')
+
+    if (!props.selected && !props.newTierNames.includes(form.value.name))
+      return emit('invalid', 'Choose a new membership tier.')
+  }
+
+  if (personalTraining.value && props.section === 'plans' && !form.value.sessions)
+    return emit('invalid', 'Enter the number of PT sessions.')
+
   const { id, name, address, phone, opens, closes, capacity, template, branchId, serviceId, months, price, sessions, category, threshold } = form.value
   const fields = {
     branches: { id, name, address, phone, opens, closes, capacity, template },

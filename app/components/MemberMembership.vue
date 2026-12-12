@@ -1,7 +1,7 @@
 <template>
   <section class="grid gap-6 sm:grid-cols-[1.15fr_1fr]">
     <div class="relative isolate overflow-hidden rounded-3xl bg-blush p-6 text-ink sm:p-10 space-y-6">
-      <h2 class="flex items-center gap-2 font-medium">
+      <h2 class="flex items-center gap-2 font-headline text-xl font-semibold">
         <UIcon
           name="i-lucide-contact"
           class="size-5 text-ink/75"

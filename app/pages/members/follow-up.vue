@@ -5,6 +5,7 @@
   >
     <form
       class="club-form"
+      novalidate
       @submit.prevent="apply"
     >
       <BranchIdField v-model="branchId" />
@@ -14,11 +15,13 @@
         required
       >
         <UInput
-          v-model="expiring"
+          :model-value="expiring"
           type="number"
+          class="w-full"
           min="0"
           max="2147483647"
           required
+          @update:model-value="expiring = String($event)"
         />
       </UFormField>
 
@@ -27,11 +30,13 @@
         required
       >
         <UInput
-          v-model="absent"
+          :model-value="absent"
           type="number"
+          class="w-full"
           min="0"
           max="2147483647"
           required
+          @update:model-value="absent = String($event)"
         />
       </UFormField>
 
@@ -55,7 +60,7 @@
       <ReportingTable
         title="Expiring memberships"
         :columns="['Member', 'Expiry date']"
-        :empty="data.expiring.length ? undefined : 'No matching records.'"
+        :empty="data.expiring.length ? undefined : 'No memberships expire in this window. Try a longer period.'"
       >
         <tr
           v-for="row in data.expiring"
@@ -75,7 +80,7 @@
       <ReportingTable
         title="Inactive members"
         :columns="['Member', 'Last visit']"
-        :empty="data.inactive.length ? undefined : 'No matching records.'"
+        :empty="data.inactive.length ? undefined : 'No members match this absence threshold. Try fewer days.'"
       >
         <tr
           v-for="row in data.inactive"
@@ -96,6 +101,8 @@
 </template>
 
 <script setup lang="ts">
+import { followUpQuery } from '#shared/club-input'
+
 definePageMeta({
   key: route => route.path + JSON.stringify(route.query),
   middleware: 'authorization',
@@ -104,22 +111,37 @@ definePageMeta({
 })
 
 const filters = usePageFilters()
+const toast = useToast()
 const store = useReportStore()
-const branch = Number(filters.read('branchId'))
-const branchId = ref(Number.isInteger(branch) && branch > 0 && branch <= 2147483647 ? branch : undefined)
-const expiring = ref(Number(filters.read('expiring', '7')))
-const absent = ref(Number(filters.read('absent', '30')))
-const { data, loading, load } = useReportRequest(() => store.followUp(Number(branchId.value), {
-  expiringDays: String(expiring.value), absentDays: String(absent.value)
-}))
+const branch = filters.read('branchId')
+const branchId = ref(/^\d+$/.test(branch) ? Number(branch) : undefined)
+const expiring = ref(filters.read('expiring', '7'))
+const absent = ref(filters.read('absent', '30'))
+const days = computed(function () {
+  return { expiringDays: String(expiring.value), absentDays: String(absent.value) }
+})
+
+const filterError = computed(function () {
+  if (!validBranchId(branchId.value)) return 'Enter a whole branch ID from 1 to 2,147,483,647.'
+  if (!followUpQuery.safeParse(days.value).success) return 'Enter both day counts as whole numbers of zero or more.'
+  return ''
+})
+
+const { data, loading, load } = useReportRequest(function () {
+  return store.followUp(Number(branchId.value), days.value)
+})
 
 async function apply() {
+  if (filterError.value) return toast.add({ title: filterError.value, color: 'error' })
+
   const values = { branchId: branchId.value, expiring: expiring.value, absent: absent.value }
   if (Object.entries(values).every(([key, value]) => filters.read(key) === String(value))) await load()
   else await filters.update(values)
 }
 
-onMounted(() => {
-  if (branchId.value) void load()
+onMounted(function () {
+  if (!branch) return
+  if (filterError.value) toast.add({ title: filterError.value, color: 'error' })
+  else void load()
 })
 </script>

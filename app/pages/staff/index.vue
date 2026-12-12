@@ -18,55 +18,40 @@
     <div
       v-else-if="data"
       class="space-y-8"
-      :aria-busy="status === 'pending'"
     >
       <div class="space-y-4">
         <div class="club-form max-w-xl">
-          <label class="club-field">
-            <span>Find an employee</span>
-
-            <input
+          <UFormField label="Find an employee">
+            <UInput
               v-model="search"
               type="search"
               placeholder="Name, role, ID or phone"
-            >
-          </label>
+              class="w-full"
+            />
+          </UFormField>
 
-          <label
+          <UFormField
             v-if="executive"
-            class="club-field"
+            label="Current branch"
           >
-            <span>Current branch</span>
+            <USelectMenu
+              v-model="branchId"
+              :items="branches"
+              value-key="value"
+              class="w-full"
+            />
+          </UFormField>
 
-            <select v-model="branchId">
-              <option value="">All branches</option>
-
-              <option
-                v-for="branch in data.branches"
-                :key="branch.id"
-                :value="String(branch.id)"
-              >
-                {{ branch.name }}
-              </option>
-
-              <option value="unassigned">Unassigned</option>
-            </select>
-          </label>
-
-          <label
+          <UFormField
             v-if="executive"
-            class="club-field"
+            label="Employment status"
           >
-            <span>Employment status</span>
-
-            <select v-model="employmentStatus">
-              <option value="active">Active staff</option>
-
-              <option value="former">Former staff</option>
-
-              <option value="">All staff</option>
-            </select>
-          </label>
+            <USelect
+              v-model="employmentStatus"
+              :items="statuses"
+              class="w-full"
+            />
+          </UFormField>
         </div>
 
         <ReportingTable
@@ -74,6 +59,18 @@
           :columns="directoryColumns"
           :empty="employees.length ? undefined : 'No employees match these filters.'"
         >
+          <template
+            v-if="search || (executive && (branchId !== 'all' || employmentStatus !== 'active'))"
+            #empty-action
+          >
+            <UButton
+              color="neutral"
+              variant="outline"
+              label="Clear filters"
+              @click="filters.update({ q: undefined, branch: undefined, status: undefined })"
+            />
+          </template>
+
           <tr
             v-for="employee in employees"
             :key="employee.id"
@@ -105,50 +102,40 @@
       <StaffEmploymentForm
         v-if="executive"
         :branches="data.branches"
-        :busy="busy"
+        :busy="busy ? 'hire' : null"
         @invalid="toast.add({ title: $event, color: 'error' })"
         @hire="hire"
       />
 
-      <section
+      <ClubSection
         v-if="executive"
+        title="Trainer commissions · 10%"
         class="space-y-5 border-t border-default pt-6"
       >
-        <h2 class="font-headline text-2xl font-semibold">
-          Trainer commissions · 10%
-        </h2>
+        <ReportMonthForm
+          :key="month"
+          :month="month"
+          label="Commission month"
+          action="View commissions"
+          :loading="pending"
+          @invalid="toast.add({ title: $event, color: 'error' })"
+          @submit="month = $event"
+        />
 
-        <form
-          class="club-form max-w-xl"
-          @submit.prevent="month = selectedMonth"
-        >
-          <label class="club-field">
-            <span>Commission month</span>
-
-            <input
-              v-model="selectedMonth"
-              type="month"
-              min="0001-01"
-              max="9998-12"
-              required
-            >
-          </label>
-
-          <UButton
-            type="submit"
-            color="neutral"
-          >
-            View commissions
-          </UButton>
-        </form>
+        <USkeleton
+          v-if="pending"
+          class="h-32 rounded-3xl"
+        />
 
         <div
+          v-else
           class="grid gap-7 xl:grid-cols-2"
         >
           <ReportingTable
             title="Commission by branch"
             :description="monthLabel"
             :columns="['Branch', 'Taught sessions', 'Commission']"
+            :numeric-columns="['Taught sessions', 'Commission']"
             :empty="data.branchCommissions.length ? undefined : 'No branches have been registered.'"
           >
             <tr
@@ -157,9 +144,13 @@
             >
               <td>{{ branch.name }}</td>
 
-              <td>{{ branch.sessions }}</td>
+              <td class="numeric">
+                {{ branch.sessions }}
+              </td>
 
-              <td>{{ reportingMoney(branch.commission) }}</td>
+              <td class="numeric">
+                {{ reportingMoney(branch.commission) }}
+              </td>
             </tr>
           </ReportingTable>
 
@@ -167,7 +158,8 @@
             title="Commission by trainer"
             :description="monthLabel"
             :columns="['Trainer', 'Teaching branches', 'Taught sessions', 'Total commission']"
-            :empty="trainerTotals.length ? undefined : 'No trainers completed sessions this month.'"
+            :numeric-columns="['Taught sessions', 'Total commission']"
+            :empty="trainerTotals.length ? undefined : 'No trainers completed sessions this month. Try another month.'"
           >
             <tr
               v-for="earning in trainerTotals"
@@ -193,22 +185,22 @@
                 </ul>
               </td>
 
-              <td>{{ earning.sessions }}</td>
+              <td class="numeric">
+                {{ earning.sessions }}
+              </td>
 
-              <td>{{ reportingMoney(earning.commission) }}</td>
+              <td class="numeric">
+                {{ reportingMoney(earning.commission) }}
+              </td>
             </tr>
           </ReportingTable>
         </div>
-      </section>
+      </ClubSection>
     </div>
   </NuxtLayout>
 </template>
 
 <script setup lang="ts">
-import type { StaffHireInput } from '#shared/staff-input'
-
-import type { StaffDirectory } from '#shared/types/reporting'
-
 definePageMeta({
   middleware: 'authorization',
   roles: ['manager', 'executive'],
@@ -218,17 +210,37 @@ definePageMeta({
 const filters = usePageFilters()
 const { user } = useUserSession()
 const executive = computed(() => user.value?.role === 'executive')
-const month = filters.field('month', reportingToday().slice(0, 7), /^(?!0000|9999)\d{4}-(0[1-9]|1[0-2])$/)
-const selectedMonth = ref(month.value)
+const month = filters.field('month', reportingToday().slice(0, 7), reportMonthPattern)
 const store = useStaffStore()
+const reports = useStaffReports()
 const search = filters.field('q')
-const branchId = filters.field('branch')
-const employmentStatus = filters.field('status', 'active', /^(active|former|)$/)
+const branchId = filters.field('branch', 'all', /^(?:unassigned|[1-9]\d*)$/)
+const statusFilter = filters.field('status', 'active', /^(active|former|all)?$/)
+const employmentStatus = computed({
+  get() {
+    return statusFilter.value || 'all'
+  },
+  set(value: string) {
+    statusFilter.value = value
+  }
+})
+
+const statuses = [
+  { value: 'active', label: 'Active staff' },
+  { value: 'former', label: 'Former staff' },
+  { value: 'all', label: 'All staff' }
+]
 const directoryColumns = computed(() => executive.value
   ? ['Employee', 'Role', 'Current branch', 'Phone', 'Status']
   : ['Employee', 'Role', 'Current branch', 'Phone'])
-const { data, error, pending, refresh, status } = await usePageData('staff-directory-' + user.value?.profileId,
-  () => store.directory(month.value, executive.value), { watch: [month] })
+const { data, error, pending, refresh } = await usePageData('staff-directory-' + user.value?.profileId,
+  () => reports.directory(month.value, executive.value), { watch: [month] })
+const branches = computed(function () {
+  const items = [{ value: 'all', label: 'All branches' }]
+  for (const branch of data.value?.branches ?? []) items.push({ value: String(branch.id), label: branch.name })
+  items.push({ value: 'unassigned', label: 'Unassigned' })
+  return items
+})
 const monthLabel = computed(() => reportingMonthLabel(month.value))
 const trainerTotals = computed(() => {
   type Earning = StaffDirectory['trainerCommissions'][number]
@@ -246,18 +258,15 @@ const trainerTotals = computed(() => {
   return [...totals.values()].sort((a, b) => b.commission - a.commission || a.trainer.localeCompare(b.trainer, 'vi'))
 })
 const employees = computed(() => {
-  const needle = fold(search.value.trim())
+  const needle = normalizeSearch(search.value.trim())
   return data.value?.employees.filter((employee) => {
     const branch = employee.branchId === null ? 'unassigned' : String(employee.branchId)
-    const statusMatch = !employmentStatus.value || employmentStatus.value === (employee.active ? 'active' : 'former')
+    const statusMatch = !executive.value || employmentStatus.value === 'all' || employmentStatus.value === (employee.active ? 'active' : 'former')
     const record = [employee.id, employee.name, employee.phone, reportingJob(employee.jobTitle), employee.jobTitle].join(' ')
-    return statusMatch && (!branchId.value || branchId.value === branch) && fold(record).includes(needle)
+    return statusMatch && (!executive.value || branchId.value === 'all' || branchId.value === branch) && normalizeSearch(record).includes(needle)
   }) ?? []
 })
 
-function fold(value: string) {
-  return value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd')
-}
 const { busy, run } = useClubAction()
 const toast = useToast()
 

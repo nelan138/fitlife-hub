@@ -7,6 +7,7 @@
       :availability="availability"
       :loading="status === 'pending'"
       :saving="busy"
+      @invalid="toast.add({ title: $event, color: 'error' })"
       @search="search"
       @submit="book"
     />
@@ -37,6 +38,8 @@ const props = defineProps<{ memberId?: number }>()
 const emit = defineEmits<{ booked: [] }>()
 const { user } = useUserSession()
 const training = useTrainingStore()
+const availableSessions = useTrainingAvailability()
+const toast = useToast()
 const actor = user.value!.role + '-' + user.value!.profileId
 const subject = computed(() => props.memberId ?? user.value!.profileId)
 const { busy, run } = useClubAction()
@@ -48,7 +51,7 @@ const { data: availability, error: slotError, status, refresh: loadSlots } = awa
     const branch = filter.value ? context.value?.branches.find(item => item.id === filter.value!.id) : context.value?.branches[0]
     const date = filter.value?.date ?? context.value?.today
     if (!branch || !date) return { slots: [], plans: [] }
-    return training.availability(subject.value, branch, date, signal)
+    return availableSessions(subject.value, branch, date, signal)
   }, { watch: [filter, context] })
 
 function search(id: number, date: string) {

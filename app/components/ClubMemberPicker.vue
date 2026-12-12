@@ -29,7 +29,7 @@
       role="status"
       class="text-sm text-muted"
     >
-      No member matches that value.
+      No member matches that value. Check the number or try another search field.
     </p>
   </div>
 </template>

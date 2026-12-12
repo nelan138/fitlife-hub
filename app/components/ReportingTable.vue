@@ -8,16 +8,18 @@
       v-if="!empty"
       class="club-table-wrap"
     >
-      <table
-        :aria-label="title"
-        class="club-table"
-      >
+      <table class="club-table">
+        <caption class="sr-only">
+          {{ title }}
+        </caption>
+
         <thead>
           <tr>
             <th
               v-for="column in columns"
               :key="column"
               scope="col"
+              :class="{ numeric: numericColumns?.includes(column) }"
             >
               {{ column }}
             </th>
@@ -30,15 +32,22 @@
       </table>
     </div>
 
-    <p
+    <UEmpty
       v-else
-      class="rounded-2xl border border-dashed border-default p-5 text-sm text-muted"
+      :title="empty"
+      size="sm"
+      class="rounded-2xl"
     >
-      {{ empty }}
-    </p>
+      <template
+        v-if="$slots['empty-action']"
+        #actions
+      >
+        <slot name="empty-action" />
+      </template>
+    </UEmpty>
   </ClubSection>
 </template>
 
 <script setup lang="ts">
-defineProps<{ title: string, columns: string[], description?: string, empty?: string }>()
+defineProps<{ title: string, columns: string[], numericColumns?: string[], description?: string, empty?: string }>()
 </script>

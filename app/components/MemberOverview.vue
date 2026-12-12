@@ -6,7 +6,10 @@
       :membership-details="membershipDetails"
     />
 
-    <MemberDirectory :pages="shortcuts" />
+    <MemberDirectory
+      :pages="shortcuts"
+      @open="navigateTo($event)"
+    />
 
     <MemberGatePass
       :member-id="memberId"
@@ -29,13 +32,9 @@
       :visits="data.visits"
     />
 
-    <section
-      aria-labelledby="activity-title"
-      class="space-y-4 border-t border-default pt-6"
-    >
+    <section class="space-y-4 border-t border-default pt-6">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2
-          id="activity-title"
           class="font-headline text-3xl font-semibold text-highlighted"
         >
           Recent activity
@@ -84,7 +83,7 @@
         v-else
         class="border-t border-default py-4 text-muted"
       >
-        No PT sessions or club visits to show yet.
+        Book a session or use your gate pass to see recent activity here.
       </p>
     </section>
   </div>

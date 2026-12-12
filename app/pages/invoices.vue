@@ -4,36 +4,11 @@
     title="Branch invoices"
   >
     <div class="space-y-6">
-      <section class="club-panel space-y-5">
-        <div class="flex flex-wrap items-start justify-between gap-4">
-          <div class="space-y-2">
-            <h2 class="font-headline text-xl font-semibold">
-              Invoice register
-            </h2>
-
-            <div
-              class="portal-switch"
-              role="group"
-              aria-label="Invoice type"
-            >
-              <button
-                type="button"
-                :aria-pressed="kind === 'plan'"
-                @click="selectKind('plan')"
-              >
-                Service plans
-              </button>
-
-              <button
-                type="button"
-                :aria-pressed="kind === 'retail'"
-                @click="selectKind('retail')"
-              >
-                Retail
-              </button>
-            </div>
-          </div>
-
+      <ClubSection
+        title="Invoice register"
+        class="club-panel space-y-5"
+      >
+        <template #actions>
           <UButton
             :to="kind === 'plan' ? '/checkout/plans' : '/checkout/retail'"
             color="neutral"
@@ -45,24 +20,37 @@
 
             {{ kind === 'plan' ? 'New plan invoice' : 'New retail invoice' }}
           </UButton>
-        </div>
+        </template>
 
         <form
-          class="flex flex-wrap items-end gap-3"
+          class="flex flex-col gap-4 sm:flex-row sm:items-end"
           @submit.prevent="applySearch"
         >
-          <label class="club-field max-w-lg min-w-0 flex-1">
-            Find an invoice
-            <input
+          <UFormField label="Invoice type">
+            <USelect
+              :model-value="kind"
+              :items="kinds"
+              class="w-full"
+              @update:model-value="selectKind"
+            />
+          </UFormField>
+
+          <UFormField
+            label="Find an invoice"
+            class="min-w-0 flex-1"
+          >
+            <UInput
               v-model="draftQuery"
               type="search"
               maxlength="100"
               placeholder="Invoice ID, member or employee"
-            >
-          </label>
+              class="w-full"
+            />
+          </UFormField>
 
           <UButton
             type="submit"
+            :loading="status === 'pending'"
             color="neutral"
             variant="outline"
           >
@@ -82,13 +70,25 @@
           class="h-32 rounded-2xl"
         />
 
-        <p
+        <div
           v-else-if="!list?.items.length"
-          role="status"
-          class="text-muted"
+          class="space-y-3"
         >
-          No matching {{ kind === 'plan' ? 'service plan' : 'retail' }} invoices.
-        </p>
+          <p
+            role="status"
+            class="text-muted"
+          >
+            No matching {{ kind === 'plan' ? 'service plan' : 'retail' }} invoices.
+          </p>
+
+          <UButton
+            v-if="query"
+            label="Clear search"
+            variant="outline"
+            color="neutral"
+            @click="draftQuery = ''; applySearch()"
+          />
+        </div>
 
         <div
           v-else
@@ -117,7 +117,10 @@
                   Payment
                 </th>
 
-                <th scope="col">
+                <th
+                  scope="col"
+                  class="numeric"
+                >
                   Paid
                 </th>
 
@@ -146,17 +149,19 @@
 
                 <td>{{ commercePaymentLabel(item.payment) }}</td>
 
-                <td>{{ commerceMoney(item.total) }}</td>
+                <td class="numeric">
+                  {{ commerceMoney(item.total) }}
+                </td>
 
                 <td>
                   <UButton
                     type="button"
                     color="neutral"
                     variant="outline"
-                    :aria-label="'View invoice ' + item.id"
+                    :loading="opening === item.id"
                     @click="openReceipt(item.id)"
                   >
-                    View
+                    View <span class="sr-only">invoice {{ item.id }}</span>
                   </UButton>
                 </td>
               </tr>
@@ -190,24 +195,23 @@
             Next
           </UButton>
         </div>
-      </section>
+      </ClubSection>
 
       <div
-        v-if="receiptStatus || receipt"
+        v-if="opening !== null || receipt"
         ref="detail"
         class="space-y-3 scroll-mt-4"
         tabindex="-1"
       >
-        <p
-          v-if="receiptStatus"
-          role="status"
-        >
-          {{ receiptStatus }}
-        </p>
+        <USkeleton
+          v-if="opening !== null"
+          class="h-64 rounded-3xl"
+        />
 
         <CommerceReceipt
-          v-if="receipt"
+          v-else-if="receipt"
           :receipt="receipt"
+          @print="printCommerceReceipt"
         />
 
         <UButton
@@ -225,8 +229,6 @@
 </template>
 
 <script setup lang="ts">
-import type { CommerceKind, CommerceReceipt as Receipt } from '#shared/types/commerce'
-
 definePageMeta({
   middleware: 'authorization',
   roles: ['manager'],
@@ -235,6 +237,11 @@ definePageMeta({
 
 const filters = usePageFilters()
 const toast = useToast()
+const kinds: { label: string, value: CommerceKind }[] = [
+  { label: 'Service plans', value: 'plan' },
+  { label: 'Retail', value: 'retail' }
+]
+
 const kind = computed(() => filters.read('kind') === 'retail' ? 'retail' : 'plan')
 const page = computed(() => {
   const value = Number(filters.read('page', '1'))
@@ -246,15 +253,15 @@ const store = useCommerceStore()
 const { user } = useUserSession()
 const { data: list, status, error, refresh } = await usePageData('invoice-register-' + user.value?.profileId,
   () => store.invoices(page.value, kind.value, query.value), { watch: [page, kind, query] })
-const receipt = ref<Receipt | null>(null)
-const receiptStatus = ref('')
+const receipt = ref<CommerceReceipt | null>(null)
+const opening = ref<number | null>(null)
 const detail = ref<HTMLElement | null>(null)
 let request = 0
 
 function closeReceipt() {
   request++
   receipt.value = null
-  receiptStatus.value = ''
+  opening.value = null
 }
 
 function changePage(delta: number) {
@@ -276,16 +283,16 @@ function applySearch() {
 async function openReceipt(id: number) {
   const current = ++request
   receipt.value = null
-  receiptStatus.value = 'Loading receipt…'
+  opening.value = id
   requestAnimationFrame(() => detail.value?.focus())
   try {
     const result = await store.receipt(id)
     if (request !== current) return
     receipt.value = result
-    receiptStatus.value = ''
+    opening.value = null
   } catch (err) {
     if (request !== current) return
-    receiptStatus.value = ''
+    opening.value = null
     toast.add({ title: commerceFailure(err), color: 'error' })
   }
 }

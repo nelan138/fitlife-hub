@@ -1,3 +1,5 @@
+import { periodQuery } from '#shared/club-input'
+
 const clubDate = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit'
 })
@@ -12,6 +14,8 @@ const titles: Record<string, string> = {
   'Quản lý chi nhánh': 'Branch manager',
   'Ban giám đốc': 'Executive'
 }
+
+export const reportMonthPattern = /^(?!0000|9999)\d{4}-(0[1-9]|1[0-2])$/
 
 export function reportingToday() {
   return clubDate.format(new Date())
@@ -42,4 +46,12 @@ export function reportingMonthLabel(month: string) {
   return new Intl.DateTimeFormat('en-GB', {
     month: 'long', year: 'numeric', timeZone: 'UTC'
   }).format(new Date(month + '-01T00:00:00Z'))
+}
+
+export function validBranchId(value?: number): value is number {
+  return value !== undefined && Number.isInteger(value) && value >= 1 && value <= 2147483647
+}
+
+export function validReportPeriod(from: string, to: string) {
+  return from >= '0001-01-01' && periodQuery.safeParse({ from, to }).success
 }

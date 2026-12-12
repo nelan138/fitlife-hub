@@ -21,13 +21,12 @@
     />
 
     <USkeleton
-      v-else-if="pending && !data"
+      v-else-if="pending && data?.employee.id !== Number(employeeId)"
       class="h-40 rounded-2xl"
     />
 
     <div
       v-else-if="data"
-      :aria-busy="status === 'pending'"
       class="space-y-8"
     >
       <section class="space-y-5 rounded-3xl bg-blush p-5 text-ink sm:p-7">
@@ -57,20 +56,12 @@
         </dl>
       </section>
 
-      <section
+      <ClubSection
         v-if="data.overall"
+        title="Trainer performance"
+        :description="(user?.role === 'manager' ? 'At this branch' : 'Across all branches') + ' · All time'"
         class="space-y-5"
       >
-        <div class="space-y-1">
-          <h2 class="text-xl font-semibold">
-            Trainer performance
-          </h2>
-
-          <p class="text-sm text-muted">
-            {{ user?.role === 'manager' ? 'At this branch' : 'Across all branches' }} · All time
-          </p>
-        </div>
-
         <dl class="flex flex-wrap gap-x-10 gap-y-4">
           <div>
             <dt class="text-sm text-muted">
@@ -103,34 +94,27 @@
           </div>
         </dl>
 
-        <form
-          class="club-form max-w-xl"
-          @submit.prevent="month = selectedMonth"
-        >
-          <label class="club-field">
-            <span>Session month</span>
+        <ReportMonthForm
+          :key="month"
+          :month="month"
+          label="Session month"
+          action="View month"
+          :loading="pending"
+          @invalid="toast.add({ title: $event, color: 'error' })"
+          @submit="month = $event"
+        />
 
-            <input
-              v-model="selectedMonth"
-              type="month"
-              min="0001-01"
-              max="9998-12"
-              required
-            >
-          </label>
-
-          <UButton
-            type="submit"
-            color="neutral"
-          >
-            View month
-          </UButton>
-        </form>
+        <USkeleton
+          v-if="pending"
+          class="h-32 rounded-3xl"
+        />
 
         <ReportingTable
+          v-else
           :title="reportingMonthLabel(month)"
           :columns="earningsColumns"
-          :empty="data.earnings.length ? undefined : 'No sessions were completed this month.'"
+          :numeric-columns="['Sessions', 'Average rating', 'Reviews', 'Commission']"
+          :empty="data.earnings.length ? undefined : 'No sessions were completed this month. Try another month.'"
         >
           <tr
             v-for="earning in data.earnings"
@@ -138,25 +122,34 @@
           >
             <td>{{ earning.branch }}</td>
 
-            <td>{{ earning.sessions }}</td>
+            <td class="numeric">
+              {{ earning.sessions }}
+            </td>
 
-            <td>{{ earning.rating === null ? 'No ratings' : earning.rating + ' / 5' }}</td>
+            <td class="numeric">
+              {{ earning.rating === null ? 'No ratings' : earning.rating + ' / 5' }}
+            </td>
 
-            <td>{{ earning.reviews }}</td>
+            <td class="numeric">
+              {{ earning.reviews }}
+            </td>
 
-            <td v-if="user?.role !== 'manager'">
-              {{ reportingMoney(earning.commission ?? 0) }}
+            <td
+              v-if="user?.role !== 'manager'"
+              class="numeric"
+            >
+              {{ earning.commission === null ? '—' : reportingMoney(earning.commission) }}
             </td>
           </tr>
         </ReportingTable>
 
         <p
-          v-if="user?.role !== 'manager'"
+          v-if="!pending && user?.role !== 'manager'"
           class="text-sm font-semibold"
         >
           Total monthly commission at 10% · {{ reportingMoney(monthlyCommission) }}
         </p>
-      </section>
+      </ClubSection>
 
       <ReportingTable
         title="Branch assignments"
@@ -177,9 +170,10 @@
 
       <ReportingStaffChanges
         v-if="user?.role === 'executive' && data.employee.active"
-        :key="data.employee.id"
+        :key="data.employee.id + '/' + data.employee.branchId"
         :profile="data"
         :busy="busy"
+        @invalid="toast.add({ title: $event, color: 'error' })"
         @salary="saveSalary"
         @transfer="transfer"
       />
@@ -199,24 +193,22 @@
 </template>
 
 <script setup lang="ts">
-import type { StaffContactInput } from '#shared/staff-input'
-
 definePageMeta({
   middleware: 'authorization',
   roles: ['trainer', 'manager', 'executive', 'sales', 'reception'],
   ownProfileRoles: ['reception', 'sales', 'trainer'],
-  validate: route => /^\d+$/.test(String(route.params.id))
+  validate: route => /^\d+$/.test(String(route.params.id)) && Number(route.params.id) >= 1 && Number(route.params.id) <= 2147483647
 })
 
 const filters = usePageFilters()
 const { user } = useUserSession()
 const route = useRoute()
-const month = filters.field('month', reportingToday().slice(0, 7), /^(?!0000|9999)\d{4}-(0[1-9]|1[0-2])$/)
-const selectedMonth = ref(month.value)
+const month = filters.field('month', reportingToday().slice(0, 7), reportMonthPattern)
 const store = useStaffStore()
+const reports = useStaffReports()
 const employeeId = computed(() => String(route.params.id))
-const { data, error, pending, refresh, status } = await usePageData(computed(() => 'staff-profile-' + user.value?.profileId + '-' + employeeId.value),
-  () => store.profile(Number(employeeId.value), month.value, user.value?.role !== 'manager', user.value?.role === 'executive'),
+const { data, error, pending, refresh } = await usePageData(computed(() => 'staff-profile-' + user.value?.profileId + '-' + employeeId.value),
+  () => reports.profile(Number(employeeId.value), month.value, user.value?.role === 'trainer' || user.value?.role === 'executive', user.value?.role === 'executive'),
   { watch: [month] })
 const contact = computed(() => {
   const employee = data.value?.employee
@@ -236,32 +228,44 @@ const earningsColumns = computed(() => {
   return columns
 })
 const monthlyCommission = computed(() => data.value?.earnings.reduce((sum, row) => sum + (row.commission ?? 0), 0) ?? 0)
-const { busy, run } = useClubAction()
+
+type StaffAction = 'salary' | 'transfer' | 'update' | 'end'
+
+const { run } = useClubAction()
+const busy = ref<StaffAction | null>(null)
 const toast = useToast()
 const contactRevision = ref(0)
 
+async function runAction(action: StaffAction, save: () => Promise<void>, message: string) {
+  if (busy.value || user.value?.role !== 'executive') return
+
+  busy.value = action
+  try {
+    await run(save, message)
+  } finally {
+    busy.value = null
+  }
+}
+
 function saveSalary(amount: number) {
-  if (user.value?.role !== 'executive') return
   const id = Number(employeeId.value)
-  return run(async function () {
+  return runAction('salary', async function () {
     await store.salary(id, amount)
     await refresh()
   }, 'Salary saved.')
 }
 
 function transfer(branchId: number) {
-  if (user.value?.role !== 'executive') return
   const id = Number(employeeId.value)
-  return run(async function () {
+  return runAction('transfer', async function () {
     await store.transfer(id, branchId, reportingToday())
     await refresh()
   }, 'Branch assignment saved.')
 }
 
 function updateContact(input: StaffContactInput) {
-  if (user.value?.role !== 'executive') return
   const id = Number(employeeId.value)
-  return run(async function () {
+  return runAction('update', async function () {
     await store.update(id, input)
     await refresh()
     contactRevision.value++
@@ -269,9 +273,10 @@ function updateContact(input: StaffContactInput) {
 }
 
 function endEmployment() {
-  if (user.value?.role !== 'executive') return
+  if (user.value?.profileId === Number(employeeId.value)) return
+
   const id = Number(employeeId.value)
-  return run(async function () {
+  return runAction('end', async function () {
     await store.end(id)
     await navigateTo('/staff')
   }, 'Employment ended.')

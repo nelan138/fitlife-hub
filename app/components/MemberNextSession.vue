@@ -1,26 +1,29 @@
 <template>
-  <section
-    class="portal-feature"
-    aria-label="Training and membership"
-  >
+  <section class="portal-feature">
     <div class="flex flex-col items-start gap-6">
-      <div
-        class="portal-switch"
-        aria-label="Overview options"
-        role="group"
-      >
-        <button
+      <fieldset class="portal-switch">
+        <legend class="sr-only">
+          Overview options
+        </legend>
+
+        <label
           v-for="tab in tabs"
           :key="tab"
-          :aria-pressed="active === tab"
-          type="button"
-          @click="active = tab"
+          class="inline-flex min-h-11 cursor-pointer items-center rounded-full px-4 has-checked:bg-default has-checked:ring has-checked:ring-default has-focus-visible:outline-2"
         >
-          {{ tab }}
-        </button>
-      </div>
+          <input
+            v-model="active"
+            type="radio"
+            name="overview"
+            :value="tab"
+            class="sr-only"
+          >
 
-      <h2 class="font-headline text-[clamp(2rem,3.65vw,3.5rem)] leading-[1.15] font-semibold tracking-tight text-balance">
+          {{ tab }}
+        </label>
+      </fieldset>
+
+      <h2 class="font-headline text-[clamp(2rem,3.65vw,3rem)] leading-tight font-semibold tracking-tight text-balance">
         <template v-if="active === 'Membership'">
           Your membership at <span class="portal-accent">FitLife Hub</span>
         </template>

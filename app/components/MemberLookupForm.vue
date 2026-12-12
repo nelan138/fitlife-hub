@@ -8,10 +8,10 @@
       label="Search by"
     >
       <USelect
-        v-model="field"
+        :model-value="field"
         :items="fields"
         size="xl"
-        @update:model-value="clearValue"
+        @update:model-value="changeField"
       />
     </UFormField>
 
@@ -62,7 +62,9 @@ const field = ref<keyof MemberLookupQuery>('memberId')
 const value = ref('')
 const label = computed(() => fields.find(item => item.value === field.value)?.label)
 
-function clearValue() {
+function changeField(next: keyof MemberLookupQuery) {
+  if (field.value === next) return
+  field.value = next
   value.value = ''
   emit('change')
 }

@@ -3,22 +3,19 @@
     name="staff"
     title="Club catalog"
   >
-    <nav
-      aria-label="Catalog sections"
-      class="flex flex-wrap gap-2"
+    <UFormField
+      label="Catalog section"
+      class="sm:max-w-sm"
     >
-      <UButton
-        v-for="item in sections"
-        :key="item.key"
-        type="button"
-        color="neutral"
-        :variant="section === item.key ? 'solid' : 'outline'"
-        :aria-pressed="section === item.key"
-        @click="changeSection(item.key)"
-      >
-        {{ item.label }}
-      </UButton>
-    </nav>
+      <USelect
+        :model-value="section"
+        :items="sections"
+        value-key="key"
+        class="w-full"
+        :disabled="busy || !catalog"
+        @update:model-value="changeSection"
+      />
+    </UFormField>
 
     <UButton
       v-if="error"
@@ -32,48 +29,38 @@
       class="h-40 rounded-2xl"
     />
 
-    <section
+    <ClubSection
       v-else-if="catalog"
+      :title="heading"
       class="club-panel"
     >
-      <h2 class="font-headline text-2xl font-semibold">
-        {{ heading }}
-      </h2>
-
       <div class="club-form">
-        <label
+        <UFormField
           v-if="section === 'plans'"
-          class="club-field"
+          label="Browse branch"
         >
-          Browse branch
-          <select
-            v-model="browseBranch"
-            @change="selected = ''"
-          >
-            <option
-              v-for="branch in catalog.branches"
-              :key="branch.id"
-              :value="branch.id"
-            >{{ branch.name }}</option>
-          </select>
-        </label>
+          <USelect
+            :model-value="browseBranch"
+            :items="catalog.branches"
+            label-key="name"
+            value-key="id"
+            class="w-full"
+            :disabled="busy"
+            @update:model-value="changeBranch"
+          />
+        </UFormField>
 
-        <label class="club-field">
-          {{ singular }}
-          <select
-            v-model="selected"
-          >
-            <option
-              value=""
-            >Create a new {{ singular.toLowerCase() }}</option>
-
-            <option
-              v-for="item in options"
-              :key="item.key"
-              :value="item.key"
-            >{{ item.name }}</option>
-          </select>
-        </label>
+        <UFormField :label="singular">
+          <USelect
+            :model-value="selected || 'new'"
+            :items="choices"
+            label-key="name"
+            value-key="key"
+            class="w-full"
+            :disabled="busy"
+            @update:model-value="selected = $event === 'new' ? '' : $event"
+          />
+        </UFormField>
       </div>
 
       <CatalogEntryForm
@@ -81,20 +68,18 @@
         :section="section"
         :singular="singular"
         :catalog="catalog"
+        :new-tier-names="newTierNames"
         :selected="selected"
         :branch-id="browseBranch"
         :busy="busy"
         @submit="save"
         @invalid="toast.add({ title: $event, color: 'error' })"
       />
-    </section>
+    </ClubSection>
   </NuxtLayout>
 </template>
 
 <script setup lang="ts">
-import type { CatalogInput } from '#shared/catalog-input'
-import type { CatalogSection } from '#shared/types/catalog'
-
 definePageMeta({
   middleware: 'authorization',
   roles: ['executive'],
@@ -122,9 +107,33 @@ const options = computed(() => (catalog.value?.[section.value] ?? [])
   .filter(row => section.value !== 'plans' || ('branchId' in row && row.branchId === browseBranch.value))
   .map(row => ({ key: String('id' in row ? row.id : row.name), name: row.name })))
 
+const newTierNames = computed(function () {
+  return ['Silver', 'Gold', 'Platinum'].filter(function (name) {
+    return !catalog.value?.tiers.some(function (tier) {
+      return tier.name === name
+    })
+  })
+})
+
+const choices = computed(function () {
+  if (section.value === 'tiers' && !newTierNames.value.length) return options.value
+
+  const create = { key: 'new', name: 'Create a new ' + singular.value.toLowerCase() }
+  return [create, ...options.value]
+})
+
 function changeSection(key: CatalogSection) {
+  if (key === section.value) return
+
   section.value = key
   selected.value = options.value[0]?.key ?? ''
+}
+
+function changeBranch(id: number) {
+  if (id === browseBranch.value) return
+
+  browseBranch.value = id
+  selected.value = ''
 }
 
 function save(input: CatalogInput) {

@@ -15,7 +15,6 @@
         orientation="vertical"
         color="neutral"
         variant="link"
-        aria-label="Staff navigation"
         class="sticky top-5 hidden rounded-3xl bg-blush p-3 lg:block print:hidden"
         :ui="{
           link: 'rounded-full px-4 py-2.5 font-semibold text-ink hover:bg-default data-active:bg-ink data-active:text-white',

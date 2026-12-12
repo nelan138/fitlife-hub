@@ -2,7 +2,6 @@
   <article
     data-print-receipt
     class="club-panel space-y-6"
-    aria-label="Invoice receipt"
   >
     <header class="flex flex-wrap items-start justify-between gap-4 border-b border-default pb-5">
       <div class="space-y-1">
@@ -23,7 +22,7 @@
         color="neutral"
         variant="outline"
         type="button"
-        @click="printReceipt"
+        @click="emit('print')"
       >
         <UIcon
           name="i-lucide-printer"
@@ -87,20 +86,20 @@
           </p>
         </div>
 
-        <span class="font-semibold">{{ commerceMoney(line.amount) }}</span>
+        <span class="ml-auto text-right font-semibold tabular-nums">{{ commerceMoney(line.amount) }}</span>
       </li>
     </ul>
 
     <dl class="ml-auto grid max-w-sm grid-cols-[1fr_auto] gap-x-5 gap-y-2 text-sm">
       <dt>Subtotal</dt>
 
-      <dd class="text-right">
+      <dd class="text-right tabular-nums">
         {{ commerceMoney(receipt.subtotal) }}
       </dd>
 
       <dt>Discount</dt>
 
-      <dd class="text-right">
+      <dd class="text-right tabular-nums">
         − {{ commerceMoney(receipt.discount) }}
       </dd>
 
@@ -108,13 +107,13 @@
         Paid
       </dt>
 
-      <dd class="text-right text-lg font-semibold">
+      <dd class="text-right tabular-nums text-lg font-semibold">
         {{ commerceMoney(receipt.total) }}
       </dd>
 
       <dt>Loyalty points earned</dt>
 
-      <dd class="text-right">
+      <dd class="text-right tabular-nums">
         {{ receipt.points }}
       </dd>
     </dl>
@@ -122,13 +121,9 @@
 </template>
 
 <script setup lang="ts">
-import type { CommerceReceipt } from '#shared/types/commerce'
-
 defineProps<{ receipt: CommerceReceipt }>()
 
-function printReceipt() {
-  window.print()
-}
+const emit = defineEmits<{ print: [] }>()
 </script>
 
 <style>

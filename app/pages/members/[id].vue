@@ -6,22 +6,19 @@
     title="My profile"
   >
     <div class="space-y-6">
-      <nav
-        aria-label="Profile sections"
-        class="portal-switch"
-      >
+      <nav class="portal-switch">
         <NuxtLink
           :to="route.path"
-          :aria-current="!invoices ? 'page' : undefined"
-          class="rounded-full px-4 py-2 aria-[current=page]:bg-default"
+          :data-active="!invoices"
+          class="inline-flex min-h-11 items-center rounded-full px-4"
         >
           Membership
         </NuxtLink>
 
         <NuxtLink
           :to="{ path: route.path, query: { tab: 'invoices' } }"
-          :aria-current="invoices ? 'page' : undefined"
-          class="rounded-full px-4 py-2 aria-[current=page]:bg-default"
+          :data-active="invoices"
+          class="inline-flex min-h-11 items-center rounded-full px-4"
         >
           My invoices
         </NuxtLink>
@@ -43,6 +40,7 @@
     :title="member?.HoTen ?? 'Member record'"
   >
     <NuxtLink
+      v-if="member || loading || failed"
       to="/members"
       class="text-sm font-semibold text-primary"
     >Back to members</NuxtLink>
@@ -52,14 +50,11 @@
       class="h-36 w-full rounded-3xl"
     />
 
-    <section
+    <ClubSection
       v-else-if="member"
+      :title="'Member #' + member.MaHV"
       class="club-panel space-y-5"
     >
-      <h2 class="font-headline text-xl font-semibold">
-        Member #{{ member.MaHV }}
-      </h2>
-
       <dl class="grid gap-5 sm:grid-cols-2">
         <div
           v-for="item in details"
@@ -90,7 +85,7 @@
         @invalid="toast.add({ title: $event, color: 'error' })"
         @cancel="editing = false"
       />
-    </section>
+    </ClubSection>
 
     <UButton
       v-else-if="failed"
@@ -101,9 +96,12 @@
       @click="loadMember"
     />
 
-    <p v-else>
-      Member not found.
-    </p>
+    <UButton
+      v-else
+      to="/members"
+      label="Find another member"
+      color="neutral"
+    />
 
     <section
       v-if="member"
@@ -117,7 +115,12 @@
         @click="loadHistory"
       />
 
-      <template v-if="history">
+      <USkeleton
+        v-if="historyLoading"
+        class="h-36 rounded-3xl"
+      />
+
+      <template v-else-if="history">
         <ReportingTable
           title="Club visits"
           :columns="['Branch', 'Entry', 'Exit']"
@@ -206,9 +209,14 @@ async function loadMember() {
     } else {
       const matches = await store.lookup({ memberId: String(route.params.id) })
       member.value = matches[0] ?? null
+      if (!member.value) toast.add({ title: 'Member not found.', color: 'error' })
     }
   } catch (error) {
-    if ((error as { statusCode?: number }).statusCode === 404) return
+    if ((error as { statusCode?: number }).statusCode === 404) {
+      toast.add({ title: 'Member not found.', color: 'error' })
+      return
+    }
+
     failed.value = true
     toast.add({ title: 'Couldn’t load this member. Please try again.', color: 'error' })
   } finally {

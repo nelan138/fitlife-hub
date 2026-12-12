@@ -5,6 +5,7 @@
   >
     <form
       class="club-form"
+      novalidate
       @submit.prevent="apply"
     >
       <ReportDateFields
@@ -29,14 +30,15 @@
       v-else-if="data"
       class="space-y-7"
     >
-      <p class="text-xl font-semibold">
+      <p class="font-headline text-xl font-semibold">
         Net revenue · {{ reportingMoney(total) }}
       </p>
 
       <ReportingTable
         title="Branch comparison"
         :columns="['Branch', 'Revenue']"
-        :empty="data.branches.length ? undefined : 'No matching records.'"
+        :numeric-columns="['Revenue']"
+        :empty="data.branches.length ? undefined : 'No revenue records. Try another date range.'"
       >
         <tr
           v-for="row in data.branches"
@@ -44,14 +46,17 @@
         >
           <td>{{ row.TenCN }}</td>
 
-          <td>{{ reportingMoney(row.DoanhThu) }}</td>
+          <td class="numeric">
+            {{ reportingMoney(row.DoanhThu) }}
+          </td>
         </tr>
       </ReportingTable>
 
       <ReportingTable
         title="Leading plans in the past six months"
         :columns="['Plan', 'Revenue']"
-        :empty="data.plans.length ? undefined : 'No matching records.'"
+        :numeric-columns="['Revenue']"
+        :empty="data.plans.length ? undefined : 'No plans were sold in the last six months.'"
       >
         <tr
           v-for="row in data.plans"
@@ -59,14 +64,17 @@
         >
           <td>{{ row.TenGoi }}</td>
 
-          <td>{{ reportingMoney(row.DoanhThu) }}</td>
+          <td class="numeric">
+            {{ reportingMoney(row.DoanhThu) }}
+          </td>
         </tr>
       </ReportingTable>
 
       <ReportingTable
         title="Current membership tiers"
         :columns="['Tier', 'Members', 'Share']"
-        :empty="data.tiers.length ? undefined : 'No matching records.'"
+        :numeric-columns="['Members', 'Share']"
+        :empty="data.tiers.length ? undefined : 'No membership tiers have been assigned.'"
       >
         <tr
           v-for="row in data.tiers"
@@ -74,9 +82,13 @@
         >
           <td>{{ row.Hang }}</td>
 
-          <td>{{ row.SoHoiVien }}</td>
+          <td class="numeric">
+            {{ row.SoHoiVien }}
+          </td>
 
-          <td>{{ row.TyLe }}%</td>
+          <td class="numeric">
+            {{ row.TyLe }}%
+          </td>
         </tr>
       </ReportingTable>
     </div>
@@ -103,10 +115,15 @@ const filters = usePageFilters()
 const store = useReportStore()
 const to = ref(filters.read('to', reportingToday()))
 const from = ref(filters.read('from', to.value.slice(0, 8) + '01'))
+
+const filterError = computed(function () {
+  if (!validReportPeriod(from.value, to.value)) return 'Choose valid dates with the start on or before the end.'
+  return ''
+})
+
 const { data, loading, load } = useReportRequest(() => store.company({ from: from.value, to: to.value }))
 const total = computed(() => data.value?.branches.reduce((sum, row) => sum + row.DoanhThu, 0) ?? 0)
 
-onMounted(load)
 const maintenance = useMaintenanceStore()
 const toast = useToast()
 const updating = ref(false)
@@ -117,7 +134,7 @@ async function maintain() {
   try {
     const result = await maintenance.refreshSpending()
     toast.add({ title: result.updated + ' members updated', color: 'success' })
-    await load()
+    if (!filterError.value) await load()
   } catch (error) {
     toast.add({ title: reportingFailure(error), color: 'error' })
   } finally {
@@ -126,8 +143,15 @@ async function maintain() {
 }
 
 async function apply() {
+  if (filterError.value) return toast.add({ title: filterError.value, color: 'error' })
+
   const values = { from: from.value, to: to.value }
   if (Object.entries(values).every(([key, value]) => filters.read(key) === String(value))) await load()
   else await filters.update(values)
 }
+
+onMounted(function () {
+  if (filterError.value) toast.add({ title: filterError.value, color: 'error' })
+  else void load()
+})
 </script>

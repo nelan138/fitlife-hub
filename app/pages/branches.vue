@@ -20,14 +20,13 @@
       class="grid items-start gap-6 lg:grid-cols-[minmax(15rem,1fr)_2fr]"
     >
       <section class="club-panel">
-        <label class="club-field">
-          Find a branch
-          <input
+        <UFormField label="Find a branch">
+          <UInput
             v-model.trim="query"
             type="search"
             placeholder="Branch or city"
-          >
-        </label>
+          />
+        </UFormField>
 
         <ul
           v-if="matches.length"
@@ -37,14 +36,17 @@
             v-for="item in matches"
             :key="item.id"
           >
-            <button
-              type="button"
-              :aria-pressed="branch?.id === item.id"
-              class="aria-pressed:bg-blush aria-pressed:font-semibold"
-              @click="selected = String(item.id)"
-            >
+            <label class="flex min-h-11 cursor-pointer items-center gap-3 px-4 py-3 text-sm hover:bg-blush has-checked:bg-blush has-checked:font-semibold has-focus-visible:outline-2">
+              <input
+                v-model="activeBranch"
+                type="radio"
+                name="branch"
+                :value="String(item.id)"
+                class="sr-only"
+              >
+
               {{ item.name }}
-            </button>
+            </label>
           </li>
         </ul>
 
@@ -54,6 +56,14 @@
         >
           No matching branches.
         </p>
+
+        <UButton
+          v-if="query && !matches.length"
+          label="Clear search"
+          color="neutral"
+          variant="outline"
+          @click="query = ''"
+        />
       </section>
 
       <section
@@ -72,18 +82,15 @@
           </p>
         </div>
 
-        <label class="club-field max-w-xs">
-          Service
-          <select v-model="serviceId">
-            <option value="">All services</option>
-
-            <option
-              v-for="service in catalog.services"
-              :key="service.id"
-              :value="String(service.id)"
-            >{{ service.name }}</option>
-          </select>
-        </label>
+        <UFormField
+          label="Service"
+          class="max-w-xs"
+        >
+          <USelect
+            v-model="serviceId"
+            :items="services"
+          />
+        </UFormField>
 
         <ul
           v-if="plans.length"
@@ -112,6 +119,14 @@
         >
           No plans for this service at this branch.
         </p>
+
+        <UButton
+          v-if="serviceId !== 'all' && !plans.length"
+          label="Show all services"
+          color="neutral"
+          variant="outline"
+          @click="serviceId = 'all'"
+        />
       </section>
     </div>
   </NuxtLayout>
@@ -130,9 +145,42 @@ const store = useCatalogStore()
 const { data: catalog, error, pending, refresh } = await usePageData('branches-catalog', store.read)
 const query = filters.field('q')
 const selected = filters.field('branch')
-const serviceId = filters.field('service')
-const normalize = (name: string) => name.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd')
-const matches = computed(() => catalog.value?.branches.filter(branch => normalize(branch.name + ' ' + branch.address).includes(normalize(query.value))) ?? [])
-const branch = computed(() => matches.value.find(item => String(item.id) === selected.value) ?? matches.value[0])
-const plans = computed(() => catalog.value?.plans.filter(plan => plan.branchId === branch.value?.id && (!serviceId.value || serviceId.value === String(plan.serviceId))) ?? [])
+const serviceId = filters.field('service', 'all', /^[1-9]\d*$/)
+
+const services = computed(function () {
+  const items = catalog.value?.services.map(function (service) {
+    return { label: service.name, value: String(service.id) }
+  }) ?? []
+
+  return [{ label: 'All services', value: 'all' }, ...items]
+})
+
+const matches = computed(function () {
+  const term = normalizeSearch(query.value)
+
+  return catalog.value?.branches.filter(function (branch) {
+    return normalizeSearch(branch.name + ' ' + branch.address).includes(term)
+  }) ?? []
+})
+
+const branch = computed(function () {
+  return matches.value.find(function (item) {
+    return String(item.id) === selected.value
+  }) ?? matches.value[0]
+})
+
+const activeBranch = computed({
+  get() {
+    return String(branch.value?.id ?? '')
+  },
+  set(value: string) {
+    selected.value = value
+  }
+})
+
+const plans = computed(function () {
+  return catalog.value?.plans.filter(function (plan) {
+    return plan.branchId === branch.value?.id && (serviceId.value === 'all' || serviceId.value === String(plan.serviceId))
+  }) ?? []
+})
 </script>

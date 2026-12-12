@@ -53,7 +53,7 @@ props: modelValue (branch ID)
 
 slots: none
 
-emit: update:modelValue (numeric branch ID)
+emit: update:modelValue (numeric branch ID or undefined when cleared)
 
 ## MemberGatePass
 
@@ -74,31 +74,37 @@ emit: booked after a successful reservation
 
 props: memberId, context, availability, loading, saving
 slots: none
-emit: search (branch ID and date), submit (validated booking request)
+emit: search (branch ID and date), submit (validated booking request), invalid (date validation message)
 
 ## TrainingReservations
 
-props: sessions, busy
+props: sessions, busy, cancellingId (booking being cancelled)
 slots: none
 emit: cancel (booking ID)
 
 ## TrainingSessionRating
 
-props: rating, busy
+props: rating, busy, saving (this rating is being submitted)
 slots: none
 emit: submit (whole-number score from 1 to 5)
 
 ## StaffEmploymentForm
 
-props: employee (when editing), branches (when hiring), canEnd (termination allowed), busy
+props: employee (when editing), branches (when hiring), canEnd (termination allowed), busy (hire, update, end, salary, transfer, or null when idle)
 slots: none
 emit: hire, update, end (confirmed termination), invalid (validation message)
 
 ## ReportingStaffChanges
 
-props: profile, busy
+props: profile, busy (salary, transfer, update, end, or null when idle)
 slots: none
-emit: salary (new salary), transfer (destination branch ID)
+emit: salary (new salary), transfer (destination branch ID), invalid (validation message)
+
+## ReportMonthForm
+
+props: month (YYYY-MM), label, action, loading
+slots: none
+emit: submit (valid month), invalid (validation message)
 
 ## ReportDateFields
 props: from and to (ISO dates).
@@ -118,7 +124,7 @@ emit: none.
 ## MemberDirectory
 props: pages (prepared member shortcuts).
 slots: none.
-emit: none.
+emit: open (destination of the first search result).
 
 ## ClubSection
 
@@ -148,17 +154,17 @@ emit: none
 
 props: receipt
 slots: none
-emit: none
+emit: print (request to print the receipt)
 
 ## ReportingTable
 
-props: title, columns, description (optional), empty (optional empty-state message)
-slots: default (table rows)
+props: title, columns, numericColumns (optional column names), description (optional), empty (optional empty-state message)
+slots: default (table rows), empty-action (optional recovery action)
 emit: none
 
 ## CatalogEntryForm
 
-props: section, singular (item label), catalog, selected (entry key), branchId, busy
+props: section, singular (item label), catalog, selected (entry key), newTierNames (unused tier names), branchId, busy
 slots: none
 emit: submit (validated catalog entry), invalid (validation message)
 
@@ -172,4 +178,4 @@ emit: edit (changed line), remove (item ID), submit (validated invoice request),
 
 props: itemName, branchName, stock, busy
 slots: none
-emit: submit (validated quantity change), cancel
+emit: submit (validated quantity change), cancel, invalid (validation message)

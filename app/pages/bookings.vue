@@ -8,11 +8,10 @@
     </section>
 
     <template v-if="memberId">
-      <section class="space-y-4">
-        <h2 class="font-headline text-2xl">
-          Upcoming sessions at this branch
-        </h2>
-
+      <ClubSection
+        title="Upcoming sessions at this branch"
+        class="space-y-4"
+      >
         <USkeleton
           v-if="status === 'pending'"
           class="h-32 rounded-2xl"
@@ -29,10 +28,11 @@
           v-else
           :key="memberId"
           :sessions="bookings ?? []"
+          :cancelling-id="cancellingId"
           :busy="busy"
           @cancel="cancel"
         />
-      </section>
+      </ClubSection>
 
       <TrainingBooking
         :key="memberId"
@@ -71,12 +71,16 @@ async function refreshBookings() {
 }
 
 const { busy, run } = useClubAction()
+const cancellingId = ref<number | null>(null)
 async function cancel(id: number) {
   const member = memberId.value
-  if (!member) return
+  if (!member || busy.value) return
+
+  cancellingId.value = id
   await run(async function () {
     await training.cancel(member, id)
     await refreshBookings()
   }, 'Booking cancelled.')
+  cancellingId.value = null
 }
 </script>
