@@ -42,4 +42,9 @@ export type TeachingSession = {
 }
 
 export type TrainingContext = { today: string, branches: TrainingBranch[] }
+
 export type TrainerChoice = { id: number, name: string }
+
+export type BookingOptionQuery = { branchId: number, date: string }
+
+export type BookingOptionResult = { plans: TrainingPlan[], trainers: TrainerChoice[] }
