@@ -1,3 +1,4 @@
+-- Web dùng: lịch dạy của HLV đang đăng nhập.
 CREATE OR ALTER PROCEDURE dbo.sp_XemLichDayHLV @MaNguoiDung int, @VaiTro varchar(20), @Ngay date = NULL
 AS
 BEGIN

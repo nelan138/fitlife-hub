@@ -1,3 +1,4 @@
+-- Web dùng: trang tổng quan của hội viên đang đăng nhập.
 CREATE OR ALTER PROCEDURE dbo.sp_TongQuanHoiVien @MaNguoiDung int, @VaiTro varchar(20)
 AS
 BEGIN

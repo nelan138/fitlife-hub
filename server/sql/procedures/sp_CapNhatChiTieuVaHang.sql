@@ -1,3 +1,4 @@
+-- Web dùng: tính lại tổng chi tiêu 12 tháng và hạng của mọi hội viên.
 CREATE OR ALTER PROCEDURE dbo.sp_CapNhatChiTieuVaHang
 AS
 BEGIN

@@ -1,3 +1,4 @@
+-- Web dùng: danh sách sản phẩm cho trang danh mục.
 CREATE OR ALTER PROCEDURE dbo.sp_DanhMucSanPham
 AS
 BEGIN

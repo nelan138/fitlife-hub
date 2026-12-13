@@ -1,3 +1,4 @@
+-- Nâng DB cũ lên bản có đăng nhập: thêm email, mật khẩu và chức vụ ban giám đốc. Script npm run local tự gọi, không cần chạy tay.
 ALTER TABLE dbo.HoiVien ADD MatKhauHash VARCHAR(255) NULL;
 ALTER TABLE dbo.NhanVien ADD Email VARCHAR(100) NULL, MatKhauHash VARCHAR(255) NULL;
 

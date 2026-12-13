@@ -1,59 +1,65 @@
 <template>
-  <section
-    aria-label="Find a member page"
-    class="space-y-5"
-  >
-    <div
-      class="flex flex-wrap gap-1"
-      role="group"
-      aria-label="Filter member pages"
-    >
-      <button
+  <section class="space-y-5">
+    <fieldset class="flex flex-wrap gap-1">
+      <legend class="sr-only">
+        Filter member pages
+      </legend>
+
+      <label
         v-for="category in categories"
         :key="category.label"
-        type="button"
-        :aria-pressed="filter === category.label"
-        class="flex min-h-10 items-center gap-1.5 rounded-full px-2.5 text-xs sm:gap-2 sm:px-4 sm:text-sm font-semibold text-muted aria-pressed:bg-elevated aria-pressed:text-highlighted"
-        @click="filter = category.label"
+        class="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold text-muted has-checked:bg-elevated has-checked:text-highlighted has-focus-visible:outline-2 sm:gap-2 sm:px-4 sm:text-sm"
       >
+        <input
+          v-model="filter"
+          type="radio"
+          name="category"
+          :value="category.label"
+          class="sr-only"
+        >
+
         <UIcon
           :name="category.icon"
           class="size-4"
         />
 
         {{ category.label }}
-      </button>
-    </div>
+      </label>
+    </fieldset>
 
     <form
       role="search"
-      class="flex items-center rounded-full bg-elevated px-2 py-1.5 focus-within:ring-2 focus-within:ring-rose-accent"
+      class="flex items-center rounded-full bg-elevated px-2 py-1.5 focus-within:ring-2 focus-within:ring-primary"
       @submit.prevent="openFirst"
     >
-      <input
+      <label
+        for="member-page-search"
+        class="sr-only"
+      >Search member pages</label>
+
+      <UInput
+        id="member-page-search"
         v-model.trim="query"
         type="search"
-        aria-label="Search member pages"
         placeholder="Find a member page…"
-        class="min-w-0 flex-1 bg-transparent px-4 py-2.5 text-base outline-none"
-      >
+        variant="none"
+        class="flex-1"
+        :ui="{ base: 'rounded-full px-4' }"
+      />
 
-      <button
+      <UButton
         type="submit"
+        color="neutral"
+        icon="i-lucide-search"
         :disabled="!results.length"
-        aria-label="Open first matching page"
-        class="grid size-10 shrink-0 place-items-center rounded-full bg-rose-accent text-white disabled:opacity-50"
+        class="size-11 shrink-0 px-0"
       >
-        <UIcon
-          name="i-lucide-search"
-          class="size-5"
-        />
-      </button>
+        <span class="sr-only">Open first matching page</span>
+      </UButton>
     </form>
 
     <nav
       v-if="results.length"
-      aria-label="Dashboard shortcuts"
       class="grid gap-x-7 gap-y-6 pt-3 sm:grid-cols-2 xl:grid-cols-4"
     >
       <NuxtLink
@@ -146,21 +152,25 @@ interface Shortcut {
 }
 
 const props = defineProps<{ pages: Shortcut[] }>()
+const emit = defineEmits<{ open: [destination: string] }>()
 const query = ref('')
 const filter = ref('All pages')
+
 const categories = [
   { label: 'All pages', icon: 'i-lucide-layout-grid' },
   { label: 'Training', icon: 'i-lucide-calendar-days' },
   { label: 'Membership', icon: 'i-lucide-contact' }
 ]
 
-const results = computed(() => {
-  return props.pages.filter(page => (filter.value === 'All pages' || page.category === filter.value)
-    && [page.label, page.detail, page.category].join(' ').toLowerCase().includes(query.value.toLowerCase()))
+const results = computed(function () {
+  return props.pages.filter(function (page) {
+    return (filter.value === 'All pages' || page.category === filter.value)
+      && [page.label, page.detail, page.category].join(' ').toLowerCase().includes(query.value.toLowerCase())
+  })
 })
 
-async function openFirst() {
-  if (results.value[0]) await navigateTo(results.value[0].to)
+function openFirst() {
+  if (results.value[0]) emit('open', results.value[0].to)
 }
 
 function reset() {

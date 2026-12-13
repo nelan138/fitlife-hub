@@ -1,3 +1,4 @@
+-- Web dùng: thêm hoặc sửa chi nhánh.
 CREATE OR ALTER PROCEDURE dbo.sp_LuuChiNhanh
     @MaCN int, @TenCN nvarchar(100), @DiaChi nvarchar(200), @SDT char(10),
     @GioMoCua time(0), @GioDongCua time(0), @SucChua smallint, @MaCNMau int

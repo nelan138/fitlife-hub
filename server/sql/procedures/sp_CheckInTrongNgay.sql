@@ -1,6 +1,7 @@
 SET QUOTED_IDENTIFIER ON;
 GO
 
+-- Ai đã check-in ở một chi nhánh trong một ngày, xếp theo giờ vào.
 CREATE OR ALTER PROCEDURE sp_CheckInTrongNgay
   @MaCN INT,
   @Ngay DATE
@@ -11,7 +12,7 @@ BEGIN
   FROM CheckIn C
   JOIN HoiVien H ON H.MaHV = C.MaHV
   WHERE C.MaCN = @MaCN
-    AND CAST(C.ThoiGianVao AS DATE) = @Ngay
+    AND C.ThoiGianVao >= @Ngay AND C.ThoiGianVao < DATEADD(DAY, 1, @Ngay)
   ORDER BY KhungGio, C.ThoiGianVao;
 END;
 GO

@@ -1,6 +1,7 @@
 SET QUOTED_IDENTIFIER ON;
 GO
 
+-- Số người trong phòng tập theo từng giờ và tỷ lệ so với sức chứa.
 CREATE OR ALTER PROCEDURE sp_TyLeLapDay
   @MaCN INT,
   @Ngay DATE
@@ -13,7 +14,7 @@ BEGIN
                (12),(13),(14),(15),(16),(17),(18),(19),(20),(21),(22),(23)) AS K(Gio)
   JOIN ChiNhanh C ON C.MaCN = @MaCN
   LEFT JOIN CheckIn CI ON CI.MaCN = @MaCN
-                      AND CAST(CI.ThoiGianVao AS DATE) = @Ngay
+                      AND CI.ThoiGianVao >= @Ngay AND CI.ThoiGianVao < DATEADD(DAY, 1, @Ngay)
                       AND DATEPART(HOUR, CI.ThoiGianVao) <= K.Gio
                       AND (CI.ThoiGianRa IS NULL OR DATEPART(HOUR, CI.ThoiGianRa) >= K.Gio)
   WHERE K.Gio >= DATEPART(HOUR, C.GioMoCua)

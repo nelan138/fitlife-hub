@@ -2,6 +2,7 @@
   <form
     id="checkout-invoice"
     class="club-panel min-w-0 space-y-5"
+    novalidate
     @submit.prevent="confirmPayment"
   >
     <h2 class="font-headline text-xl font-semibold">
@@ -40,65 +41,66 @@
             </p>
           </div>
 
-          <button
+          <UButton
             type="button"
-            class="text-sm font-semibold text-rose-accent underline"
-            :aria-label="'Remove ' + line.item.name"
+            color="error"
+            variant="link"
+            :disabled="busy"
             @click="emit('remove', line.item.id)"
           >
-            Remove
-          </button>
+            Remove <span class="sr-only">{{ line.item.name }}</span>
+          </UButton>
         </div>
 
-        <label
+        <UFormField
           v-if="isPlan"
-          class="club-field"
+          label="Start date"
+          required
         >
-          Start date
-          <input
-            :value="line.starts"
+          <UInput
+            :model-value="line.starts"
             type="date"
             :min="today"
+            :disabled="busy"
+            class="w-full"
             required
-            @input="emit('edit', { ...line, starts: ($event.target as HTMLInputElement).value })"
-          >
-        </label>
+            @update:model-value="emit('edit', { ...line, starts: String($event) })"
+          />
+        </UFormField>
 
-        <label
+        <UFormField
           v-else
-          class="club-field"
+          label="Quantity"
+          :hint="line.stock + ' in stock'"
+          required
         >
-          Quantity
-          <input
-            :value="line.quantity"
+          <UInput
+            :model-value="String(line.quantity)"
             type="number"
             inputmode="numeric"
             min="1"
             :max="Math.min(line.stock, 32767)"
             step="1"
             required
-            @input="emit('edit', { ...line, quantity: ($event.target as HTMLInputElement).valueAsNumber })"
-          >
-        </label>
+            :disabled="busy"
+            class="w-full"
+            @update:model-value="emit('edit', { ...line, quantity: $event === '' ? '' : Number($event) })"
+          />
+        </UFormField>
 
         <div class="flex flex-wrap justify-between gap-3 text-sm">
           <span class="text-muted">Line total</span>
 
           <strong>{{ commerceMoney(line.price * Number(line.quantity)) }}</strong>
         </div>
-
-        <p
-          v-if="!line.available || (!isPlan && line.stock < Number(line.quantity))"
-          class="text-sm text-error"
-        >
-          The branch cannot supply this item in the requested quantity.
-        </p>
       </li>
     </ul>
 
-    <label class="club-field">
-      Discount (VND)
-      <input
+    <UFormField
+      label="Discount (VND)"
+      required
+    >
+      <UInput
         v-model.number="discount"
         type="number"
         inputmode="numeric"
@@ -106,19 +108,19 @@
         :max="subtotal"
         step="1"
         required
-      >
-    </label>
+        :disabled="busy"
+        class="w-full"
+      />
+    </UFormField>
 
-    <label class="club-field">
-      Payment method
-      <select v-model="payment">
-        <option value="cash">Cash</option>
-
-        <option value="card">Card</option>
-
-        <option value="vnpay">VNPay</option>
-      </select>
-    </label>
+    <UFormField label="Payment method">
+      <USelect
+        v-model="payment"
+        :items="payments"
+        :disabled="busy"
+        class="w-full"
+      />
+    </UFormField>
 
     <p class="text-sm text-muted">
       Confirm after collecting payment at the counter.
@@ -127,7 +129,7 @@
     <dl class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 rounded-2xl bg-blush p-4 text-sm text-ink">
       <dt>Subtotal</dt>
 
-      <dd class="text-right">
+      <dd class="text-right tabular-nums">
         {{ commerceMoney(subtotal) }}
       </dd>
 
@@ -135,13 +137,13 @@
         Amount due
       </dt>
 
-      <dd class="text-right text-lg font-semibold">
+      <dd class="text-right tabular-nums text-lg font-semibold">
         {{ commerceMoney(total) }}
       </dd>
 
       <dt>Loyalty points</dt>
 
-      <dd class="text-right">
+      <dd class="text-right tabular-nums">
         {{ Math.floor(total / 100000) }}
       </dd>
     </dl>
@@ -149,26 +151,20 @@
     <UButton
       color="neutral"
       type="submit"
-      :disabled="!canPay || busy"
-    >
-      <UIcon
-        name="i-lucide-receipt"
-        class="size-4"
-      />
-
-      Confirm payment
-    </UButton>
+      icon="i-lucide-receipt"
+      label="Confirm payment"
+      :loading="busy"
+      :disabled="!ready || !cart.length || !memberId"
+    />
   </form>
 </template>
 
 <script setup lang="ts">
-import type { CommerceItem, PaymentMethod } from '#shared/types/commerce'
-import type { InvoiceRequest } from '#shared/types/club'
 import { invoiceRequest } from '#shared/club-input'
 
 export interface CartLine {
   item: CommerceItem
-  quantity: number
+  quantity: number | ''
   starts: string
 }
 
@@ -181,35 +177,64 @@ const props = defineProps<{
   ready: boolean
   today?: string
 }>()
+
 const emit = defineEmits<{
   edit: [line: CartLine]
   remove: [id: number]
   submit: [input: InvoiceRequest]
   invalid: [message: string]
 }>()
+
+const payments: { label: string, value: PaymentMethod }[] = [
+  { label: 'Cash', value: 'cash' },
+  { label: 'Card', value: 'card' },
+  { label: 'VNPay', value: 'vnpay' }
+]
+
 const discount = ref<number | string>(0)
 const payment = ref<PaymentMethod>('cash')
-const subtotal = computed(() => props.cart.reduce((sum, line) => sum + line.price * (line.quantity || 0), 0))
-const total = computed(() => Math.max(0, subtotal.value - Number(discount.value)))
-const canPay = computed(() => {
-  if (!props.memberId || !props.today || !props.cart.length || !props.ready) return false
-  if (typeof discount.value !== 'number' || !Number.isSafeInteger(discount.value) || discount.value < 0 || discount.value > subtotal.value) return false
-  return props.cart.every(line => line.available && (props.isPlan
-    ? line.starts >= props.today!
-    : Number.isInteger(line.quantity) && line.quantity >= 1 && line.quantity <= Math.min(line.stock, 32767)))
+
+const subtotal = computed(function () {
+  return props.cart.reduce(function (sum, line) {
+    return sum + line.price * Number(line.quantity)
+  }, 0)
+})
+
+const total = computed(function () {
+  return Math.max(0, subtotal.value - Number(discount.value))
 })
 
 function confirmPayment() {
-  if (props.busy || !canPay.value) return
+  if (props.busy || !props.ready || !props.memberId || !props.today || !props.cart.length) return
+
+  for (const line of props.cart) {
+    if (!line.available)
+      return emit('invalid', 'Remove ' + line.item.name + ' from this invoice. It is no longer available.')
+
+    if (props.isPlan && line.starts < props.today)
+      return emit('invalid', 'Choose today or a later start date for ' + line.item.name + '.')
+
+    if (!props.isPlan && (line.quantity === '' || !Number.isInteger(line.quantity) || line.quantity < 1 || line.quantity > Math.min(line.stock, 32767)))
+      return emit('invalid', 'Check the quantity for ' + line.item.name + ' against the available stock.')
+  }
+
+  if (typeof discount.value !== 'number' || !Number.isSafeInteger(discount.value) || discount.value < 0 || discount.value > subtotal.value)
+    return emit('invalid', 'Enter a whole-number discount between zero and the subtotal.')
+
   const header = {
     memberId: props.memberId,
     branchId: props.branchId,
     discount: discount.value,
     paymentMethod: { cash: 'Tiền mặt', card: 'Thẻ', vnpay: 'VNPay' }[payment.value]
   }
-  const input = invoiceRequest.safeParse(props.isPlan
-    ? { ...header, kind: 'Gói dịch vụ', items: props.cart.map(line => ({ planId: line.item.id, startDate: line.starts })) }
-    : { ...header, kind: 'Sản phẩm', items: props.cart.map(line => ({ productId: line.item.id, quantity: line.quantity })) })
+
+  const items = props.cart.map(function (line) {
+    if (props.isPlan) return { planId: line.item.id, startDate: line.starts }
+    return { productId: line.item.id, quantity: line.quantity }
+  })
+
+  const kind = props.isPlan ? 'Gói dịch vụ' : 'Sản phẩm'
+  const input = invoiceRequest.safeParse({ ...header, kind, items })
   if (!input.success) return emit('invalid', input.error.issues[0]!.message)
   emit('submit', input.data)
 }

@@ -29,14 +29,12 @@
       role="status"
       class="text-sm text-muted"
     >
-      No member matches that value.
+      No member matches that value. Check the number or try another search field.
     </p>
   </div>
 </template>
 
 <script setup lang="ts">
-import type { MemberLookupQuery, MemberLookupResult } from '#shared/types/member'
-
 const emit = defineEmits<{ select: [id: number | null] }>()
 const store = useMemberStore()
 const toast = useToast()

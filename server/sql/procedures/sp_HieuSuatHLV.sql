@@ -1,6 +1,7 @@
 SET QUOTED_IDENTIFIER ON;
 GO
 
+-- Số buổi dạy và điểm trung bình của từng HLV ở một chi nhánh.
 CREATE OR ALTER PROCEDURE sp_HieuSuatHLV
   @MaCN INT,
   @TuNgay DATE,

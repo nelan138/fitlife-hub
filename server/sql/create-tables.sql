@@ -1,4 +1,4 @@
--- FitLife Hub - DDL tao 14 bang (theo muc 3.3.2 ban moi: tien dung INT, HoaDon co LoaiHD)
+-- Tạo 14 bảng của FitLife Hub theo mục 3.3.2. Tiền lưu kiểu INT, hóa đơn phân loại bằng cột LoaiHD.
 
 CREATE TABLE ChiNhanh (
     MaCN INT IDENTITY PRIMARY KEY,

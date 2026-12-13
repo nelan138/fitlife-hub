@@ -1,6 +1,7 @@
 SET QUOTED_IDENTIFIER ON;
 GO
 
+-- 5 gói bán được nhiều nhất ở một chi nhánh trong khoảng ngày.
 CREATE OR ALTER PROCEDURE sp_BanChayChiNhanh
   @MaCN INT,
   @TuNgay DATE,

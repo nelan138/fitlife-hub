@@ -1,6 +1,7 @@
 SET QUOTED_IDENTIFIER ON;
 GO
 
+-- Hoa hồng một HLV trong tháng theo chi nhánh, kèm lịch sử công tác.
 CREATE OR ALTER PROCEDURE sp_XemHoaHongVaCongTac
   @MaNV INT,
   @Thang INT,
@@ -16,8 +17,8 @@ BEGIN
   JOIN GoiDichVu G ON G.MaGoi = C.MaGoi
   WHERE L.MaNV = @MaNV
     AND L.TrangThai = N'Đã hoàn thành'
-    AND MONTH(L.NgayGioTap) = @Thang
-    AND YEAR(L.NgayGioTap) = @Nam
+    AND L.NgayGioTap >= DATEFROMPARTS(@Nam, @Thang, 1)
+    AND L.NgayGioTap < DATEADD(MONTH, 1, DATEFROMPARTS(@Nam, @Thang, 1))
   GROUP BY L.MaCN;
 
   SELECT CT.MaCN, CN.TenCN, CT.NgayBatDau, CT.NgayKetThuc

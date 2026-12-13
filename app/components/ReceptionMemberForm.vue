@@ -125,9 +125,10 @@
 
 <script setup lang="ts">
 import { memberProfileInput } from '#shared/member-profile-input'
-import type { MemberProfile, MemberProfileInput } from '#shared/types/member'
+import type { MemberProfile } from '#shared/types/member'
 
 const props = defineProps<{ member?: MemberProfile, busy: boolean }>()
+
 const emit = defineEmits<{
   submit: [input: MemberProfileInput]
   invalid: [message: string]
@@ -139,6 +140,7 @@ const genders = [
   { label: 'Female', value: 'Nữ' },
   { label: 'Other', value: 'Khác' }
 ]
+
 const form = ref({
   name: props.member?.HoTen ?? '',
   phone: props.member?.SDT ?? '',
@@ -147,6 +149,7 @@ const form = ref({
   gender: props.member?.GioiTinh as string | undefined,
   email: props.member?.Email ?? ''
 })
+
 const enableLogin = ref(false)
 const password = ref('')
 

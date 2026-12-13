@@ -1,3 +1,6 @@
+import type { z } from 'zod'
+import type { catalogInput } from '../catalog-input'
+
 export type ClubCatalog = {
   branches: { id: number, name: string, address: string, phone: string, opens: string, closes: string, capacity: number }[]
   services: { id: number, name: string }[]
@@ -6,4 +9,10 @@ export type ClubCatalog = {
   tiers: { name: string, threshold: number }[]
 }
 
-export type CatalogSection = 'branches' | 'services' | 'plans' | 'products' | 'tiers'
+export type CatalogInput = z.input<typeof catalogInput>
+
+export type CatalogSection = CatalogInput['section']
+
+export type CatalogSaveResult
+  = | { id: number, name?: never }
+    | { name: string, id?: never }

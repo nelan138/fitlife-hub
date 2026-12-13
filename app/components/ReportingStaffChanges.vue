@@ -1,91 +1,94 @@
 <template>
-  <section class="club-panel space-y-5">
-    <h2 class="text-xl font-semibold">
-      Employment changes
-    </h2>
-
+  <ClubSection
+    title="Employment changes"
+    class="club-panel space-y-5"
+  >
     <div class="grid gap-6 lg:grid-cols-2">
       <form
         class="club-form lg:grid-cols-[minmax(0,1fr)_auto]"
+        novalidate
         @submit.prevent="saveSalary"
       >
-        <label class="club-field">
-          <span>Base salary (VND)</span>
-
-          <input
-            v-model.number="salary"
+        <UFormField
+          label="Base salary (VND)"
+          required
+        >
+          <UInput
+            v-model="salary"
             type="number"
             min="1"
             max="2147483647"
             step="1"
-            required
-          >
-        </label>
+            class="w-full"
+          />
+        </UFormField>
 
         <UButton
           type="submit"
-          :disabled="busy"
+          label="Save salary"
+          :loading="busy === 'salary'"
+          :disabled="!!busy"
           color="neutral"
-        >
-          Save salary
-        </UButton>
+        />
       </form>
 
       <form
         class="club-form lg:grid-cols-[minmax(0,1fr)_auto]"
+        novalidate
         @submit.prevent="transfer"
       >
-        <label class="club-field">
-          <span>Destination branch (effective today)</span>
-
-          <select
+        <UFormField
+          label="Destination branch (effective today)"
+          required
+        >
+          <USelectMenu
             v-model="destination"
-            required
-          >
-            <option
-              value=""
-              disabled
-            >
-              Select a branch
-            </option>
-
-            <option
-              v-for="branch in profile.destinations"
-              :key="branch.id"
-              :value="String(branch.id)"
-            >
-              {{ branch.name }}
-            </option>
-          </select>
-        </label>
+            :items="profile.destinations"
+            label-key="name"
+            value-key="id"
+            placeholder="Select a branch"
+            class="w-full"
+          />
+        </UFormField>
 
         <UButton
           type="submit"
           color="neutral"
           variant="outline"
-          :disabled="busy || !profile.destinations.length"
-        >
-          {{ profile.employee.branchId === null ? 'Assign branch' : 'Transfer employee' }}
-        </UButton>
+          :label="profile.employee.branchId === null ? 'Assign branch' : 'Transfer employee'"
+          :loading="busy === 'transfer'"
+          :disabled="!!busy || !profile.destinations.length"
+        />
       </form>
     </div>
-  </section>
+  </ClubSection>
 </template>
 
 <script setup lang="ts">
 import type { StaffProfile } from '#shared/types/reporting'
 
-const props = defineProps<{ profile: StaffProfile, busy: boolean }>()
-const emit = defineEmits<{ salary: [amount: number], transfer: [branchId: number] }>()
-const salary = ref<number | null>(props.profile.employee.salary)
-const destination = ref('')
+const props = defineProps<{ profile: StaffProfile, busy: 'salary' | 'transfer' | 'update' | 'end' | null }>()
+const emit = defineEmits<{ salary: [amount: number], transfer: [branchId: number], invalid: [message: string] }>()
+const salary = ref(props.profile.employee.salary)
+const destination = ref<number>()
 
 function saveSalary() {
-  if (salary.value && Number.isInteger(salary.value) && salary.value > 0) emit('salary', salary.value)
+  if (props.busy) return
+
+  if (!salary.value || !Number.isInteger(salary.value) || salary.value < 1 || salary.value > 2147483647)
+    return emit('invalid', 'Enter a whole salary from 1 to 2,147,483,647 VND.')
+
+  emit('salary', salary.value)
 }
 
 function transfer() {
-  const branch = props.profile.destinations.find(item => String(item.id) === destination.value)
-  if (branch) emit('transfer', branch.id)
+  if (props.busy) return
+
+  const branch = props.profile.destinations.find(function (item) {
+    return item.id === destination.value
+  })
+  if (!branch) return emit('invalid', 'Choose a destination branch.')
+
+  emit('transfer', branch.id)
 }
 </script>

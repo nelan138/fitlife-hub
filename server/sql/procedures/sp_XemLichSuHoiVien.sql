@@ -1,6 +1,7 @@
 SET QUOTED_IDENTIFIER ON;
 GO
 
+-- Lịch sử ra vào và các buổi PT của một hội viên.
 CREATE OR ALTER PROCEDURE sp_XemLichSuHoiVien
   @MaHV INT
 AS

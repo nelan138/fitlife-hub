@@ -1,3 +1,4 @@
+-- Web dùng: nhân viên đã có tài khoản đăng nhập chưa.
 CREATE OR ALTER PROCEDURE dbo.sp_KiemTraTaiKhoanNhanVien @MaNV INT
 AS
 BEGIN

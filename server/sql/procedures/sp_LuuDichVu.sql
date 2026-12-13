@@ -1,3 +1,4 @@
+-- Web dùng: thêm hoặc sửa dịch vụ.
 CREATE OR ALTER PROCEDURE dbo.sp_LuuDichVu @MaDV int, @TenDV nvarchar(50)
 AS
 BEGIN

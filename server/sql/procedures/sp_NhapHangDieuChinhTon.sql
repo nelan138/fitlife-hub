@@ -1,6 +1,7 @@
 SET QUOTED_IDENTIFIER ON;
 GO
 
+-- Nhập thêm hàng vào kho chi nhánh. Chưa có dòng tồn kho thì tạo mới.
 CREATE OR ALTER PROCEDURE sp_NhapHangDieuChinhTon
   @MaCN INT,
   @MaSP INT,

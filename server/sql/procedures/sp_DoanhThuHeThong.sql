@@ -1,12 +1,13 @@
 SET QUOTED_IDENTIFIER ON;
 GO
 
+-- Doanh thu từng chi nhánh trong khoảng ngày, để so sánh.
 CREATE OR ALTER PROCEDURE sp_DoanhThuHeThong
   @TuNgay DATE,
   @DenNgay DATE
 AS
 BEGIN
-  SELECT C.MaCN, C.TenCN, SUM(T.SoTien) AS DoanhThu
+  SELECT C.MaCN, C.TenCN, SUM(CAST(T.SoTien AS DECIMAL(18,0))) AS DoanhThu
   FROM (SELECT MaHD, DonGia AS SoTien FROM ChiTietHD_GDV
         UNION ALL
         SELECT MaHD, SoLuong * DonGia FROM ChiTietHD_SP

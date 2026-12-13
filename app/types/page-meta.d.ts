@@ -1,4 +1,4 @@
-import type { Role } from '#shared/types/auth'
+export {}
 
 declare module '#app' {
   interface PageMeta {

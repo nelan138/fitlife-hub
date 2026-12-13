@@ -7,6 +7,7 @@
       :availability="availability"
       :loading="status === 'pending'"
       :saving="busy"
+      @invalid="toast.add({ title: $event, color: 'error' })"
       @search="search"
       @submit="book"
     />
@@ -31,24 +32,33 @@
 </template>
 
 <script setup lang="ts">
-import type { BookingRequest } from '#shared/types/club'
-
 const props = defineProps<{ memberId?: number }>()
 const emit = defineEmits<{ booked: [] }>()
 const { user } = useUserSession()
 const training = useTrainingStore()
+const availableSessions = useTrainingAvailability()
+const toast = useToast()
 const actor = user.value!.role + '-' + user.value!.profileId
-const subject = computed(() => props.memberId ?? user.value!.profileId)
+
+const subject = computed(function () {
+  return props.memberId ?? user.value!.profileId
+})
+
 const { busy, run } = useClubAction()
 const { data: context, error, refresh } = await usePageData('training-branches-' + actor, training.branches)
 const filter = ref<{ id: number, date: string }>()
+
 const { data: availability, error: slotError, status, refresh: loadSlots } = await usePageData(
   'training-availability-' + actor + '-' + (props.memberId ?? 'own'),
-  async (_, { signal }) => {
-    const branch = filter.value ? context.value?.branches.find(item => item.id === filter.value!.id) : context.value?.branches[0]
+  async function (_, { signal }) {
+    const branch = filter.value
+      ? context.value?.branches.find(function (item) {
+          return item.id === filter.value!.id
+        })
+      : context.value?.branches[0]
     const date = filter.value?.date ?? context.value?.today
     if (!branch || !date) return { slots: [], plans: [] }
-    return training.availability(subject.value, branch, date, signal)
+    return availableSessions(subject.value, branch, date, signal)
   }, { watch: [filter, context] })
 
 function search(id: number, date: string) {

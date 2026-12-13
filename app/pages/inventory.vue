@@ -3,22 +3,20 @@
     name="staff"
     title="Branch inventory"
   >
-    <label class="club-field">
-      Branch
-      <select
-        v-model="selectedBranch"
+    <UFormField
+      v-if="branch"
+      label="Branch"
+    >
+      <USelect
+        :model-value="branch.id"
+        :items="context?.branches"
+        value-key="id"
+        label-key="name"
+        class="w-full"
         :disabled="busy"
-        @change="closeForm"
-      >
-        <option
-          v-for="option in context?.branches"
-          :key="option.id"
-          :value="String(option.id)"
-        >
-          {{ option.name }}
-        </option>
-      </select>
-    </label>
+        @update:model-value="selectBranch"
+      />
+    </UFormField>
 
     <UButton
       v-if="branchError"
@@ -28,7 +26,7 @@
     />
 
     <p v-else-if="!branch">
-      No current branch assignment.
+      Ask your manager to assign you to a branch before viewing inventory.
     </p>
 
     <div
@@ -36,58 +34,46 @@
       class="grid items-start gap-6"
       :class="{ 'xl:grid-cols-[minmax(0,1fr)_minmax(20rem,0.55fr)]': selected }"
     >
-      <section class="club-panel min-w-0 space-y-5">
-        <div class="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 class="font-headline text-xl font-semibold">
-              {{ catalog?.branch.name ?? 'Product stock' }}
-            </h2>
-
-            <p
-              v-if="catalog"
-              class="text-sm text-muted"
-            >
-              {{ products.length }} {{ products.length === 1 ? 'product' : 'products' }}
-            </p>
-          </div>
-
+      <ClubSection
+        :title="branch.name"
+        :description="status === 'success' ? products.length + (products.length === 1 ? ' product' : ' products') : undefined"
+        class="club-panel min-w-0 space-y-5"
+      >
+        <template #actions>
           <UButton
             type="button"
             color="neutral"
             variant="outline"
-            :disabled="status === 'pending'"
+            label="Refresh"
+            icon="i-lucide-refresh-cw"
+            :loading="status === 'pending'"
+            :disabled="busy"
             @click="refresh()"
-          >
-            <UIcon
-              name="i-lucide-refresh-cw"
-              class="size-4"
-            />
-
-            Refresh
-          </UButton>
-        </div>
+          />
+        </template>
 
         <div class="grid gap-4 sm:grid-cols-2">
-          <label class="club-field">
-            Find a product
-            <input
+          <UFormField label="Find a product">
+            <UInput
               v-model="query"
               type="search"
               placeholder="Name, category or ID"
-            >
-          </label>
+              class="w-full"
+            />
+          </UFormField>
 
-          <label
+          <UFormField
             v-if="canManage"
-            class="club-field"
+            label="Products to show"
           >
-            Products to show
-            <select v-model="scope">
-              <option value="branch">Branch inventory</option>
-
-              <option value="all">All catalog products</option>
-            </select>
-          </label>
+            <USelect
+              :model-value="scope"
+              :items="scopes"
+              :disabled="busy"
+              class="w-full"
+              @update:model-value="selectScope"
+            />
+          </UFormField>
         </div>
 
         <p
@@ -110,13 +96,33 @@
           class="h-32 rounded-2xl"
         />
 
-        <p
+        <div
           v-else-if="!products.length"
-          class="text-muted"
-          role="status"
+          class="space-y-3"
         >
-          No matching products.
-        </p>
+          <p
+            class="text-muted"
+            role="status"
+          >
+            No matching products.
+          </p>
+
+          <UButton
+            v-if="query"
+            label="Clear search"
+            color="neutral"
+            variant="outline"
+            @click="query = ''"
+          />
+
+          <UButton
+            v-else-if="canManage && scope === 'branch'"
+            label="Show all catalog products"
+            color="neutral"
+            variant="outline"
+            @click="selectScope('all')"
+          />
+        </div>
 
         <div
           v-else
@@ -133,11 +139,17 @@
                   Product
                 </th>
 
-                <th scope="col">
+                <th
+                  scope="col"
+                  class="numeric"
+                >
                   Unit price
                 </th>
 
-                <th scope="col">
+                <th
+                  scope="col"
+                  class="numeric"
+                >
                   On hand
                 </th>
 
@@ -163,9 +175,13 @@
                   </p>
                 </td>
 
-                <td>{{ commerceMoney(item.price) }}</td>
+                <td class="numeric">
+                  {{ commerceMoney(item.price) }}
+                </td>
 
-                <td>{{ item.stocked ? item.stock : 'Not stocked' }}</td>
+                <td class="numeric">
+                  {{ item.stocked ? item.stock : 'Not stocked' }}
+                </td>
 
                 <td v-if="canManage">
                   <UButton
@@ -173,17 +189,16 @@
                     color="neutral"
                     variant="outline"
                     :disabled="busy"
-                    :aria-label="'Manage ' + item.name"
                     @click="choose(item)"
                   >
-                    Manage
+                    Manage <span class="sr-only">{{ item.name }}</span>
                   </UButton>
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
-      </section>
+      </ClubSection>
 
       <section
         v-if="canManage && selected"
@@ -198,6 +213,7 @@
           :stock="selected.stock ?? 0"
           :busy="busy"
           @submit="confirmChange"
+          @invalid="toast.add({ title: $event, color: 'error' })"
           @cancel="closeForm"
         />
       </section>
@@ -206,8 +222,6 @@
 </template>
 
 <script setup lang="ts">
-import type { CommerceItem } from '#shared/types/commerce'
-
 definePageMeta({
   middleware: 'authorization',
   roles: ['sales', 'manager'],
@@ -217,32 +231,74 @@ definePageMeta({
 const filters = usePageFilters()
 const toast = useToast()
 const { user } = useUserSession()
-const canManage = computed(() => user.value?.role === 'manager')
+
+const canManage = computed(function () {
+  return user.value?.role === 'manager'
+})
+
+const scopes = [
+  { label: 'Branch inventory', value: 'branch' },
+  { label: 'All catalog products', value: 'all' }
+]
+
 const scope = filters.field('scope', 'branch', /^(branch|all)$/)
 const store = useCommerceStore()
+const stock = useBranchStock()
 const training = useTrainingStore()
 const actorKey = user.value?.role + '-' + user.value?.profileId
 const { data: context, error: branchError, refresh: reloadBranches } = await usePageData('counter-branches-' + actorKey, training.branches)
 const selectedBranch = filters.field('branch', String(context.value?.branches[0]?.id ?? ''))
-const branch = computed(() => context.value?.branches.find(item => String(item.id) === selectedBranch.value) ?? context.value?.branches[0])
-const { data: catalog, status, error, refresh } = await usePageData('inventory-' + actorKey, async () => {
+
+const branch = computed(function () {
+  return context.value?.branches.find(function (item) {
+    return String(item.id) === selectedBranch.value
+  }) ?? context.value?.branches[0]
+})
+
+const { data: catalog, status, error, refresh } = await usePageData('inventory-' + actorKey, async function () {
   const current = branch.value
   if (!current) return { branch: { id: 0, name: '' }, items: [] }
-  const items = canManage.value ? await store.inventory(current.id, scope.value === 'all') : await store.products(current.id)
+  const items = canManage.value ? await stock.inventory(current.id, scope.value === 'all') : await stock.products(current.id)
   return { branch: current, items }
 }, { watch: [branch, scope] })
+
 const query = filters.field('q')
 const selectedId = ref<number | null>(null)
 const notification = ref('')
 const busy = ref(false)
 const managementPanel = ref<HTMLElement | null>(null)
 
-const products = computed(() => filterCommerceItems(catalog.value?.items ?? [], query.value))
-const selected = computed(() => catalog.value?.items.find(item => item.id === selectedId.value))
+const products = computed(function () {
+  return filterCommerceItems(catalog.value?.items ?? [], query.value)
+})
+
+const selected = computed(function () {
+  return catalog.value?.items.find(function (item) {
+    return item.id === selectedId.value
+  })
+})
+
+function selectBranch(id: number) {
+  if (branch.value?.id === id) return
+
+  selectedBranch.value = String(id)
+  notification.value = ''
+  closeForm()
+}
+
+function selectScope(value: string) {
+  if (scope.value === value) return
+
+  scope.value = value
+  closeForm()
+}
+
 function choose(item: CommerceItem) {
   selectedId.value = item.id
   notification.value = ''
-  requestAnimationFrame(() => managementPanel.value?.focus())
+  requestAnimationFrame(function () {
+    return managementPanel.value?.focus()
+  })
 }
 
 function closeForm() {

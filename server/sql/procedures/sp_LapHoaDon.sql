@@ -1,20 +1,18 @@
 SET QUOTED_IDENTIFIER ON;
 GO
 
+-- Tạo hóa đơn trống, sau đó thêm gói hoặc sản phẩm vào.
 CREATE OR ALTER PROCEDURE sp_LapHoaDon
   @MaHV INT,
   @MaNV INT,
   @MaCN INT,
-  @LoaiHD NVARCHAR(15),       -- N'Gói dịch vụ' hoặc N'Sản phẩm'
+  @LoaiHD NVARCHAR(15),       -- N'Gói dịch vụ' hay N'Sản phẩm'
   @GiamGia INT,
   @HinhThucTT NVARCHAR(10)
 AS
 BEGIN
-  SET XACT_ABORT ON;
-  DECLARE @MaHD INT;
-
-  -- Hóa đơn gói: Lễ tân hoặc Quản lý; hóa đơn sản phẩm: NV bán hàng hoặc Quản lý.
-  -- Nhân viên phải đang công tác tại chi nhánh lập hóa đơn.
+  -- Gói thì lễ tân hoặc quản lý lập, sản phẩm thì nhân viên bán hàng hoặc quản lý lập.
+  -- Người lập phải đang làm ở chính chi nhánh này.
   IF NOT EXISTS (SELECT 1
                  FROM NhanVien N
                  JOIN CongTac CT ON CT.MaNV = N.MaNV
@@ -28,8 +26,6 @@ BEGIN
 
   INSERT INTO HoaDon (GiamGia, HinhThucTT, MaHV, MaNV, MaCN, LoaiHD)
   VALUES (@GiamGia, @HinhThucTT, @MaHV, @MaNV, @MaCN, @LoaiHD);
-  SET @MaHD = SCOPE_IDENTITY();
-
-  SELECT @MaHD AS MaHD;
+  SELECT CAST(SCOPE_IDENTITY() AS INT) AS MaHD;
 END;
 GO

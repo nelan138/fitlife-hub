@@ -1,6 +1,3 @@
-import type { ClubCatalog } from '#shared/types/catalog'
-import type { CatalogInput } from '#shared/catalog-input'
-
 export const useCatalogStore = defineStore('catalog', function () {
   const request = useRequestFetch()
 
@@ -10,7 +7,8 @@ export const useCatalogStore = defineStore('catalog', function () {
 
   function save(input: CatalogInput) {
     const { section, ...body } = input
-    return request<{ id?: number, name?: string }>('/api/catalog/' + section, { method: 'POST', body })
+
+    return request<CatalogSaveResult>('/api/catalog/' + section, { method: 'POST', body })
   }
 
   return { read, save }

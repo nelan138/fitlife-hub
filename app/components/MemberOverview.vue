@@ -6,7 +6,10 @@
       :membership-details="membershipDetails"
     />
 
-    <MemberDirectory :pages="shortcuts" />
+    <MemberDirectory
+      :pages="shortcuts"
+      @open="navigateTo($event)"
+    />
 
     <MemberGatePass
       :member-id="memberId"
@@ -29,13 +32,9 @@
       :visits="data.visits"
     />
 
-    <section
-      aria-labelledby="activity-title"
-      class="space-y-4 border-t border-default pt-6"
-    >
+    <section class="space-y-4 border-t border-default pt-6">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2
-          id="activity-title"
           class="font-headline text-3xl font-semibold text-highlighted"
         >
           Recent activity
@@ -84,7 +83,7 @@
         v-else
         class="border-t border-default py-4 text-muted"
       >
-        No PT sessions or club visits to show yet.
+        Book a session or use your gate pass to see recent activity here.
       </p>
     </section>
   </div>
@@ -101,12 +100,18 @@ const { data: context, error, refresh } = await usePageData('training-branches-m
 const scanResult = ref('')
 const scanning = ref(false)
 
-const openVisit = computed(() => props.data.visits.find(visit => !visit.exited))
-const membershipDetails = computed(() => {
+const openVisit = computed(function () {
+  return props.data.visits.find(function (visit) {
+    return !visit.exited
+  })
+})
+
+const membershipDetails = computed(function () {
   const { member, plans } = props.data
   return [member.name, plans[0]?.name ?? 'No active plan on record', `${member.tier ?? 'Unranked'} · ${member.points} loyalty points`]
 })
-const shortcuts = computed(() => {
+
+const shortcuts = computed(function () {
   const { member, sessions, plans } = props.data
   return [
     { category: 'Training', label: 'My schedule', detail: `${sessions.length} upcoming ${sessions.length === 1 ? 'session' : 'sessions'}`, to: '/dashboard#bookings', icon: 'i-lucide-calendar-days', image: '/images/club-bag.webp' },
@@ -138,24 +143,30 @@ async function scan(direction: 'entry' | 'exit', branch: number, gate: string) {
   }
 }
 
-const recentActivity = computed(() => {
+const recentActivity = computed(function () {
   const { history, visits } = props.data
-  const sessions = history.map(session => ({
-    key: 'pt-' + session.id,
-    icon: 'i-lucide-calendar-days',
-    title: session.status === 'Hủy' ? 'Cancelled PT session' : 'PT session',
-    detail: session.trainer + ' · ' + session.branch,
-    at: session.starts
-  }))
+  const sessions = history.map(function (session) {
+    return {
+      key: 'pt-' + session.id,
+      icon: 'i-lucide-calendar-days',
+      title: session.status === 'Hủy' ? 'Cancelled PT session' : 'PT session',
+      detail: session.trainer + ' · ' + session.branch,
+      at: session.starts
+    }
+  })
 
-  const checkIns = visits.map(visit => ({
-    key: 'visit-' + visit.branch + visit.entered,
-    icon: 'i-lucide-scan-line',
-    title: visit.exited ? 'Club check-out' : 'Club check-in',
-    detail: visit.branch,
-    at: visit.exited ?? visit.entered
-  }))
+  const checkIns = visits.map(function (visit) {
+    return {
+      key: 'visit-' + visit.branch + visit.entered,
+      icon: 'i-lucide-scan-line',
+      title: visit.exited ? 'Club check-out' : 'Club check-in',
+      detail: visit.branch,
+      at: visit.exited ?? visit.entered
+    }
+  })
 
-  return [...sessions, ...checkIns].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 4)
+  return [...sessions, ...checkIns].sort(function (a, b) {
+    return b.at.localeCompare(a.at)
+  }).slice(0, 4)
 })
 </script>

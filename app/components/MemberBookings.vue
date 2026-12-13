@@ -13,15 +13,14 @@
         <UButton
           :label="bookingOpen ? 'Close booking form' : 'Book a PT session'"
           :icon="bookingOpen ? 'i-lucide-x' : 'i-lucide-calendar-plus'"
-          class="rounded-full"
-          aria-controls="member-booking-form"
-          :aria-expanded="bookingOpen"
+          color="neutral"
           @click="bookingOpen = !bookingOpen"
         />
       </div>
 
       <TrainingReservations
         :sessions="sessions"
+        :cancelling-id="cancellingId"
         :busy="busy"
         @cancel="cancel"
       />
@@ -51,7 +50,7 @@
           v-if="!history.length"
           class="text-muted"
         >
-          No past sessions on record.
+          No past sessions on record. Book a session above to get started.
         </p>
 
         <ul
@@ -74,6 +73,7 @@
             <TrainingSessionRating
               v-if="session.status === 'Đã hoàn thành'"
               :busy="busy"
+              :saving="ratingId === session.id"
               :rating="session.rating"
               @submit="rate(session.id, $event)"
             />
@@ -95,7 +95,7 @@
           v-if="!visits.length"
           class="text-muted"
         >
-          No visits on record.
+          No visits on record. Use your gate pass to check in.
         </p>
 
         <ul
@@ -128,8 +128,11 @@ const props = defineProps<{
   history: MemberDashboardData['history']
   visits: MemberDashboardData['visits']
 }>()
+
 const training = useTrainingStore()
 const { busy, run } = useClubAction()
+const cancellingId = ref<number | null>(null)
+const ratingId = ref<number | null>(null)
 const bookingOpen = ref(false)
 
 function refreshDashboard() {
@@ -145,17 +148,24 @@ function refreshBookings() {
 
 async function cancel(id: number) {
   const member = props.memberId
-  if (!member) return
+  if (!member || busy.value) return
+
+  cancellingId.value = id
   await run(async function () {
     await training.cancel(member, id)
     await refreshBookings()
   }, 'Booking cancelled.')
+  cancellingId.value = null
 }
 
 async function rate(id: number, score: number) {
+  if (busy.value) return
+
+  ratingId.value = id
   await run(async function () {
     await training.rate(props.memberId, id, score)
     await refreshDashboard()
   }, 'Rating saved.')
+  ratingId.value = null
 }
 </script>

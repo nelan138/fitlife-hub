@@ -1,5 +1,3 @@
-import type { Role } from '#shared/types/auth'
-
 export const landingPage: Record<Role, string> = {
   member: '/dashboard',
   reception: '/members',

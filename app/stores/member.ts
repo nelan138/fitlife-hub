@@ -1,7 +1,3 @@
-import type { MemberLookupQuery, MemberLookupResult, MemberProfile, MemberProfileInput } from '#shared/types/member'
-
-import type { MemberHistory } from '#shared/types/club'
-
 export const useMemberStore = defineStore('member', function () {
   const request = useRequestFetch()
 

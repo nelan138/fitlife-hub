@@ -1,3 +1,4 @@
+-- Web dùng: danh sách và hồ sơ nhân viên theo quyền của người xem.
 CREATE OR ALTER PROCEDURE dbo.sp_TraCuuNhanVien @MaNguoiDung INT, @VaiTro VARCHAR(20), @MaNV INT = NULL, @Thang DATE = NULL
 AS
 BEGIN

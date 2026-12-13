@@ -11,7 +11,9 @@ export function useStaffNavigation() {
         links.push({ to: route.path, ...route.meta.staffLink })
     }
 
-    links.sort((left, right) => left.label.localeCompare(right.label))
+    links.sort(function (left, right) {
+      return left.label.localeCompare(right.label)
+    })
     links.push({ to: '/staff/' + user.value.profileId, label: 'My profile', icon: 'i-lucide-user-round' })
     return links
   })

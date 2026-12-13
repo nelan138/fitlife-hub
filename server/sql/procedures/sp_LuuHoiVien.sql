@@ -1,3 +1,4 @@
+-- Web dùng: thêm hoặc sửa hồ sơ hội viên.
 CREATE OR ALTER PROCEDURE dbo.sp_LuuHoiVien
   @MaHV INT,
   @HoTen NVARCHAR(100),

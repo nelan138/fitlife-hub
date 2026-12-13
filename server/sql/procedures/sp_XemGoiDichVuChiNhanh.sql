@@ -1,3 +1,4 @@
+-- Web dùng: các gói bán ở một chi nhánh, kèm ngày gia hạn nếu hội viên đang có gói.
 CREATE OR ALTER PROCEDURE dbo.sp_XemGoiDichVuChiNhanh @MaCN INT, @MaHV INT = NULL
 AS
 BEGIN

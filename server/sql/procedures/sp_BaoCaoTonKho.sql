@@ -1,6 +1,7 @@
 SET QUOTED_IDENTIFIER ON;
 GO
 
+-- Tồn kho của một chi nhánh, món sắp hết lên đầu.
 CREATE OR ALTER PROCEDURE sp_BaoCaoTonKho
   @MaCN INT
 AS

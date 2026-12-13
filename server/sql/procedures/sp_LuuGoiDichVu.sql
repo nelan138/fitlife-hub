@@ -1,3 +1,4 @@
+-- Web dùng: thêm hoặc sửa gói dịch vụ. Gói đã bán thì không đổi được điều khoản.
 CREATE OR ALTER PROCEDURE dbo.sp_LuuGoiDichVu @MaGoi int, @TenGoi nvarchar(100),
     @MaCN int, @MaDV int, @ThoiHan tinyint, @GiaTien int, @SoBuoiPT tinyint
 AS

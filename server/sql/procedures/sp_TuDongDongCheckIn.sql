@@ -1,6 +1,7 @@
 SET QUOTED_IDENTIFIER ON;
 GO
 
+-- Chạy cuối ngày: lượt nào chưa check-out thì lấy giờ đóng cửa làm giờ ra.
 CREATE OR ALTER PROCEDURE sp_TuDongDongCheckIn
 AS
 BEGIN

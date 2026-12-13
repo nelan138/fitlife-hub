@@ -1,6 +1,7 @@
 SET QUOTED_IDENTIFIER ON;
 GO
 
+-- Có bao nhiêu hội viên ở mỗi hạng.
 CREATE OR ALTER PROCEDURE sp_TyLePhanBoHang
 AS
 BEGIN

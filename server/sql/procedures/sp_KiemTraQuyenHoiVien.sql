@@ -1,6 +1,7 @@
 SET QUOTED_IDENTIFIER ON;
 GO
 
+-- Hội viên có gói nào còn hạn hôm nay không.
 CREATE OR ALTER PROCEDURE sp_KiemTraQuyenHoiVien
   @MaHV INT,
   @CoQuyen BIT OUTPUT

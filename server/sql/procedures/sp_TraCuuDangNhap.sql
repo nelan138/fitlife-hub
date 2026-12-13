@@ -1,3 +1,4 @@
+-- Web dùng: tìm tài khoản theo email lúc đăng nhập.
 CREATE OR ALTER PROCEDURE dbo.sp_TraCuuDangNhap
   @Email VARCHAR(100)
 AS

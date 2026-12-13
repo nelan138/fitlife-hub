@@ -1,6 +1,7 @@
 SET QUOTED_IDENTIFIER ON;
 GO
 
+-- Thêm một sản phẩm vào hóa đơn, lấy giá bán lúc bán.
 CREATE OR ALTER PROCEDURE sp_ThemSanPhamVaoHoaDon
   @MaHD INT,
   @MaSP INT,
@@ -16,5 +17,7 @@ BEGIN
     AND H.LoaiHD = N'Sản phẩm'
     AND T.MaSP = @MaSP
     AND T.SoLuongTon >= @SoLuong;
+  IF @@ROWCOUNT = 0
+    THROW 50000, N'Không thêm được sản phẩm: sai loại hóa đơn hoặc kho không đủ hàng.', 1;
 END;
 GO

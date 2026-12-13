@@ -14,4 +14,4 @@ export const catalogInput = z.discriminatedUnion('section', [
   z.strictObject({ section: z.literal('tiers'), name: z.enum(['Silver', 'Gold', 'Platinum']), threshold: id })
 ])
 
-export type CatalogInput = z.input<typeof catalogInput>
+export type { CatalogInput } from './types/catalog'

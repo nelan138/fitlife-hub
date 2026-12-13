@@ -1,3 +1,4 @@
+-- Web dùng: cho nhân viên nghỉ việc, đóng công tác và khóa tài khoản.
 CREATE OR ALTER PROCEDURE dbo.sp_ChoNhanVienThoiViec @MaNV INT
 AS
 BEGIN

@@ -1,3 +1,4 @@
+-- Web dùng: sửa ngưỡng chi tiêu của hạng rồi xếp hạng lại hội viên.
 CREATE OR ALTER PROCEDURE dbo.sp_LuuHangHoiVien @TenHang nvarchar(20), @NguongChiTieu int
 AS
 BEGIN

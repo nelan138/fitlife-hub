@@ -1,3 +1,4 @@
+-- Web dùng: các chi nhánh, hoặc chỉ chi nhánh mà nhân viên đang làm.
 CREATE OR ALTER PROCEDURE dbo.sp_DanhSachChiNhanh @MaNV INT = NULL
 AS
 BEGIN

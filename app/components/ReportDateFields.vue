@@ -6,6 +6,7 @@
     <UInput
       :model-value="from"
       type="date"
+      class="w-full"
       required
       @update:model-value="emit('update:from', String($event))"
     />
@@ -18,6 +19,7 @@
     <UInput
       :model-value="to"
       type="date"
+      class="w-full"
       :min="from"
       required
       @update:model-value="emit('update:to', String($event))"

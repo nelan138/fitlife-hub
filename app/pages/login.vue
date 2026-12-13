@@ -52,7 +52,6 @@
 
 <script setup lang="ts">
 import type { AuthFormField, FormErrorEvent, FormSubmitEvent } from '@nuxt/ui'
-import { loginSchema, type LoginRequest } from '#shared/types/auth'
 
 definePageMeta({ middleware: 'authorization' })
 useHead({ title: 'Sign in · FitLife Hub', htmlAttrs: { lang: 'en' } })
@@ -67,6 +66,7 @@ const fields: AuthFormField[] = [
     icon: 'i-lucide-mail',
     size: 'xl',
     variant: 'subtle',
+    defaultValue: '',
     error: false,
     required: true
   },
@@ -79,6 +79,7 @@ const fields: AuthFormField[] = [
     icon: 'i-lucide-lock-keyhole',
     size: 'xl',
     variant: 'subtle',
+    defaultValue: '',
     error: false,
     required: true
   }

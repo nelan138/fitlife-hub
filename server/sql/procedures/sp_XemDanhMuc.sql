@@ -1,3 +1,4 @@
+-- Web dùng: chi nhánh, dịch vụ và gói cho trang danh mục.
 CREATE OR ALTER PROCEDURE dbo.sp_XemDanhMuc @VaiTro varchar(20)
 AS
 BEGIN

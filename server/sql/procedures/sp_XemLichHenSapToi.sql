@@ -1,3 +1,4 @@
+-- Web dùng: các buổi PT sắp tới của một hội viên.
 CREATE OR ALTER PROCEDURE dbo.sp_XemLichHenSapToi @MaNguoiDung int, @VaiTro varchar(20), @MaHV int = NULL, @ThoiDiem datetime2 = NULL
 AS
 BEGIN

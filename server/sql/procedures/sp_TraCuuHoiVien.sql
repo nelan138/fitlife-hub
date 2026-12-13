@@ -1,6 +1,7 @@
 SET QUOTED_IDENTIFIER ON;
 GO
 
+-- Tìm hội viên theo mã, số điện thoại hoặc CCCD.
 CREATE OR ALTER PROCEDURE sp_TraCuuHoiVien
   @MaHV INT = NULL,
   @SDT CHAR(10) = NULL,

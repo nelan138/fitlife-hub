@@ -1,6 +1,7 @@
 SET QUOTED_IDENTIFIER ON;
 GO
 
+-- Các giờ còn trống của HLV trong một ngày.
 CREATE OR ALTER PROCEDURE sp_XemLichTrongHLV
   @MaNV INT,
   @Ngay DATE

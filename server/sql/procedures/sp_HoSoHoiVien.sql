@@ -1,3 +1,4 @@
+-- Web dùng: hồ sơ của một hội viên.
 CREATE OR ALTER PROCEDURE dbo.sp_HoSoHoiVien
   @MaHV INT
 AS

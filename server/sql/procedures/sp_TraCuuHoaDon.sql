@@ -1,3 +1,4 @@
+-- Web dùng: danh sách hóa đơn theo quyền của người xem, có phân trang.
 CREATE OR ALTER PROCEDURE dbo.sp_TraCuuHoaDon
   @MaNguoiDung INT, @VaiTro VARCHAR(20), @MaHD INT = NULL,
   @LoaiHD NVARCHAR(15) = NULL, @TuKhoa NVARCHAR(100) = N'', @Trang INT = 1

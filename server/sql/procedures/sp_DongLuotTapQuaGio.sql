@@ -1,3 +1,4 @@
+-- Web dùng: đóng các lượt quên check-out của một chi nhánh khi đã qua giờ đóng cửa.
 CREATE OR ALTER PROCEDURE dbo.sp_DongLuotTapQuaGio @MaCN INT
 AS
 BEGIN

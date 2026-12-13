@@ -1,3 +1,4 @@
+-- Web dùng: thêm hoặc sửa sản phẩm.
 CREATE OR ALTER PROCEDURE dbo.sp_LuuSanPham @MaSP int, @TenSP nvarchar(100),
     @LoaiSP nvarchar(20), @GiaBan int
 AS

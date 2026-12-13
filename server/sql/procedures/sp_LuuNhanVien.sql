@@ -1,3 +1,4 @@
+-- Web dùng: thêm hoặc sửa nhân viên.
 CREATE OR ALTER PROCEDURE dbo.sp_LuuNhanVien @MaNV INT = NULL, @HoTen NVARCHAR(100), @SDT CHAR(10),
   @Email VARCHAR(100), @MatKhauHash VARCHAR(255) = NULL, @ChucVu NVARCHAR(20) = NULL, @MaCN INT = NULL, @LuongCoBan INT = NULL
 AS

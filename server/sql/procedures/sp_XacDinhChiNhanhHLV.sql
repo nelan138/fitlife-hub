@@ -1,6 +1,7 @@
 SET QUOTED_IDENTIFIER ON;
 GO
 
+-- HLV thuộc chi nhánh nào vào một ngày.
 CREATE OR ALTER PROCEDURE sp_XacDinhChiNhanhHLV
   @MaNV INT,
   @NgayDay DATE

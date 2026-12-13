@@ -1,3 +1,4 @@
+-- Web dùng: gói PT còn buổi và HLV rảnh để hội viên chọn khi đặt lịch.
 CREATE OR ALTER PROCEDURE dbo.sp_TraCuuGoiVaHLVDatLich @MaHV INT, @Ngay DATE, @MaCN INT
 AS
 BEGIN
