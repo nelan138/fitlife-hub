@@ -4,7 +4,6 @@ Thư mục này chứa mọi script SQL của đồ án CSC12002 (Cơ sở dữ 
 
 - Báo cáo: `https://docs.google.com/document/d/1EMUngPEoE8aCklRSQF4YLBitWPp5O-dKpnp8g3aAtRA/edit?tab=t.0#heading=h.wcoo3lkhgxr5`
 - GitHub Project (bảng phân công): `https://github.com/users/LeTrHieu06/projects/4/views/1?visibleFields=%5B%22Title%22%2C%22Assignees%22%2C%22Status%22%2C459827221%2C459827222%2C%22Linked+pull+requests%22%5D`
-- Nhóm: 
 
 ## Cần có
 
